@@ -1,5 +1,6 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:views="clr-namespace:Printman.Desktop.Views"
         x:Class="Printman.Desktop.Views.AboutWindow"
         Title="About Printman"
         Icon="avares://printman-desktop/Assets/app-icon.png"
@@ -29,6 +30,7 @@
                                    FontWeight="Bold"
                                    VerticalAlignment="Center" />
                         <TextBlock x:Name="VersionText"
+                                   AutomationProperties.AutomationId="{x:Static views:AutomationIds.AboutVersion}"
                                    FontSize="12.5"
                                    FontWeight="SemiBold"
                                    VerticalAlignment="Center"
@@ -50,12 +52,15 @@
                 BorderThickness="1">
             <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
                 <TextBlock x:Name="UpdateStatusText"
+                           AutomationProperties.AutomationId="{x:Static views:AutomationIds.AboutUpdateStatus}"
                            Grid.Column="0"
                            FontSize="12"
                            TextWrapping="Wrap"
                            VerticalAlignment="Center"
                            Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
                 <Button x:Name="OpenUpdateButton"
+                        AutomationProperties.AutomationId="{x:Static views:AutomationIds.AboutDownloadUpdate}"
+                        AutomationProperties.Name="Download update"
                         Grid.Column="1"
                         Content="Download Update"
                         Classes="accent"
@@ -64,6 +69,8 @@
                         FontSize="12"
                         Click="OnOpenUpdateClick" />
                 <Button x:Name="CheckUpdatesButton"
+                        AutomationProperties.AutomationId="{x:Static views:AutomationIds.AboutCheckUpdates}"
+                        AutomationProperties.Name="Check for updates"
                         Grid.Column="2"
                         Content="Check for Updates"
                         Padding="10,5"
@@ -95,6 +102,8 @@
                                FontWeight="SemiBold"
                                VerticalAlignment="Center" />
                     <Button x:Name="AuthorLinkButton"
+                            AutomationProperties.AutomationId="{x:Static views:AutomationIds.AboutAuthorLink}"
+                            AutomationProperties.Name="Open author website"
                             Content="eslamx.com"
                             Padding="4,2"
                             FontSize="12"
@@ -113,6 +122,8 @@
                            Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
                 <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                     <Button x:Name="WebsiteLinkButton"
+                            AutomationProperties.AutomationId="{x:Static views:AutomationIds.AboutWebsiteLink}"
+                            AutomationProperties.Name="Open Printman website"
                             Content="printman.eslamx.com"
                             Padding="4,2"
                             FontSize="12.5"
@@ -122,6 +133,8 @@
                             Foreground="{DynamicResource SystemControlHighlightAccentBrush}"
                             Click="OnWebsiteLinkClick" />
                     <Button x:Name="GuidesLinkButton"
+                            AutomationProperties.AutomationId="{x:Static views:AutomationIds.AboutGuidesLink}"
+                            AutomationProperties.Name="Open guides"
                             Content="Guides"
                             Padding="8,3"
                             FontSize="11.5"
@@ -136,6 +149,8 @@
                            Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
                 <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                     <Button x:Name="GitHubLinkButton"
+                            AutomationProperties.AutomationId="{x:Static views:AutomationIds.AboutGitHubLink}"
+                            AutomationProperties.Name="Open source code on GitHub"
                             Content="github.com/EslaMx7/printman"
                             Padding="4,2"
                             FontSize="12.5"
@@ -145,6 +160,8 @@
                             Foreground="{DynamicResource SystemControlHighlightAccentBrush}"
                             Click="OnGitHubLinkClick" />
                     <Button x:Name="ReleasesLinkButton"
+                            AutomationProperties.AutomationId="{x:Static views:AutomationIds.AboutReleasesLink}"
+                            AutomationProperties.Name="Open releases page"
                             Content="Releases"
                             Padding="8,3"
                             FontSize="11.5"
@@ -158,6 +175,8 @@
                            VerticalAlignment="Center"
                            Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
                 <Button x:Name="SponsorLinkButton"
+                        AutomationProperties.AutomationId="{x:Static views:AutomationIds.AboutSponsorLink}"
+                        AutomationProperties.Name="Support the project"
                         Grid.Row="3" Grid.Column="1"
                         Content="buymeacoffee.com/eslamx7"
                         Padding="4,2"
@@ -177,6 +196,8 @@
                            Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
                 <StackPanel Grid.Row="4" Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                     <Button x:Name="SupportEmailButton"
+                            AutomationProperties.AutomationId="{x:Static views:AutomationIds.AboutSupportEmail}"
+                            AutomationProperties.Name="Email support"
                             Content="support@eslamx.com"
                             Padding="4,2"
                             FontSize="12.5"
@@ -186,6 +207,8 @@
                             Foreground="{DynamicResource SystemControlHighlightAccentBrush}"
                             Click="OnSupportEmailClick" />
                     <Button x:Name="CopySupportEmailButton"
+                            AutomationProperties.AutomationId="{x:Static views:AutomationIds.AboutCopySupportEmail}"
+                            AutomationProperties.Name="Copy support email address"
                             Content="Copy"
                             Padding="8,3"
                             FontSize="11.5"
@@ -202,6 +225,8 @@
                        VerticalAlignment="Center"
                        Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
             <Button x:Name="CloseAboutButton"
+                    AutomationProperties.AutomationId="{x:Static views:AutomationIds.AboutClose}"
+                    AutomationProperties.Name="Close"
                     Grid.Column="1"
                     Content="Close"
                     IsCancel="True"

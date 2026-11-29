@@ -1,5 +1,6 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:views="clr-namespace:Printman.Desktop.Views"
         xmlns:controls="clr-namespace:Printman.Desktop.Controls"
         x:Class="Printman.Desktop.Views.MainWindow"
         Title="Printman - Wireless Printer Sharing &amp; Web Print Server"
@@ -37,6 +38,7 @@
                                 VerticalAlignment="Center"
                                 Background="#475569">
                             <TextBlock x:Name="StatusBadgeText"
+                                       AutomationProperties.AutomationId="{x:Static views:AutomationIds.MainStatusBadge}"
                                        Text="Stopped"
                                        FontSize="11.5"
                                        FontWeight="SemiBold"
@@ -44,6 +46,7 @@
                         </Border>
                     </StackPanel>
                     <TextBlock x:Name="SubtitleText"
+                               AutomationProperties.AutomationId="{x:Static views:AutomationIds.MainSubtitle}"
                                Text="Share local printers over AirPrint / Mopria and Web UI."
                                FontSize="12"
                                TextTrimming="CharacterEllipsis"
@@ -55,16 +58,22 @@
                             Spacing="8"
                             VerticalAlignment="Center">
                     <Button x:Name="ApplyRestartButton"
+                            AutomationProperties.AutomationId="{x:Static views:AutomationIds.MainApplyRestart}"
+                            AutomationProperties.Name="Apply changes and restart sharing"
                             Content="Apply &amp; Restart"
                             IsVisible="False"
                             Padding="12,8"
                             Click="OnApplyRestartClick" />
                     <Button x:Name="OpenWebUiButton"
+                            AutomationProperties.AutomationId="{x:Static views:AutomationIds.MainOpenWebUi}"
+                            AutomationProperties.Name="Open Web UI in browser"
                             Content="Open Web UI"
                             Padding="12,8"
                             IsEnabled="False"
                             Click="OnOpenWebUiClick" />
                     <Button x:Name="PrimaryActionButton"
+                            AutomationProperties.AutomationId="{x:Static views:AutomationIds.MainPrimaryAction}"
+                            AutomationProperties.Name="Start Sharing"
                             Content="Start Sharing"
                             Classes="accent"
                             Padding="16,8"
@@ -84,9 +93,11 @@
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                 <StackPanel Grid.Column="0" Spacing="4">
                     <TextBlock x:Name="AlertTitleText"
+                               AutomationProperties.AutomationId="{x:Static views:AutomationIds.MainAlertTitle}"
                                FontWeight="SemiBold"
                                FontSize="13" />
                     <TextBlock x:Name="AlertBodyText"
+                               AutomationProperties.AutomationId="{x:Static views:AutomationIds.MainAlertBody}"
                                FontSize="12"
                                TextWrapping="Wrap" />
                 </StackPanel>
@@ -95,10 +106,14 @@
                             Spacing="8"
                             VerticalAlignment="Center">
                     <Button x:Name="AlertCopyButton"
+                            AutomationProperties.AutomationId="{x:Static views:AutomationIds.MainAlertCopy}"
+                            AutomationProperties.Name="Copy fix command"
                             Content="Copy Fix"
                             IsVisible="False"
                             Click="OnAlertCopyClick" />
                     <Button x:Name="AlertRetryButton"
+                            AutomationProperties.AutomationId="{x:Static views:AutomationIds.MainAlertRetry}"
+                            AutomationProperties.Name="Retry"
                             Content="Retry"
                             IsVisible="False"
                             Click="OnAlertRetryClick" />
@@ -121,17 +136,23 @@
                     <!-- Collected Printer Sharing Controls -->
                     <Grid Grid.Row="0" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
                         <CheckBox x:Name="EnableSharingCheckBox"
+                                  AutomationProperties.AutomationId="{x:Static views:AutomationIds.MainEnableSharing}"
+                                  AutomationProperties.Name="Share printers over AirPrint and Mopria"
                                   Grid.Column="0"
                                   Content="Share Printers (AirPrint / Mopria)"
                                   FontWeight="SemiBold"
                                   VerticalAlignment="Center"
                                   IsCheckedChanged="OnSettingChanged" />
                         <CheckBox x:Name="ShareAllCheckBox"
+                                  AutomationProperties.AutomationId="{x:Static views:AutomationIds.MainShareAll}"
+                                  AutomationProperties.Name="Share all printers"
                                   Grid.Column="1"
                                   Content="Share all"
                                   VerticalAlignment="Center"
                                   IsCheckedChanged="OnSettingChanged" />
                         <Button x:Name="RefreshPrintersButton"
+                                AutomationProperties.AutomationId="{x:Static views:AutomationIds.MainRefreshPrinters}"
+                                AutomationProperties.Name="Refresh printer list"
                                 Grid.Column="2"
                                 Content="Refresh"
                                 Padding="10,4"
@@ -160,6 +181,8 @@
                         <StackPanel Spacing="8">
                             <Grid ColumnDefinitions="*,Auto,76" ColumnSpacing="8">
                                 <CheckBox x:Name="EnableWebUiCheckBox"
+                                          AutomationProperties.AutomationId="{x:Static views:AutomationIds.MainEnableWebUi}"
+                                          AutomationProperties.Name="Enable Web UI dashboard"
                                           Grid.Column="0"
                                           Content="Web UI Dashboard"
                                           VerticalAlignment="Center"
@@ -170,6 +193,8 @@
                                            FontSize="12"
                                            Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
                                 <TextBox x:Name="WebPortTextBox"
+                                         AutomationProperties.AutomationId="{x:Static views:AutomationIds.MainWebPort}"
+                                         AutomationProperties.Name="Web UI port"
                                          Grid.Column="2"
                                          Text="5000"
                                          TextChanged="OnTextSettingChanged" />
@@ -177,6 +202,8 @@
 
                             <Grid ColumnDefinitions="*,Auto,116" ColumnSpacing="8">
                                 <CheckBox x:Name="RequirePinCheckBox"
+                                          AutomationProperties.AutomationId="{x:Static views:AutomationIds.MainRequirePin}"
+                                          AutomationProperties.Name="Require PIN"
                                           Grid.Column="0"
                                           Content="Require PIN"
                                           VerticalAlignment="Center"
@@ -187,6 +214,8 @@
                                            FontSize="12"
                                            Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
                                 <TextBox x:Name="CustomPinTextBox"
+                                         AutomationProperties.AutomationId="{x:Static views:AutomationIds.MainCustomPin}"
+                                         AutomationProperties.Name="Custom PIN"
                                          Grid.Column="2"
                                          PlaceholderText="Auto 6-digit"
                                          MaxLength="8"
@@ -194,6 +223,8 @@
                             </Grid>
 
                             <CheckBox x:Name="AutoStartCheckBox"
+                                      AutomationProperties.AutomationId="{x:Static views:AutomationIds.MainAutoStart}"
+                                      AutomationProperties.Name="Start sharing automatically when Printman opens"
                                       Content="Start automatically when Printman opens"
                                       IsCheckedChanged="OnSettingChanged" />
                         </StackPanel>
@@ -258,6 +289,8 @@
                                                FontSize="13.5" />
 
                                     <ComboBox x:Name="LanUrlSelector"
+                                              AutomationProperties.AutomationId="{x:Static views:AutomationIds.MainLanUrlSelector}"
+                                              AutomationProperties.Name="Network address"
                                               IsVisible="False"
                                               HorizontalAlignment="Stretch"
                                               SelectionChanged="OnLanUrlSelectionChanged" />
@@ -270,12 +303,17 @@
                                             BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
                                             BorderThickness="1">
                                         <SelectableTextBlock x:Name="SingleLanUrlText"
+                                                             AutomationProperties.AutomationId="{x:Static views:AutomationIds.MainLanUrlText}"
+                                                             AutomationProperties.Name="Network address"
                                                              FontFamily="Consolas,Menlo,monospace"
                                                              FontSize="12" />
                                     </Border>
 
                                     <StackPanel Orientation="Horizontal" Spacing="8">
-                                        <Button Content="Copy URL"
+                                        <Button x:Name="CopyLanUrlButton"
+                                                AutomationProperties.AutomationId="{x:Static views:AutomationIds.MainCopyLanUrl}"
+                                                AutomationProperties.Name="Copy network address"
+                                                Content="Copy URL"
                                                 Padding="10,4"
                                                 Click="OnCopyLanUrlClick" />
                                         <Border x:Name="PinDisplayBadge"
@@ -286,11 +324,14 @@
                                                 BorderThickness="1"
                                                 VerticalAlignment="Center">
                                             <TextBlock x:Name="PinDisplayText"
+                                                       AutomationProperties.AutomationId="{x:Static views:AutomationIds.MainPinDisplay}"
                                                        FontFamily="Consolas,Menlo,monospace"
                                                        FontWeight="Bold"
                                                        FontSize="12.5" />
                                         </Border>
                                         <Button x:Name="CopyPinButton"
+                                                AutomationProperties.AutomationId="{x:Static views:AutomationIds.MainCopyPin}"
+                                                AutomationProperties.Name="Copy PIN"
                                                 Content="Copy PIN"
                                                 Padding="10,4"
                                                 Click="OnCopyPinClick" />
@@ -324,11 +365,13 @@
                                                     BorderThickness="1"
                                                     VerticalAlignment="Center">
                                                 <TextBlock x:Name="SharedPrintersCountText"
+                                                           AutomationProperties.AutomationId="{x:Static views:AutomationIds.MainSharedCount}"
                                                            FontSize="11"
                                                            FontWeight="SemiBold" />
                                             </Border>
                                         </StackPanel>
                                         <TextBlock x:Name="SharedPrintersHeaderText"
+                                                   AutomationProperties.AutomationId="{x:Static views:AutomationIds.MainSharedHeader}"
                                                    FontSize="11"
                                                    Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
                                     </StackPanel>
@@ -344,6 +387,8 @@
                                                    VerticalAlignment="Center"
                                                    Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
                                         <ComboBox x:Name="IppHostSelector"
+                                                  AutomationProperties.AutomationId="{x:Static views:AutomationIds.MainIppHostSelector}"
+                                                  AutomationProperties.Name="Printer host address"
                                                   MinWidth="165"
                                                   FontSize="11"
                                                   SelectionChanged="OnIppHostSelectionChanged" />
@@ -396,6 +441,7 @@
                 BorderThickness="1">
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
                 <TextBlock x:Name="FooterStatusText"
+                           AutomationProperties.AutomationId="{x:Static views:AutomationIds.MainFooterStatus}"
                            Grid.Column="0"
                            Text="Stopped. Closing this window keeps Printman in the system tray."
                            FontSize="11.5"
@@ -408,6 +454,8 @@
                             Spacing="12"
                             VerticalAlignment="Center">
                     <Button x:Name="FooterUpdateButton"
+                            AutomationProperties.AutomationId="{x:Static views:AutomationIds.MainFooterUpdate}"
+                            AutomationProperties.Name="Update available"
                             IsVisible="False"
                             Classes="accent"
                             Padding="8,2"
@@ -418,6 +466,8 @@
                                VerticalAlignment="Center"
                                Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
                     <Button x:Name="FooterDomainLinkButton"
+                            AutomationProperties.AutomationId="{x:Static views:AutomationIds.MainFooterWebsite}"
+                            AutomationProperties.Name="Open Printman website"
                             Content="printman.eslamx.com"
                             Padding="4,2"
                             FontSize="11.5"
@@ -427,6 +477,8 @@
                             Foreground="{DynamicResource SystemControlHighlightAccentBrush}"
                             Click="OnFooterDomainClick" />
                     <Button x:Name="FooterAboutButton"
+                            AutomationProperties.AutomationId="{x:Static views:AutomationIds.MainFooterAbout}"
+                            AutomationProperties.Name="About Printman"
                             Content="About"
                             Padding="8,2"
                             FontSize="11.5"

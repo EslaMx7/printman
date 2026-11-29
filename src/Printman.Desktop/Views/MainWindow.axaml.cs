@@ -1,4 +1,5 @@
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
@@ -135,7 +136,9 @@ public partial class MainWindow : Window
         if (result?.Status == UpdateCheckStatus.UpdateAvailable &&
             !string.IsNullOrEmpty(result.LatestVersion))
         {
-            FooterUpdateButton.Content = $"Update available: v{result.LatestVersion}";
+            var updateLabel = $"Update available: v{result.LatestVersion}";
+            FooterUpdateButton.Content = updateLabel;
+            AutomationProperties.SetName(FooterUpdateButton, updateLabel);
             FooterUpdateButton.IsVisible = true;
         }
         else
@@ -300,7 +303,7 @@ public partial class MainWindow : Window
             case DesktopServerState.Running:
                 StatusBadge.Background = new SolidColorBrush(Color.Parse("#15803D"));
                 StatusBadgeText.Text = "Running";
-                PrimaryActionButton.Content = "Stop Sharing";
+                SetPrimaryAction("Stop Sharing");
                 PrimaryActionButton.IsEnabled = true;
                 SubtitleText.Text = info != null
                     ? BuildRunningSubtitle(info)
@@ -310,7 +313,7 @@ public partial class MainWindow : Window
             case DesktopServerState.Starting:
                 StatusBadge.Background = new SolidColorBrush(Color.Parse("#B45309"));
                 StatusBadgeText.Text = "Starting...";
-                PrimaryActionButton.Content = "Starting...";
+                SetPrimaryAction("Starting...");
                 PrimaryActionButton.IsEnabled = false;
                 SubtitleText.Text = "Starting HTTP, IPP, and mDNS services...";
                 break;
@@ -318,7 +321,7 @@ public partial class MainWindow : Window
             case DesktopServerState.CupsUnavailable:
                 StatusBadge.Background = new SolidColorBrush(Color.Parse("#B91C1C"));
                 StatusBadgeText.Text = "CUPS Unavailable";
-                PrimaryActionButton.Content = "Retry Start";
+                SetPrimaryAction("Retry Start");
                 PrimaryActionButton.IsEnabled = true;
                 SubtitleText.Text = "Local CUPS service is required on Linux and macOS.";
                 break;
@@ -326,7 +329,7 @@ public partial class MainWindow : Window
             case DesktopServerState.Error:
                 StatusBadge.Background = new SolidColorBrush(Color.Parse("#B91C1C"));
                 StatusBadgeText.Text = "Error";
-                PrimaryActionButton.Content = "Start Sharing";
+                SetPrimaryAction("Start Sharing");
                 PrimaryActionButton.IsEnabled = true;
                 SubtitleText.Text = "Failed to start. Check details below.";
                 break;
@@ -334,7 +337,7 @@ public partial class MainWindow : Window
             default:
                 StatusBadge.Background = new SolidColorBrush(Color.Parse("#475569"));
                 StatusBadgeText.Text = "Stopped";
-                PrimaryActionButton.Content = "Start Sharing";
+                SetPrimaryAction("Start Sharing");
                 PrimaryActionButton.IsEnabled = true;
                 SubtitleText.Text = "Share local printers over AirPrint / Mopria and Web UI.";
                 break;
@@ -343,6 +346,12 @@ public partial class MainWindow : Window
         OpenWebUiButton.IsEnabled = state == DesktopServerState.Running &&
                                     info?.WebUiEnabled == true &&
                                     !string.IsNullOrEmpty(info.LocalUrl);
+    }
+
+    private void SetPrimaryAction(string text)
+    {
+        PrimaryActionButton.Content = text;
+        AutomationProperties.SetName(PrimaryActionButton, text);
     }
 
     private static string BuildRunningSubtitle(ServerRuntimeInfo info)
@@ -440,6 +449,7 @@ public partial class MainWindow : Window
         }
 
         bool shareAll = _settings.ShareAllPrinters;
+        var usedIds = new HashSet<string>(StringComparer.Ordinal);
         foreach (var printer in printers)
         {
             var name = printer.Name;
@@ -451,6 +461,8 @@ public partial class MainWindow : Window
                 IsChecked = shareAll || selectedSet.Contains(name),
                 IsEnabled = !shareAll
             };
+            AutomationProperties.SetAutomationId(cb, UniqueId(AutomationIds.PrinterCheckBox(name), usedIds));
+            AutomationProperties.SetName(cb, $"Share printer {name}");
 
             cb.IsCheckedChanged += (_, _) =>
             {
@@ -472,6 +484,17 @@ public partial class MainWindow : Window
 
             PrintersListPanel.Children.Add(cb);
         }
+    }
+
+    /// <summary>Returns <paramref name="id"/>, or the id with a numeric suffix when it was already used.</summary>
+    private static string UniqueId(string id, HashSet<string> used)
+    {
+        var candidate = id;
+        for (int n = 2; !used.Add(candidate); n++)
+        {
+            candidate = $"{id}-{n}";
+        }
+        return candidate;
     }
 
     private void UpdateConnectionPanels(DesktopServerState state, ServerRuntimeInfo? info)
@@ -603,6 +626,7 @@ public partial class MainWindow : Window
             ? IppHostSelector.SelectedIndex
             : 0;
 
+        var usedIds = new HashSet<string>(StringComparer.Ordinal);
         var cardBg = GetThemeBrush("SystemControlPageBackgroundChromeLowBrush");
         var cardBorder = GetThemeBrush("SystemControlForegroundBaseLowBrush");
 
@@ -635,6 +659,9 @@ public partial class MainWindow : Window
                 Padding = new Thickness(8, 2),
                 FontSize = 11
             };
+            var cardId = UniqueId(AutomationIds.Slug(sp.SystemName), usedIds);
+            AutomationProperties.SetAutomationId(copyBtn, AutomationIds.SharedPrinterCopy(cardId));
+            AutomationProperties.SetName(copyBtn, $"Copy network address for {sp.SystemName}");
             var urlCopy = ippUrl;
             copyBtn.Click += async (_, _) => await CopyWithFeedbackAsync(copyBtn, urlCopy);
             Grid.SetColumn(copyBtn, 1);
@@ -649,6 +676,8 @@ public partial class MainWindow : Window
                 Opacity = 0.82
             };
             ToolTip.SetTip(urlBlock, ippUrl);
+            AutomationProperties.SetAutomationId(urlBlock, AutomationIds.SharedPrinterUrl(cardId));
+            AutomationProperties.SetName(urlBlock, $"Network address of {sp.SystemName}");
 
             var cardContent = new StackPanel { Spacing = 3 };
             cardContent.Children.Add(topRow);

@@ -50,14 +50,14 @@
       "id": "F-004",
       "title": "Add AutomationId and Name to every Avalonia control and tray item (33 static controls, 15 tray sites, dynamic checkboxes and buttons)",
       "priority": 3,
-      "status": "todo",
+      "status": "verified",
       "dependsOn": [],
       "acceptanceCriteria": [
         "Every interactive control has AutomationId and Name",
         "Headless UI test asserts the IDs exist",
         "./scripts/verify.sh exits 0"
       ],
-      "passes": false
+      "passes": true
     },
     {
       "id": "F-005",
