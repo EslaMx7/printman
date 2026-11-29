@@ -7,6 +7,8 @@ using Avalonia.Markup.Xaml;
 using Avalonia.Platform;
 using Avalonia.Threading;
 using Printman.Core.Models;
+using Printman.Desktop.Localization;
+using Printman.Desktop.Resources;
 using Printman.Desktop.Services;
 using Printman.Desktop.Views;
 
@@ -50,6 +52,8 @@ public partial class App : Avalonia.Application
 
             _mainWindow.Show();
 
+            Loc.CultureChanged += () => Dispatcher.UIThread.Post(UpdateTrayMenu);
+
             _ = InitializeServerAsync();
         }
 
@@ -92,7 +96,7 @@ public partial class App : Avalonia.Application
         _trayIcon = new TrayIcon
         {
             Icon = new WindowIcon(iconStream),
-            ToolTipText = "Printman - Ready",
+            ToolTipText = Strings.Tray_ToolTipReady,
             Menu = _trayMenu,
             IsVisible = true
         };
@@ -113,8 +117,7 @@ public partial class App : Avalonia.Application
         var info = _serverManager.RuntimeInfo;
         var printers = _serverManager.InstalledPrinters;
 
-        string statusText = FormatStatusText(state, info);
-        _trayIcon.ToolTipText = $"Printman - {statusText.Replace("Status: ", "")}";
+        _trayIcon.ToolTipText = Loc.Format(nameof(Strings.Tray_ToolTip), FormatStatus(state, info));
 
         PopulateTrayMenu(_trayMenu, state, info, printers);
     }
@@ -125,7 +128,7 @@ public partial class App : Avalonia.Application
         ServerRuntimeInfo? info,
         IReadOnlyList<PrinterInfo> printers)
     {
-        string statusText = FormatStatusText(state, info);
+        string statusText = Loc.Format(nameof(Strings.Tray_StatusFormat), FormatStatus(state, info));
 
         menu.Items.Clear();
 
@@ -133,7 +136,7 @@ public partial class App : Avalonia.Application
         statusItem.IsEnabled = false;
         menu.Items.Add(statusItem);
 
-        var openWindowItem = TrayMenuIds.Create(AutomationIds.TrayOpen, "Open Printman");
+        var openWindowItem = TrayMenuIds.Create(AutomationIds.TrayOpen, Strings.Tray_Open);
         openWindowItem.Click += (_, _) => ShowMainWindow();
         menu.Items.Add(openWindowItem);
 
@@ -141,29 +144,29 @@ public partial class App : Avalonia.Application
 
         if (state == DesktopServerState.Running)
         {
-            var stopItem = TrayMenuIds.Create(AutomationIds.TrayStopSharing, "Stop Sharing");
+            var stopItem = TrayMenuIds.Create(AutomationIds.TrayStopSharing, Strings.Action_StopSharing);
             stopItem.Click += async (_, _) => await _serverManager.StopAsync();
             menu.Items.Add(stopItem);
         }
         else if (state != DesktopServerState.Starting)
         {
-            var startItem = TrayMenuIds.Create(AutomationIds.TrayStartSharing, "Start Sharing");
+            var startItem = TrayMenuIds.Create(AutomationIds.TrayStartSharing, Strings.Action_StartSharing);
             startItem.Click += async (_, _) => await _serverManager.StartAsync(_settings);
             menu.Items.Add(startItem);
         }
 
         // Printers submenu
-        var printersMenuItem = TrayMenuIds.Create(AutomationIds.TrayPrinters, "Printers");
+        var printersMenuItem = TrayMenuIds.Create(AutomationIds.TrayPrinters, Strings.Tray_Printers);
         var printersSubMenu = new NativeMenu();
         if (printers.Count == 0)
         {
-            var noPrinters = TrayMenuIds.Create(AutomationIds.TrayNoPrinters, "No printers detected");
+            var noPrinters = TrayMenuIds.Create(AutomationIds.TrayNoPrinters, Strings.Tray_NoPrinters);
             noPrinters.IsEnabled = false;
             printersSubMenu.Items.Add(noPrinters);
         }
         else
         {
-            var shareAllItem = TrayMenuIds.Create(AutomationIds.TrayShareAll, "Share All Printers");
+            var shareAllItem = TrayMenuIds.Create(AutomationIds.TrayShareAll, Strings.Tray_ShareAll);
             shareAllItem.ToggleType = MenuItemToggleType.CheckBox;
             shareAllItem.IsChecked = _settings.ShareAllPrinters;
             shareAllItem.Click += async (_, _) =>
@@ -188,7 +191,7 @@ public partial class App : Avalonia.Application
             foreach (var printer in printers)
             {
                 var printerName = printer.Name;
-                var label = printer.IsDefault ? $"{printerName} (Default)" : printerName;
+                var label = printer.IsDefault ? Loc.Format(nameof(Strings.Printer_Default), printerName) : printerName;
                 var item = TrayMenuIds.Create(UniqueTrayId(AutomationIds.TrayPrinter(printerName), usedTrayIds), label);
                 item.ToggleType = MenuItemToggleType.CheckBox;
                 item.IsChecked = _settings.ShareAllPrinters || selectedSet.Contains(printerName);
@@ -198,7 +201,7 @@ public partial class App : Avalonia.Application
             }
         }
         printersSubMenu.Items.Add(new NativeMenuItemSeparator());
-        var refreshItem = TrayMenuIds.Create(AutomationIds.TrayRefreshPrinters, "Refresh Printers");
+        var refreshItem = TrayMenuIds.Create(AutomationIds.TrayRefreshPrinters, Strings.Tray_RefreshPrinters);
         refreshItem.Click += async (_, _) => await _serverManager.RefreshEnvironmentAsync();
         printersSubMenu.Items.Add(refreshItem);
         printersMenuItem.Menu = printersSubMenu;
@@ -209,18 +212,18 @@ public partial class App : Avalonia.Application
         {
             menu.Items.Add(new NativeMenuItemSeparator());
 
-            var openWebUiItem = TrayMenuIds.Create(AutomationIds.TrayOpenWebUi, "Open Web UI");
+            var openWebUiItem = TrayMenuIds.Create(AutomationIds.TrayOpenWebUi, Strings.Action_OpenWebUi);
             openWebUiItem.Click += (_, _) => _webUiPresenter.Open(info.LocalUrl);
             menu.Items.Add(openWebUiItem);
 
             var primaryLanUrl = info.LanUrls.FirstOrDefault() ?? info.LocalUrl;
-            var copyUrlItem = TrayMenuIds.Create(AutomationIds.TrayCopyUrl, "Copy Network URL");
+            var copyUrlItem = TrayMenuIds.Create(AutomationIds.TrayCopyUrl, Strings.Tray_CopyNetworkUrl);
             copyUrlItem.Click += async (_, _) => await CopyToClipboardAsync(primaryLanUrl);
             menu.Items.Add(copyUrlItem);
 
             if (info.RequireAuth && !string.IsNullOrEmpty(info.Pin))
             {
-                var copyPinItem = TrayMenuIds.Create(AutomationIds.TrayCopyPin, "Copy PIN");
+                var copyPinItem = TrayMenuIds.Create(AutomationIds.TrayCopyPin, Strings.Action_CopyPin);
                 copyPinItem.Click += async (_, _) => await CopyToClipboardAsync(info.Pin);
                 menu.Items.Add(copyPinItem);
             }
@@ -230,17 +233,17 @@ public partial class App : Avalonia.Application
 
         var updateLabel = _updateChecker.LastResult?.Status == UpdateCheckStatus.UpdateAvailable &&
                           !string.IsNullOrEmpty(_updateChecker.LastResult.LatestVersion)
-            ? $"Update Available (v{_updateChecker.LastResult.LatestVersion})"
-            : "Check for Updates";
+            ? Loc.Format(nameof(Strings.Tray_UpdateAvailable), _updateChecker.LastResult.LatestVersion)
+            : Strings.Action_CheckUpdates;
         var checkUpdatesItem = TrayMenuIds.Create(AutomationIds.TrayCheckUpdates, updateLabel);
         checkUpdatesItem.Click += (_, _) => OpenAboutDialog(checkForUpdates: true);
         menu.Items.Add(checkUpdatesItem);
 
-        var aboutItem = TrayMenuIds.Create(AutomationIds.TrayAbout, "About Printman");
+        var aboutItem = TrayMenuIds.Create(AutomationIds.TrayAbout, Strings.Tray_About);
         aboutItem.Click += (_, _) => OpenAboutDialog();
         menu.Items.Add(aboutItem);
 
-        var quitItem = TrayMenuIds.Create(AutomationIds.TrayQuit, "Quit Printman");
+        var quitItem = TrayMenuIds.Create(AutomationIds.TrayQuit, Strings.Tray_Quit);
         quitItem.Click += async (_, _) => await RequestQuitAsync();
         menu.Items.Add(quitItem);
     }
@@ -255,14 +258,15 @@ public partial class App : Avalonia.Application
         return candidate;
     }
 
-    private static string FormatStatusText(DesktopServerState state, ServerRuntimeInfo? info) =>
+    /// <summary>Short status text without the "Status:" label, used by the tray tooltip and status item.</summary>
+    private static string FormatStatus(DesktopServerState state, ServerRuntimeInfo? info) =>
         state switch
         {
-            DesktopServerState.Starting => "Status: Starting...",
+            DesktopServerState.Starting => Strings.Tray_Starting,
             DesktopServerState.Running when info != null => BuildRunningSummary(info),
-            DesktopServerState.CupsUnavailable => "Status: CUPS Not Running",
-            DesktopServerState.Error => "Status: Error",
-            _ => "Status: Stopped"
+            DesktopServerState.CupsUnavailable => Strings.Tray_CupsNotRunning,
+            DesktopServerState.Error => Strings.Tray_Error,
+            _ => Strings.Tray_Stopped
         };
 
     private void OpenAboutDialog(bool checkForUpdates = false)
@@ -343,13 +347,13 @@ public partial class App : Avalonia.Application
         if (info.SharingEnabled)
         {
             int count = info.SharedPrinters.Count;
-            parts.Add(count == 1 ? "1 printer shared" : $"{count} printers shared");
+            parts.Add(Loc.Plural("Tray_Shared", count));
         }
         if (info.WebUiEnabled)
         {
-            parts.Add($"Web :{info.WebPort}");
+            parts.Add(Loc.Format(nameof(Strings.Tray_Web), info.WebPort));
         }
-        return parts.Count > 0 ? $"Status: {string.Join(", ", parts)}" : "Status: Running";
+        return parts.Count > 0 ? string.Join(Strings.List_Separator, parts) : Strings.Tray_Running;
     }
 
     private async Task RequestQuitAsync()

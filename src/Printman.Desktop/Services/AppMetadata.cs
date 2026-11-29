@@ -1,4 +1,5 @@
 using System.Reflection;
+using Printman.Desktop.Resources;
 using Printman.Interactive;
 
 namespace Printman.Desktop.Services;
@@ -6,10 +7,11 @@ namespace Printman.Desktop.Services;
 public static class AppMetadata
 {
     public const string AppName = "Printman";
-    public const string WindowTitle = "Printman - Wireless Printer Sharing & Web Print Server";
-    public const string Tagline = "Turn any USB printer into a native AirPrint, Mopria, and Web printer. 100% local, zero cloud.";
+    public static string WindowTitle => Strings.Main_WindowTitle;
+    public static string Tagline => Strings.About_Tagline;
     public const string AuthorName = "Eslam Hamouda";
     public const string AuthorHandle = "@EslaMx7";
+    public const string AuthorFullDisplay = "Eslam Hamouda (@EslaMx7)";
     public const string AuthorDisplay = "eslamx.com";
     public const string AuthorUrl = "https://eslamx.com";
     public const string WebsiteDisplay = "printman.eslamx.com";

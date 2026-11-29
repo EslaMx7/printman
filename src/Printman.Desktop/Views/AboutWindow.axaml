@@ -1,8 +1,10 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:views="clr-namespace:Printman.Desktop.Views"
+        xmlns:loc="clr-namespace:Printman.Desktop.Localization"
+        xmlns:services="clr-namespace:Printman.Desktop.Services"
         x:Class="Printman.Desktop.Views.AboutWindow"
-        Title="About Printman"
+        Title="{loc:Loc About_WindowTitle}"
         Icon="avares://printman-desktop/Assets/app-icon.png"
         Width="500"
         SizeToContent="Height"
@@ -25,18 +27,19 @@
                        VerticalAlignment="Top" />
                 <StackPanel Grid.Column="1" Spacing="5">
                     <StackPanel Orientation="Horizontal" Spacing="10">
-                        <TextBlock Text="Printman"
+                        <TextBlock Text="{x:Static services:AppMetadata.AppName}"
                                    FontSize="20"
                                    FontWeight="Bold"
                                    VerticalAlignment="Center" />
                         <TextBlock x:Name="VersionText"
+                                   FlowDirection="LeftToRight"
                                    AutomationProperties.AutomationId="{x:Static views:AutomationIds.AboutVersion}"
                                    FontSize="12.5"
                                    FontWeight="SemiBold"
                                    VerticalAlignment="Center"
                                    Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
                     </StackPanel>
-                    <TextBlock Text="Turn any USB printer into a native AirPrint, Mopria, and Web printer. 100% local, zero cloud."
+                    <TextBlock Text="{loc:Loc About_Tagline}"
                                FontSize="12"
                                TextWrapping="Wrap"
                                Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
@@ -60,9 +63,9 @@
                            Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
                 <Button x:Name="OpenUpdateButton"
                         AutomationProperties.AutomationId="{x:Static views:AutomationIds.AboutDownloadUpdate}"
-                        AutomationProperties.Name="Download update"
+                        AutomationProperties.Name="{loc:Loc A11y_DownloadUpdate}"
                         Grid.Column="1"
-                        Content="Download Update"
+                        Content="{loc:Loc Action_DownloadUpdate}"
                         Classes="accent"
                         IsVisible="False"
                         Padding="10,5"
@@ -70,9 +73,9 @@
                         Click="OnOpenUpdateClick" />
                 <Button x:Name="CheckUpdatesButton"
                         AutomationProperties.AutomationId="{x:Static views:AutomationIds.AboutCheckUpdates}"
-                        AutomationProperties.Name="Check for updates"
+                        AutomationProperties.Name="{loc:Loc A11y_CheckUpdates}"
                         Grid.Column="2"
-                        Content="Check for Updates"
+                        Content="{loc:Loc Action_CheckUpdates}"
                         Padding="10,5"
                         FontSize="12"
                         Click="OnCheckUpdatesClick" />
@@ -92,19 +95,20 @@
 
                 <!-- Author -->
                 <TextBlock Grid.Row="0" Grid.Column="0"
-                           Text="Created by"
+                           Text="{loc:Loc About_CreatedBy}"
                            FontSize="12"
                            VerticalAlignment="Center"
                            Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
                 <StackPanel Grid.Row="0" Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                    <TextBlock Text="Eslam Hamouda (@EslaMx7)"
+                    <TextBlock Text="{x:Static services:AppMetadata.AuthorFullDisplay}"
                                FontSize="12.5"
                                FontWeight="SemiBold"
                                VerticalAlignment="Center" />
                     <Button x:Name="AuthorLinkButton"
+                            FlowDirection="LeftToRight"
                             AutomationProperties.AutomationId="{x:Static views:AutomationIds.AboutAuthorLink}"
-                            AutomationProperties.Name="Open author website"
-                            Content="eslamx.com"
+                            AutomationProperties.Name="{loc:Loc A11y_OpenAuthor}"
+                            Content="{x:Static services:AppMetadata.AuthorDisplay}"
                             Padding="4,2"
                             FontSize="12"
                             Background="Transparent"
@@ -116,15 +120,16 @@
 
                 <!-- Official Website -->
                 <TextBlock Grid.Row="1" Grid.Column="0"
-                           Text="Official Website"
+                           Text="{loc:Loc About_OfficialWebsite}"
                            FontSize="12"
                            VerticalAlignment="Center"
                            Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
                 <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                     <Button x:Name="WebsiteLinkButton"
+                            FlowDirection="LeftToRight"
                             AutomationProperties.AutomationId="{x:Static views:AutomationIds.AboutWebsiteLink}"
-                            AutomationProperties.Name="Open Printman website"
-                            Content="printman.eslamx.com"
+                            AutomationProperties.Name="{loc:Loc A11y_OpenWebsite}"
+                            Content="{x:Static services:AppMetadata.WebsiteDisplay}"
                             Padding="4,2"
                             FontSize="12.5"
                             Background="Transparent"
@@ -134,8 +139,8 @@
                             Click="OnWebsiteLinkClick" />
                     <Button x:Name="GuidesLinkButton"
                             AutomationProperties.AutomationId="{x:Static views:AutomationIds.AboutGuidesLink}"
-                            AutomationProperties.Name="Open guides"
-                            Content="Guides"
+                            AutomationProperties.Name="{loc:Loc A11y_OpenGuides}"
+                            Content="{loc:Loc Action_Guides}"
                             Padding="8,3"
                             FontSize="11.5"
                             Click="OnGuidesLinkClick" />
@@ -143,15 +148,16 @@
 
                 <!-- GitHub -->
                 <TextBlock Grid.Row="2" Grid.Column="0"
-                           Text="Source Code"
+                           Text="{loc:Loc About_SourceCode}"
                            FontSize="12"
                            VerticalAlignment="Center"
                            Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
                 <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                     <Button x:Name="GitHubLinkButton"
+                            FlowDirection="LeftToRight"
                             AutomationProperties.AutomationId="{x:Static views:AutomationIds.AboutGitHubLink}"
-                            AutomationProperties.Name="Open source code on GitHub"
-                            Content="github.com/EslaMx7/printman"
+                            AutomationProperties.Name="{loc:Loc A11y_OpenGitHub}"
+                            Content="{x:Static services:AppMetadata.GitHubDisplay}"
                             Padding="4,2"
                             FontSize="12.5"
                             Background="Transparent"
@@ -161,8 +167,8 @@
                             Click="OnGitHubLinkClick" />
                     <Button x:Name="ReleasesLinkButton"
                             AutomationProperties.AutomationId="{x:Static views:AutomationIds.AboutReleasesLink}"
-                            AutomationProperties.Name="Open releases page"
-                            Content="Releases"
+                            AutomationProperties.Name="{loc:Loc A11y_OpenReleases}"
+                            Content="{loc:Loc Action_Releases}"
                             Padding="8,3"
                             FontSize="11.5"
                             Click="OnReleasesLinkClick" />
@@ -170,35 +176,37 @@
 
                 <!-- Community Support -->
                 <TextBlock Grid.Row="3" Grid.Column="0"
-                           Text="Support Project"
+                           Text="{loc:Loc About_SupportProject}"
                            FontSize="12"
                            VerticalAlignment="Center"
                            Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
-                <Button x:Name="SponsorLinkButton"
-                        AutomationProperties.AutomationId="{x:Static views:AutomationIds.AboutSponsorLink}"
-                        AutomationProperties.Name="Support the project"
-                        Grid.Row="3" Grid.Column="1"
-                        Content="buymeacoffee.com/eslamx7"
-                        Padding="4,2"
-                        FontSize="12.5"
-                        HorizontalAlignment="Left"
-                        Background="Transparent"
-                        BorderThickness="0"
-                        Cursor="Hand"
-                        Foreground="{DynamicResource SystemControlHighlightAccentBrush}"
-                        Click="OnSponsorLinkClick" />
+                <StackPanel Grid.Row="3" Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <Button x:Name="SponsorLinkButton"
+                            FlowDirection="LeftToRight"
+                            AutomationProperties.AutomationId="{x:Static views:AutomationIds.AboutSponsorLink}"
+                            AutomationProperties.Name="{loc:Loc A11y_Sponsor}"
+                            Content="{x:Static services:AppMetadata.SponsorDisplay}"
+                            Padding="4,2"
+                            FontSize="12.5"
+                            Background="Transparent"
+                            BorderThickness="0"
+                            Cursor="Hand"
+                            Foreground="{DynamicResource SystemControlHighlightAccentBrush}"
+                            Click="OnSponsorLinkClick" />
+                </StackPanel>
 
                 <!-- Support Email -->
                 <TextBlock Grid.Row="4" Grid.Column="0"
-                           Text="Support Email"
+                           Text="{loc:Loc About_SupportEmail}"
                            FontSize="12"
                            VerticalAlignment="Center"
                            Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
                 <StackPanel Grid.Row="4" Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                     <Button x:Name="SupportEmailButton"
+                            FlowDirection="LeftToRight"
                             AutomationProperties.AutomationId="{x:Static views:AutomationIds.AboutSupportEmail}"
-                            AutomationProperties.Name="Email support"
-                            Content="support@eslamx.com"
+                            AutomationProperties.Name="{loc:Loc A11y_EmailSupport}"
+                            Content="{x:Static services:AppMetadata.SupportEmail}"
                             Padding="4,2"
                             FontSize="12.5"
                             Background="Transparent"
@@ -208,8 +216,8 @@
                             Click="OnSupportEmailClick" />
                     <Button x:Name="CopySupportEmailButton"
                             AutomationProperties.AutomationId="{x:Static views:AutomationIds.AboutCopySupportEmail}"
-                            AutomationProperties.Name="Copy support email address"
-                            Content="Copy"
+                            AutomationProperties.Name="{loc:Loc A11y_CopySupportEmail}"
+                            Content="{loc:Loc Action_Copy}"
                             Padding="8,3"
                             FontSize="11.5"
                             Click="OnCopySupportEmailClick" />
@@ -220,15 +228,15 @@
         <!-- Bottom Copyright & Close -->
         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
             <TextBlock Grid.Column="0"
-                       Text="© 2026 Eslam Hamouda. Released under the MIT License."
+                       Text="{loc:Loc About_CopyrightLicense}"
                        FontSize="11.5"
                        VerticalAlignment="Center"
                        Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
             <Button x:Name="CloseAboutButton"
                     AutomationProperties.AutomationId="{x:Static views:AutomationIds.AboutClose}"
-                    AutomationProperties.Name="Close"
+                    AutomationProperties.Name="{loc:Loc Action_Close}"
                     Grid.Column="1"
-                    Content="Close"
+                    Content="{loc:Loc Action_Close}"
                     IsCancel="True"
                     Padding="16,6"
                     Click="OnCloseClick" />

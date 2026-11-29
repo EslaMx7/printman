@@ -76,7 +76,7 @@
       "id": "F-006",
       "title": "Add a localization layer (resx) for 54 axaml strings and about 40 C# strings, plus FlowDirection LTR on Latin data",
       "priority": 5,
-      "status": "todo",
+      "status": "verified",
       "dependsOn": [
         "F-004"
       ],
@@ -85,7 +85,7 @@
         "Logical alignment used instead of Left and Right",
         "Arabic catalog can be switched on without layout edits"
       ],
-      "passes": false
+      "passes": true
     }
   ]
 }

@@ -1,6 +1,9 @@
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
+using Printman.Desktop.Localization;
+using Printman.Desktop.Resources;
 using Printman.Desktop.Services;
 
 namespace Printman.Desktop.Views;
@@ -19,6 +22,7 @@ public partial class AboutWindow : Window
     public AboutWindow(WebUiPresenter presenter, UpdateChecker? updateChecker = null, bool checkImmediately = false)
     {
         InitializeComponent();
+        Loc.FollowFlowDirection(this);
         _presenter = presenter;
         _updateChecker = updateChecker ?? new UpdateChecker();
 
@@ -35,17 +39,19 @@ public partial class AboutWindow : Window
     {
         if (result == null)
         {
-            UpdateStatusText.Text = $"Current version: v{AppMetadata.Version}";
+            UpdateStatusText.Text = Loc.Format(nameof(Strings.About_CurrentVersion), AppMetadata.Version);
             OpenUpdateButton.IsVisible = false;
             _pendingUpdateUrl = null;
             return;
         }
 
-        UpdateStatusText.Text = result.Message ?? $"Current version: v{AppMetadata.Version}";
+        UpdateStatusText.Text = result.Message ?? Loc.Format(nameof(Strings.About_CurrentVersion), AppMetadata.Version);
         if (result.Status == UpdateCheckStatus.UpdateAvailable)
         {
             _pendingUpdateUrl = result.DownloadUrl ?? result.ReleaseUrl ?? AppMetadata.ReleasesUrl;
-            OpenUpdateButton.Content = $"Download v{result.LatestVersion}";
+            var downloadLabel = Loc.Format(nameof(Strings.Action_DownloadVersion), result.LatestVersion);
+            OpenUpdateButton.Content = downloadLabel;
+            AutomationProperties.SetName(OpenUpdateButton, downloadLabel);
             OpenUpdateButton.IsVisible = true;
         }
         else
@@ -64,7 +70,7 @@ public partial class AboutWindow : Window
 
         _isCheckingUpdates = true;
         CheckUpdatesButton.IsEnabled = false;
-        UpdateStatusText.Text = "Checking GitHub Releases for updates...";
+        UpdateStatusText.Text = Strings.About_Checking;
 
         try
         {
@@ -115,11 +121,12 @@ public partial class AboutWindow : Window
         if (Clipboard != null)
         {
             await Clipboard.SetTextAsync(AppMetadata.SupportEmail);
-            CopySupportEmailButton.Content = "Copied";
+            var copied = Strings.Action_Copied;
+            CopySupportEmailButton.Content = copied;
             await Task.Delay(1200);
-            if (ReferenceEquals(CopySupportEmailButton.Content, "Copied"))
+            if (ReferenceEquals(CopySupportEmailButton.Content, copied))
             {
-                CopySupportEmailButton.Content = "Copy";
+                CopySupportEmailButton.Content = Strings.Action_Copy;
             }
         }
     }
