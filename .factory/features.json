@@ -7,14 +7,14 @@
       "id": "F-001",
       "title": "Complete adopt-product dossier, ruleOverrides, and green verify.sh",
       "priority": 1,
-      "status": "todo",
+      "status": "verified",
       "dependsOn": [],
       "acceptanceCriteria": [
         "Product spec.md, context.md, and design.md reflect the existing codebase",
         "Intentional rule gaps recorded in registry/products.yml ruleOverrides",
         "./scripts/verify.sh exits 0"
       ],
-      "passes": false
+      "passes": true
     },
     {
       "id": "F-002",
