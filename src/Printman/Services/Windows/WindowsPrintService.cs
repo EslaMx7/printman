@@ -179,6 +179,11 @@ public class WindowsPrintService(
                         printableArea = e.PageBounds;
                     }
 
+                    progress?.Report(
+                        $"Layout: {Path.GetExtension(request.FilePath)} fitToPage={request.FitToPage} fullPage={request.FullPage} dpi={request.Dpi} " +
+                        $"paper='{matchedPaperSizeName ?? printDoc.DefaultPageSettings.PaperSize.PaperName}' " +
+                        $"page={e.PageBounds.Width}x{e.PageBounds.Height} area={printableArea.Width}x{printableArea.Height} (1/100 in)");
+
                     // Synchronously wait for the renderer on this page
                     renderer.RenderPageAsync(
                         request.FilePath,

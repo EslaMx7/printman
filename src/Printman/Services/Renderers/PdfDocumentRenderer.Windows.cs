@@ -36,9 +36,9 @@ public partial class PdfDocumentRenderer : IGdiDocumentRenderer
 
         using var page = pdfDoc.GetPage((uint)(pageNumber - 1));
 
-        // PDF coordinate space is in points (72 points per inch)
+        // Windows.Data.Pdf reports page.Size in DIPs (1/96 inch), not points.
         // High quality rendering: scale to target DPI (default 300 DPI)
-        double scale = (dpi > 0 ? dpi : 300) / 72.0;
+        double scale = PdfUnits.RenderScale(dpi);
         uint destWidth = (uint)Math.Max(1, Math.Round(page.Size.Width * scale));
         uint destHeight = (uint)Math.Max(1, Math.Round(page.Size.Height * scale));
 
@@ -73,7 +73,11 @@ public partial class PdfDocumentRenderer : IGdiDocumentRenderer
         }
         else
         {
-            graphics.DrawImage(bitmap, printableArea.X, printableArea.Y);
+            // Draw at the PDF's natural physical size (graphics units are 1/100 inch).
+            // DrawImage(bitmap, x, y) would use the PNG's own resolution, which is not the PDF's.
+            float naturalWidth = PdfUnits.NaturalSizeHundredthsInch(page.Size.Width);
+            float naturalHeight = PdfUnits.NaturalSizeHundredthsInch(page.Size.Height);
+            graphics.DrawImage(bitmap, printableArea.X, printableArea.Y, naturalWidth, naturalHeight);
         }
     }
 }
