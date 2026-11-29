@@ -125,6 +125,9 @@ jobs:
           dotnet build src/Printman.Desktop/Printman.Desktop.csproj --configuration Release -r linux-x64
           dotnet build src/Printman.Desktop/Printman.Desktop.csproj --configuration Release -r linux-arm64
 
+      - name: Unit tests
+        run: dotnet test --project tests/Printman.Tests/Printman.Tests.csproj --configuration Release
+
       - name: Publish (x64)
         run: dotnet publish src/Printman/Printman.csproj --configuration Release -r linux-x64 --self-contained true -p:PublishSingleFile=true -o ./publish
 
@@ -204,6 +207,9 @@ jobs:
           dotnet build src/Printman/Printman.csproj --configuration Release -r osx-x64
           dotnet build src/Printman.Desktop/Printman.Desktop.csproj --configuration Release -r osx-arm64
           dotnet build src/Printman.Desktop/Printman.Desktop.csproj --configuration Release -r osx-x64
+
+      - name: Unit tests
+        run: dotnet test --project tests/Printman.Tests/Printman.Tests.csproj --configuration Release
 
       - name: Smoke test
         run: |

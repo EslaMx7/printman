@@ -13,7 +13,13 @@ public sealed class ServiceBranchTests
     {
         var cache = new FileCacheService();
 
-        Assert.AreEqual(Path.Combine(AppContext.BaseDirectory, "cache"), cache.CacheDirectory);
+        var expected = FileCacheService.DefaultCacheDirectory(
+            OperatingSystem.IsWindows(),
+            AppContext.BaseDirectory,
+            Environment.GetEnvironmentVariable("XDG_CACHE_HOME"),
+            Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
+
+        Assert.AreEqual(expected, cache.CacheDirectory);
         Assert.IsTrue(Directory.Exists(cache.CacheDirectory));
     }
 

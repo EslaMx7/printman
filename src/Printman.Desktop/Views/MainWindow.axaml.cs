@@ -1,4 +1,5 @@
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
@@ -6,7 +7,10 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
 using Printman.Core.Models;
+using Printman.Desktop.Localization;
+using Printman.Desktop.Resources;
 using Printman.Desktop.Services;
+using Printman.Desktop.Themes;
 
 namespace Printman.Desktop.Views;
 
@@ -28,6 +32,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        Loc.FollowFlowDirection(this);
         _serverManager = null!;
         _webUiPresenter = null!;
         _settings = new DesktopSettings();
@@ -41,6 +46,7 @@ public partial class MainWindow : Window
         UpdateChecker? updateChecker = null)
     {
         InitializeComponent();
+        Loc.FollowFlowDirection(this);
         _serverManager = serverManager;
         _webUiPresenter = webUiPresenter;
         _settings = settings;
@@ -51,6 +57,9 @@ public partial class MainWindow : Window
         _serverManager.StateChanged += () => Dispatcher.UIThread.Post(RefreshView);
         _serverManager.EventReceived += evt => Dispatcher.UIThread.Post(() => AppendActivityEvent(evt));
         _updateChecker.Completed += OnUpdateCheckCompleted;
+
+        Loc.CultureChanged += OnCultureChanged;
+        Closed += (_, _) => Loc.CultureChanged -= OnCultureChanged;
 
         ApplyFooterUpdateState(_updateChecker.LastResult);
         RefreshView();
@@ -73,12 +82,9 @@ public partial class MainWindow : Window
         Dispatcher.UIThread.Post(() =>
         {
             AlertBanner.IsVisible = true;
-            AlertBanner.Background = new SolidColorBrush(Color.Parse("#1E3A8A"));
-            AlertBanner.BorderBrush = new SolidColorBrush(Color.Parse("#3B82F6"));
-            AlertTitleText.Text = "Notice";
-            AlertTitleText.Foreground = Brushes.White;
+            ApplyAlertStyle(ThemeKeys.AlertInfoBackground, ThemeKeys.AlertInfoBorder, ThemeKeys.AlertInfoForeground);
+            AlertTitleText.Text = Strings.Alert_NoticeTitle;
             AlertBodyText.Text = message;
-            AlertBodyText.Foreground = Brushes.White;
             AlertCopyButton.IsVisible = false;
             AlertRetryButton.IsVisible = false;
         });
@@ -127,6 +133,14 @@ public partial class MainWindow : Window
         base.OnClosing(e);
     }
 
+    /// <summary>Re-renders every string that code sets (XAML text follows the culture through bindings).</summary>
+    private void OnCultureChanged() =>
+        Dispatcher.UIThread.Post(() =>
+        {
+            ApplyFooterUpdateState(_updateChecker.LastResult);
+            RefreshView();
+        });
+
     private void OnUpdateCheckCompleted(UpdateCheckResult result) =>
         Dispatcher.UIThread.Post(() => ApplyFooterUpdateState(result));
 
@@ -135,7 +149,9 @@ public partial class MainWindow : Window
         if (result?.Status == UpdateCheckStatus.UpdateAvailable &&
             !string.IsNullOrEmpty(result.LatestVersion))
         {
-            FooterUpdateButton.Content = $"Update available: v{result.LatestVersion}";
+            var updateLabel = Loc.Format(nameof(Strings.Footer_UpdateAvailable), result.LatestVersion);
+            FooterUpdateButton.Content = updateLabel;
+            AutomationProperties.SetName(FooterUpdateButton, updateLabel);
             FooterUpdateButton.IsVisible = true;
         }
         else
@@ -228,7 +244,7 @@ public partial class MainWindow : Window
             return true;
         }
 
-        notice = "Custom PIN must be 4-8 characters. Use 4-8 characters, or clear the field to auto-generate a 6-digit PIN.";
+        notice = Strings.Alert_CustomPinInvalid;
         return false;
     }
 
@@ -258,37 +274,36 @@ public partial class MainWindow : Window
                     var parts = new List<string>();
                     if (info.SharingEnabled)
                     {
-                        int count = info.SharedPrinters.Count;
-                        parts.Add(count == 1 ? "Sharing 1 printer" : $"Sharing {count} printers");
-                        parts.Add($"IPP :{info.IppPort}");
+                        parts.Add(Loc.Plural("Footer_Sharing", info.SharedPrinters.Count));
+                        parts.Add(Loc.Format(nameof(Strings.Footer_Ipp), info.IppPort));
                     }
                     if (info.WebUiEnabled)
                     {
-                        parts.Add($"Web UI :{info.WebPort}");
+                        parts.Add(Loc.Format(nameof(Strings.Footer_WebUi), info.WebPort));
                     }
-                    var summary = parts.Count > 0 ? string.Join(", ", parts) : "Active";
-                    FooterStatusText.Text = $"Running: {summary}. Minimizes to system tray on close.";
+                    var summary = parts.Count > 0 ? string.Join(Strings.List_Separator, parts) : Strings.Footer_Active;
+                    FooterStatusText.Text = Loc.Format(nameof(Strings.Footer_Running), summary);
                 }
                 else
                 {
-                    FooterStatusText.Text = "Running. Minimizes to system tray on close.";
+                    FooterStatusText.Text = Strings.Footer_RunningBare;
                 }
                 break;
 
             case DesktopServerState.Starting:
-                FooterStatusText.Text = "Starting HTTP, IPP, and mDNS services...";
+                FooterStatusText.Text = Strings.Starting_Services;
                 break;
 
             case DesktopServerState.CupsUnavailable:
-                FooterStatusText.Text = "CUPS service unavailable. Check diagnostics banner above.";
+                FooterStatusText.Text = Strings.Footer_CupsUnavailable;
                 break;
 
             case DesktopServerState.Error:
-                FooterStatusText.Text = "Error: server stopped.";
+                FooterStatusText.Text = Strings.Footer_Error;
                 break;
 
             default:
-                FooterStatusText.Text = "Stopped. Closing this window keeps Printman in the system tray.";
+                FooterStatusText.Text = Strings.Footer_Stopped;
                 break;
         }
     }
@@ -298,45 +313,45 @@ public partial class MainWindow : Window
         switch (state)
         {
             case DesktopServerState.Running:
-                StatusBadge.Background = new SolidColorBrush(Color.Parse("#15803D"));
-                StatusBadgeText.Text = "Running";
-                PrimaryActionButton.Content = "Stop Sharing";
+                ApplyStatusBadge(ThemeKeys.StatusSuccess, ThemeKeys.StatusSuccessForeground);
+                StatusBadgeText.Text = Strings.Status_Running;
+                SetPrimaryAction(Strings.Action_StopSharing);
                 PrimaryActionButton.IsEnabled = true;
                 SubtitleText.Text = info != null
                     ? BuildRunningSubtitle(info)
-                    : "Server is active on your local network.";
+                    : Strings.Subtitle_RunningFallback;
                 break;
 
             case DesktopServerState.Starting:
-                StatusBadge.Background = new SolidColorBrush(Color.Parse("#B45309"));
-                StatusBadgeText.Text = "Starting...";
-                PrimaryActionButton.Content = "Starting...";
+                ApplyStatusBadge(ThemeKeys.StatusWarning, ThemeKeys.StatusWarningForeground);
+                StatusBadgeText.Text = Strings.Status_Starting;
+                SetPrimaryAction(Strings.Status_Starting);
                 PrimaryActionButton.IsEnabled = false;
-                SubtitleText.Text = "Starting HTTP, IPP, and mDNS services...";
+                SubtitleText.Text = Strings.Starting_Services;
                 break;
 
             case DesktopServerState.CupsUnavailable:
-                StatusBadge.Background = new SolidColorBrush(Color.Parse("#B91C1C"));
-                StatusBadgeText.Text = "CUPS Unavailable";
-                PrimaryActionButton.Content = "Retry Start";
+                ApplyStatusBadge(ThemeKeys.StatusError, ThemeKeys.StatusErrorForeground);
+                StatusBadgeText.Text = Strings.Status_CupsUnavailable;
+                SetPrimaryAction(Strings.Action_RetryStart);
                 PrimaryActionButton.IsEnabled = true;
-                SubtitleText.Text = "Local CUPS service is required on Linux and macOS.";
+                SubtitleText.Text = Strings.Subtitle_CupsUnavailable;
                 break;
 
             case DesktopServerState.Error:
-                StatusBadge.Background = new SolidColorBrush(Color.Parse("#B91C1C"));
-                StatusBadgeText.Text = "Error";
-                PrimaryActionButton.Content = "Start Sharing";
+                ApplyStatusBadge(ThemeKeys.StatusError, ThemeKeys.StatusErrorForeground);
+                StatusBadgeText.Text = Strings.Status_Error;
+                SetPrimaryAction(Strings.Action_StartSharing);
                 PrimaryActionButton.IsEnabled = true;
-                SubtitleText.Text = "Failed to start. Check details below.";
+                SubtitleText.Text = Strings.Subtitle_Error;
                 break;
 
             default:
-                StatusBadge.Background = new SolidColorBrush(Color.Parse("#475569"));
-                StatusBadgeText.Text = "Stopped";
-                PrimaryActionButton.Content = "Start Sharing";
+                ApplyStatusBadge(ThemeKeys.StatusNeutral, ThemeKeys.StatusNeutralForeground);
+                StatusBadgeText.Text = Strings.Status_Stopped;
+                SetPrimaryAction(Strings.Action_StartSharing);
                 PrimaryActionButton.IsEnabled = true;
-                SubtitleText.Text = "Share local printers over AirPrint / Mopria and Web UI.";
+                SubtitleText.Text = Strings.Subtitle_Stopped;
                 break;
         }
 
@@ -345,18 +360,40 @@ public partial class MainWindow : Window
                                     !string.IsNullOrEmpty(info.LocalUrl);
     }
 
+    /// <summary>Binds the status badge to theme resources so it follows Light and Dark changes.</summary>
+    private void ApplyStatusBadge(string backgroundKey, string foregroundKey)
+    {
+        StatusBadge.Bind(Border.BackgroundProperty, this.GetResourceObservable(backgroundKey));
+        StatusBadgeText.Bind(TextBlock.ForegroundProperty, this.GetResourceObservable(foregroundKey));
+    }
+
+    /// <summary>Binds the alert banner and its texts to theme resources.</summary>
+    private void ApplyAlertStyle(string backgroundKey, string borderKey, string foregroundKey)
+    {
+        AlertBanner.Bind(Border.BackgroundProperty, this.GetResourceObservable(backgroundKey));
+        AlertBanner.Bind(Border.BorderBrushProperty, this.GetResourceObservable(borderKey));
+        AlertTitleText.Bind(TextBlock.ForegroundProperty, this.GetResourceObservable(foregroundKey));
+        AlertBodyText.Bind(TextBlock.ForegroundProperty, this.GetResourceObservable(foregroundKey));
+    }
+
+    private void SetPrimaryAction(string text)
+    {
+        PrimaryActionButton.Content = text;
+        AutomationProperties.SetName(PrimaryActionButton, text);
+    }
+
     private static string BuildRunningSubtitle(ServerRuntimeInfo info)
     {
         var parts = new List<string>();
         if (info.SharingEnabled)
         {
-            parts.Add($"Sharing {info.SharedPrinters.Count} printer(s) on IPP :{info.IppPort}");
+            parts.Add(Loc.Format(nameof(Strings.Subtitle_Sharing), info.SharedPrinters.Count, info.IppPort));
         }
         if (info.WebUiEnabled)
         {
-            parts.Add($"Web UI on :{info.WebPort}");
+            parts.Add(Loc.Format(nameof(Strings.Subtitle_WebUi), info.WebPort));
         }
-        return string.Join(", ", parts);
+        return string.Join(Strings.List_Separator, parts);
     }
 
     private void UpdateAlertBanner(DesktopServerState state, ServerRuntimeInfo? info)
@@ -366,12 +403,9 @@ public partial class MainWindow : Window
         if (state == DesktopServerState.CupsUnavailable && _serverManager.CupsDiagnosticLines.Count > 0)
         {
             AlertBanner.IsVisible = true;
-            AlertBanner.Background = new SolidColorBrush(Color.Parse("#7F1D1D"));
-            AlertBanner.BorderBrush = new SolidColorBrush(Color.Parse("#EF4444"));
-            AlertTitleText.Text = "CUPS Print Service Required";
-            AlertTitleText.Foreground = Brushes.White;
+            ApplyAlertStyle(ThemeKeys.AlertErrorBackground, ThemeKeys.AlertErrorBorder, ThemeKeys.AlertErrorForeground);
+            AlertTitleText.Text = Strings.Alert_CupsTitle;
             AlertBodyText.Text = string.Join(Environment.NewLine, _serverManager.CupsDiagnosticLines.Where(l => !string.IsNullOrWhiteSpace(l)));
-            AlertBodyText.Foreground = Brushes.White;
 
             var cmdLine = _serverManager.CupsDiagnosticLines.FirstOrDefault(l => l.TrimStart().StartsWith("sudo ", StringComparison.Ordinal));
             if (cmdLine != null)
@@ -390,12 +424,9 @@ public partial class MainWindow : Window
         if (state == DesktopServerState.Error && !string.IsNullOrWhiteSpace(_serverManager.ErrorMessage))
         {
             AlertBanner.IsVisible = true;
-            AlertBanner.Background = new SolidColorBrush(Color.Parse("#7F1D1D"));
-            AlertBanner.BorderBrush = new SolidColorBrush(Color.Parse("#EF4444"));
-            AlertTitleText.Text = "Startup Error";
-            AlertTitleText.Foreground = Brushes.White;
+            ApplyAlertStyle(ThemeKeys.AlertErrorBackground, ThemeKeys.AlertErrorBorder, ThemeKeys.AlertErrorForeground);
+            AlertTitleText.Text = Strings.Alert_StartupErrorTitle;
             AlertBodyText.Text = _serverManager.ErrorMessage;
-            AlertBodyText.Foreground = Brushes.White;
             AlertCopyButton.IsVisible = false;
             AlertRetryButton.IsVisible = true;
             return;
@@ -404,12 +435,9 @@ public partial class MainWindow : Window
         if (state == DesktopServerState.Running && info != null && info.Warnings.Count > 0)
         {
             AlertBanner.IsVisible = true;
-            AlertBanner.Background = new SolidColorBrush(Color.Parse("#78350F"));
-            AlertBanner.BorderBrush = new SolidColorBrush(Color.Parse("#F59E0B"));
-            AlertTitleText.Text = "Network & Firewall Notes";
-            AlertTitleText.Foreground = Brushes.White;
+            ApplyAlertStyle(ThemeKeys.AlertWarningBackground, ThemeKeys.AlertWarningBorder, ThemeKeys.AlertWarningForeground);
+            AlertTitleText.Text = Strings.Alert_NetworkTitle;
             AlertBodyText.Text = string.Join(Environment.NewLine, info.Warnings);
-            AlertBodyText.Foreground = Brushes.White;
             AlertCopyButton.IsVisible = false;
             AlertRetryButton.IsVisible = false;
             return;
@@ -423,13 +451,14 @@ public partial class MainWindow : Window
         PrintersListPanel.Children.Clear();
         if (printers.Count == 0)
         {
-            PrintersListPanel.Children.Add(new TextBlock
+            var emptyText = new TextBlock
             {
-                Text = "No installed printers detected. Connect your printer and click Refresh.",
+                Text = Strings.Printers_None,
                 FontSize = 12,
-                TextWrapping = TextWrapping.Wrap,
-                Foreground = Brushes.Gray
-            });
+                TextWrapping = TextWrapping.Wrap
+            };
+            emptyText.Bind(TextBlock.ForegroundProperty, this.GetResourceObservable(ThemeKeys.TextMuted));
+            PrintersListPanel.Children.Add(emptyText);
             return;
         }
 
@@ -440,10 +469,11 @@ public partial class MainWindow : Window
         }
 
         bool shareAll = _settings.ShareAllPrinters;
+        var usedIds = new HashSet<string>(StringComparer.Ordinal);
         foreach (var printer in printers)
         {
             var name = printer.Name;
-            var label = printer.IsDefault ? $"{name} (Default)" : name;
+            var label = printer.IsDefault ? Loc.Format(nameof(Strings.Printer_Default), name) : name;
             var cb = new CheckBox
             {
                 Content = label,
@@ -451,6 +481,8 @@ public partial class MainWindow : Window
                 IsChecked = shareAll || selectedSet.Contains(name),
                 IsEnabled = !shareAll
             };
+            AutomationProperties.SetAutomationId(cb, UniqueId(AutomationIds.PrinterCheckBox(name), usedIds));
+            AutomationProperties.SetName(cb, Loc.Format(nameof(Strings.A11y_SharePrinter), name));
 
             cb.IsCheckedChanged += (_, _) =>
             {
@@ -472,6 +504,17 @@ public partial class MainWindow : Window
 
             PrintersListPanel.Children.Add(cb);
         }
+    }
+
+    /// <summary>Returns <paramref name="id"/>, or the id with a numeric suffix when it was already used.</summary>
+    private static string UniqueId(string id, HashSet<string> used)
+    {
+        var candidate = id;
+        for (int n = 2; !used.Add(candidate); n++)
+        {
+            candidate = $"{id}-{n}";
+        }
+        return candidate;
     }
 
     private void UpdateConnectionPanels(DesktopServerState state, ServerRuntimeInfo? info)
@@ -533,13 +576,17 @@ public partial class MainWindow : Window
             if (info.RequireAuth && !string.IsNullOrEmpty(info.Pin))
             {
                 PinDisplayBadge.IsVisible = true;
-                PinDisplayText.Text = $"PIN: {info.Pin}";
+                PinLabelText.Text = Strings.Pin_Label;
+                PinDisplayText.Text = info.Pin;
+                PinDisplayText.IsVisible = true;
                 CopyPinButton.IsVisible = true;
             }
             else
             {
                 PinDisplayBadge.IsVisible = true;
-                PinDisplayText.Text = "Open Access";
+                PinLabelText.Text = Strings.Pin_OpenAccess;
+                PinDisplayText.Text = string.Empty;
+                PinDisplayText.IsVisible = false;
                 CopyPinButton.IsVisible = false;
             }
         }
@@ -565,10 +612,10 @@ public partial class MainWindow : Window
     private void RebuildSharedPrintersList(ServerRuntimeInfo info)
     {
         int count = info.SharedPrinters.Count;
-        SharedPrintersCountText.Text = count == 1 ? "1 printer" : $"{count} printers";
+        SharedPrintersCountText.Text = Loc.Plural("Shared_Count", count);
         SharedPrintersHeaderText.Text = info.MdnsActive
-            ? $"AirPrint and Mopria discovery active on IPP :{info.IppPort}"
-            : $"Manual setup (mDNS off) on IPP :{info.IppPort}";
+            ? Loc.Format(nameof(Strings.Shared_HeaderMdns), info.IppPort)
+            : Loc.Format(nameof(Strings.Shared_HeaderManual), info.IppPort);
 
         var hostLabels = ExtractIppHostLabels(info);
         _isSuppressingUiEvents = true;
@@ -603,8 +650,7 @@ public partial class MainWindow : Window
             ? IppHostSelector.SelectedIndex
             : 0;
 
-        var cardBg = GetThemeBrush("SystemControlPageBackgroundChromeLowBrush");
-        var cardBorder = GetThemeBrush("SystemControlForegroundBaseLowBrush");
+        var usedIds = new HashSet<string>(StringComparer.Ordinal);
 
         foreach (var sp in info.SharedPrinters)
         {
@@ -631,10 +677,13 @@ public partial class MainWindow : Window
 
             var copyBtn = new Button
             {
-                Content = "Copy URL",
+                Content = Strings.Action_CopyUrl,
                 Padding = new Thickness(8, 2),
                 FontSize = 11
             };
+            var cardId = UniqueId(AutomationIds.Slug(sp.SystemName), usedIds);
+            AutomationProperties.SetAutomationId(copyBtn, AutomationIds.SharedPrinterCopy(cardId));
+            AutomationProperties.SetName(copyBtn, Loc.Format(nameof(Strings.A11y_CopyAddressFor), sp.SystemName));
             var urlCopy = ippUrl;
             copyBtn.Click += async (_, _) => await CopyWithFeedbackAsync(copyBtn, urlCopy);
             Grid.SetColumn(copyBtn, 1);
@@ -645,10 +694,13 @@ public partial class MainWindow : Window
                 Text = ippUrl,
                 FontFamily = new FontFamily("Consolas,Menlo,monospace"),
                 FontSize = 11,
+                FlowDirection = FlowDirection.LeftToRight,
                 TextTrimming = TextTrimming.CharacterEllipsis,
                 Opacity = 0.82
             };
             ToolTip.SetTip(urlBlock, ippUrl);
+            AutomationProperties.SetAutomationId(urlBlock, AutomationIds.SharedPrinterUrl(cardId));
+            AutomationProperties.SetName(urlBlock, Loc.Format(nameof(Strings.A11y_AddressOf), sp.SystemName));
 
             var cardContent = new StackPanel { Spacing = 3 };
             cardContent.Children.Add(topRow);
@@ -661,8 +713,9 @@ public partial class MainWindow : Window
                 BorderThickness = new Thickness(1),
                 Child = cardContent
             };
-            if (cardBg != null) card.Background = cardBg;
-            if (cardBorder != null) card.BorderBrush = cardBorder;
+            // Bind (not copy) so the card follows Light and Dark changes like the status badge does.
+            card.Bind(Border.BackgroundProperty, this.GetResourceObservable(ThemeKeys.CardBackground));
+            card.Bind(Border.BorderBrushProperty, this.GetResourceObservable(ThemeKeys.CardBorder));
 
             SharedPrintersLinksPanel.Children.Add(card);
         }
@@ -682,7 +735,7 @@ public partial class MainWindow : Window
             if (Uri.TryCreate(rawUrl, UriKind.Absolute, out var uri) && !string.IsNullOrEmpty(uri.Authority))
             {
                 bool isMdns = uri.Host.EndsWith(".local", StringComparison.OrdinalIgnoreCase);
-                labels.Add(isMdns && info.MdnsActive ? $"{uri.Authority} (mDNS)" : uri.Authority);
+                labels.Add(isMdns && info.MdnsActive ? Loc.Format(nameof(Strings.Shared_HostMdns), uri.Authority) : uri.Authority);
             }
             else
             {
@@ -692,19 +745,15 @@ public partial class MainWindow : Window
         return labels;
     }
 
-    private IBrush? GetThemeBrush(string key) =>
-        this.TryFindResource(key, ActualThemeVariant, out var res) && res is IBrush brush
-            ? brush
-            : null;
-
     private async Task CopyWithFeedbackAsync(Button button, string text)
     {
         await CopyTextAsync(text);
-        button.Content = "Copied";
+        var copied = Strings.Action_Copied;
+        button.Content = copied;
         await Task.Delay(1200);
-        if (ReferenceEquals(button.Content, "Copied"))
+        if (ReferenceEquals(button.Content, copied))
         {
-            button.Content = "Copy URL";
+            button.Content = Strings.Action_CopyUrl;
         }
     }
 
@@ -818,7 +867,7 @@ public partial class MainWindow : Window
 
         if (!_webUiPresenter.Open(url))
         {
-            ShowNotice($"Could not open system browser for {url}.");
+            ShowNotice(Loc.Format(nameof(Strings.Alert_OpenBrowserFailed), url));
         }
     }
 

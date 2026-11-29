@@ -1,5 +1,6 @@
 using Printman.CLI;
 using Printman.Core.Models;
+using Printman.Tests.Support;
 
 namespace Printman.Tests.Cli;
 
@@ -540,10 +541,26 @@ public sealed class CommandLineParserTests
     }
 
     [TestMethod]
-    public void Parse_Print_UnknownFlagOrSlashPath_Throws()
+    public void Parse_Print_UnknownFlag_Throws()
     {
         Assert.ThrowsExactly<ArgumentException>(() => CommandLineParser.Parse(["doc.pdf", "--bogus"]));
+    }
+
+    [TestMethod]
+    [OSCondition(OperatingSystems.Windows)]
+    public void Parse_Print_SlashPath_Throws_OnWindows()
+    {
         Assert.ThrowsExactly<ArgumentException>(() => CommandLineParser.Parse(["/tmp/doc.pdf"]));
+    }
+
+    [TestMethod]
+    [OSCondition(OperatingSystems.Linux | OperatingSystems.OSX)]
+    public void Parse_Print_RootedUnixPath_IsAccepted()
+    {
+        var args = CommandLineParser.Parse(["/tmp/doc.pdf"]);
+
+        Assert.AreEqual(CliCommandType.Print, args.Command);
+        Assert.AreEqual("/tmp/doc.pdf", args.FilePath);
     }
 
     // ---------------------------------------------------------------------
@@ -623,7 +640,7 @@ public sealed class CommandLineParserTests
         Assert.IsNull(options.OutputDirectory);
         Assert.IsTrue(options.EnableWebUi);
         Assert.IsFalse(options.Share.Enabled);
-        Assert.AreEqual(631, options.Share.IppPort);
+        Assert.AreEqual(ExpectedPorts.DefaultIpp, options.Share.IppPort);
         Assert.IsTrue(options.Share.EnableMdns);
         Assert.IsFalse(options.Share.AllowAnySource);
     }

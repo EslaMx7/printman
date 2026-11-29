@@ -22,6 +22,11 @@ public sealed class TestApp : Avalonia.Application
     public override void Initialize()
     {
         Styles.Add(new Avalonia.Themes.Fluent.FluentTheme());
+        // Same theme dictionary that App.axaml merges (ThemeTests asserts App.axaml includes it).
+        Resources.MergedDictionaries.Add(new Avalonia.Markup.Xaml.Styling.ResourceInclude(new Uri("avares://printman-desktop/"))
+        {
+            Source = new Uri("avares://printman-desktop/Themes/AppTheme.axaml")
+        });
     }
 
     public static AppBuilder BuildAvaloniaApp() =>
@@ -184,7 +189,8 @@ public sealed class MainWindowUiTests
                 Assert.IsTrue(primaryBtn.IsEnabled);
                 Assert.IsFalse(idlePanel.IsVisible);
                 Assert.IsTrue(webPanel.IsVisible);
-                Assert.AreEqual("PIN: 246810", pinText.Text);
+                Assert.AreEqual("246810", pinText.Text, "The PIN block holds only the digits.");
+                Assert.AreEqual("PIN:", window.FindControl<TextBlock>("PinLabelText")!.Text);
                 Assert.IsTrue(openWebBtn.IsEnabled);
                 Assert.IsFalse(string.IsNullOrEmpty(qrControl.Value));
 

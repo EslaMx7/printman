@@ -1,15 +1,33 @@
 <Project Sdk="MSTest.Sdk/4.4.1">
 
+  <!-- Same platform split as src/Printman: Windows builds use net10.0-windows, other hosts use net10.0. -->
   <PropertyGroup>
+    <PrintmanWindows Condition="'$(RuntimeIdentifier)' != ''">$([System.String]::Copy('$(RuntimeIdentifier)').StartsWith('win'))</PrintmanWindows>
+    <PrintmanWindows Condition="'$(RuntimeIdentifier)' == ''">$([MSBuild]::IsOSPlatform('Windows'))</PrintmanWindows>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <RootNamespace>Printman.Tests</RootNamespace>
+    <AssemblyName>Printman.Tests</AssemblyName>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(PrintmanWindows)' == 'true'">
     <TargetFramework>net10.0-windows</TargetFramework>
     <TargetPlatformIdentifier>Windows</TargetPlatformIdentifier>
     <TargetPlatformVersion>10.0.19041.0</TargetPlatformVersion>
     <TargetPlatformMinVersion>10.0.17763.0</TargetPlatformMinVersion>
-    <RootNamespace>Printman.Tests</RootNamespace>
-    <AssemblyName>Printman.Tests</AssemblyName>
     <UseWindowsForms>true</UseWindowsForms>
-    <IsPackable>false</IsPackable>
   </PropertyGroup>
+
+  <PropertyGroup Condition="'$(PrintmanWindows)' != 'true'">
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+
+  <!-- Windows-only test code (GDI+ fakes) lives in *.Windows.cs files. -->
+  <ItemGroup Condition="'$(PrintmanWindows)' != 'true'">
+    <Compile Remove="**\*.Windows.cs" />
+  </ItemGroup>
 
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />

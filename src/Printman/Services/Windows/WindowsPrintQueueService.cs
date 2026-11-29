@@ -188,12 +188,9 @@ public class WindowsPrintQueueService(IPrinterDiscoveryService printerDiscovery)
         }
         else
         {
-            // Query all installed printers
-            var allPrinters = _printerDiscovery.GetPrinters();
-            foreach (var p in allPrinters)
-            {
-                targetPrinters.Add(p.Name);
-            }
+            // Query all installed printers. Names only: GetPrinters() builds PrinterSettings,
+            // paper sizes and resolutions per printer, which is far too heavy for a polling loop.
+            targetPrinters.AddRange(GetInstalledPrinterNames());
         }
 
         foreach (var pName in targetPrinters)
@@ -202,6 +199,26 @@ public class WindowsPrintQueueService(IPrinterDiscoveryService printerDiscovery)
         }
 
         return result;
+    }
+
+    private static readonly TimeSpan PrinterNameCacheTtl = TimeSpan.FromSeconds(30);
+    private readonly object _nameCacheLock = new();
+    private string[] _cachedPrinterNames = [];
+    private DateTime _cachedPrinterNamesAt = DateTime.MinValue;
+
+    private string[] GetInstalledPrinterNames()
+    {
+        lock (_nameCacheLock)
+        {
+            if (DateTime.UtcNow - _cachedPrinterNamesAt > PrinterNameCacheTtl)
+            {
+                _cachedPrinterNames = System.Drawing.Printing.PrinterSettings.InstalledPrinters
+                    .Cast<string>()
+                    .ToArray();
+                _cachedPrinterNamesAt = DateTime.UtcNow;
+            }
+            return _cachedPrinterNames;
+        }
     }
 
     private void EnumerateSpoolerJobs(string printerName, List<PrintJobInfo> list)

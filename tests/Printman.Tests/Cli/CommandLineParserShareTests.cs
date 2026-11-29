@@ -1,5 +1,6 @@
 using Printman.CLI;
 using Printman.Core.Models;
+using Printman.Tests.Support;
 
 namespace Printman.Tests.Cli;
 
@@ -15,7 +16,7 @@ public sealed class CommandLineParserShareTests
         Assert.IsTrue(args.SharePrinters);
         Assert.IsFalse(args.EnableWebUi);
         Assert.AreEqual(0, args.SharedPrinterNames.Count);
-        Assert.AreEqual(631, args.IppPort);
+        Assert.AreEqual(ExpectedPorts.DefaultIpp, args.IppPort);
         Assert.IsTrue(args.EnableMdns);
     }
 
