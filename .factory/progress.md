@@ -4,3 +4,5 @@
 
 - 2026-11-29 F-002: test project is portable. Local verify.sh green (1074 pass, 4 Windows-only skips). Waiting for first green CI run on ubuntu and macos before status verified.
 - 2026-11-29 F-002 verified: PR #13 green on windows, linux, macos. Coverage 99.73% lines.
+
+- 2026-11-29 F-003 audit (desktop): i18n FAIL (54 axaml and about 40 C# strings, no FlowDirection), automation IDs FAIL (0 of 33 controls), theme PARTIAL (10 hardcoded colors), dashes FIXED in README (58 removed). No dead controls. Follow-up slices F-004, F-005, F-006.
