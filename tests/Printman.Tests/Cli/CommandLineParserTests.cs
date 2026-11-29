@@ -631,7 +631,7 @@ public sealed class CommandLineParserTests
     {
         var options = CommandLineParser.Parse(["serve"]).ToServerOptions();
 
-        Assert.AreEqual(5000, options.Port);
+        Assert.AreEqual(ServerDefaults.WebPort, options.Port);
         Assert.AreEqual("0.0.0.0", options.BindAddress);
         Assert.IsNull(options.Pin);
         Assert.IsTrue(options.RequireAuth);

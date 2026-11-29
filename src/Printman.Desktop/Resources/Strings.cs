@@ -303,7 +303,7 @@ public static class Strings
     /// <summary>Failed to start server.</summary>
     public static string Error_StartFailed => Loc.Get(nameof(Error_StartFailed));
 
-    /// <summary>{0} (On macOS, Control Center's AirPlay Receiver uses port 5000 by default - try setting Port to 5050 and retrying.)</summary>
+    /// <summary>{0} (On macOS, port 5000 belongs to Control Center's AirPlay Receiver by default - use port 5050 or another port, or turn off AirPlay Receiver.)</summary>
     public static string Error_MacPort5000 => Loc.Get(nameof(Error_MacPort5000));
 
     /// <summary>Printman - Ready</summary>

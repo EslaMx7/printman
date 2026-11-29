@@ -168,7 +168,7 @@ public partial class MainWindow : Window
             ShareAllCheckBox.IsChecked = _settings.ShareAllPrinters;
             EnableSharingCheckBox.IsChecked = _settings.EnableSharing;
             EnableWebUiCheckBox.IsChecked = _settings.EnableWebUi;
-            WebPortTextBox.Text = (_settings.WebPort > 0 ? _settings.WebPort : 5000).ToString();
+            WebPortTextBox.Text = (_settings.WebPort > 0 ? _settings.WebPort : ServerDefaults.WebPort).ToString();
             RequirePinCheckBox.IsChecked = _settings.RequirePin;
             CustomPinTextBox.Text = _settings.CustomPin ?? "";
             AutoStartCheckBox.IsChecked = _settings.AutoStartServer;
@@ -208,7 +208,7 @@ public partial class MainWindow : Window
             _isSuppressingUiEvents = true;
             try
             {
-                WebPortTextBox.Text = (_settings.WebPort > 0 ? _settings.WebPort : 5000).ToString();
+                WebPortTextBox.Text = (_settings.WebPort > 0 ? _settings.WebPort : ServerDefaults.WebPort).ToString();
             }
             finally
             {

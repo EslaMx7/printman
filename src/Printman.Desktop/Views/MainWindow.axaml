@@ -200,7 +200,6 @@
                                          AutomationProperties.AutomationId="{x:Static views:AutomationIds.MainWebPort}"
                                          AutomationProperties.Name="{loc:Loc A11y_WebPort}"
                                          Grid.Column="2"
-                                         Text="5000"
                                          TextChanged="OnTextSettingChanged" />
                             </Grid>
 

@@ -161,7 +161,7 @@ printman/
 
 The embedded LAN Web Server is implemented via ASP.NET Core Minimal APIs / Kestrel (enabled via `<FrameworkReference Include="Microsoft.AspNetCore.App" />`):
 1. **Command:** `printman server [options]` (aliases: `serve`)
-   - `--port <port>`: Port to bind (default: `5000`).
+   - `--port <port>`: Port to bind (default: `5000`; `5050` on macOS, where Control Center's AirPlay Receiver owns 5000).
    - `--ip <address>`: IP binding address (default: `0.0.0.0`).
    - `--pin <pin>`: Explicit 4-8 character PIN (default: auto-generates secure 6-digit random PIN).
    - `--no-auth` / `--allow-anonymous`: Disable PIN authentication (open access mode).
@@ -179,7 +179,7 @@ The embedded LAN Web Server is implemented via ASP.NET Core Minimal APIs / Kestr
    - Accepts `--ipp-port`, `--no-mdns`, `--ip`, `--cache-limit-mb`, `--keep-cache`, the hidden flags, and the web flags (used with `--web`; `--port` is also the IPP fallback port). Exits with code 1 when nothing can be shared.
    **No arguments:** `InteractiveWizard` shows a launcher menu (`Interactive/ConsoleMenu.cs`): web UI / share default printer / choose printers to share / both / More tools / Exit.
 2. **Features & Security Architecture:**
-   - Detects local LAN IPv4 network interfaces and displays mobile-accessible URLs with quick-auth token links (e.g. `http://192.168.1.X:5000/?pin=123456`).
+   - Detects local LAN IPv4 network interfaces and displays mobile-accessible URLs with quick-auth token links (e.g. `http://192.168.1.X:5000/?pin=123456`, or port 5050 on macOS).
    - Mobile-first responsive web SPA in `Server/Web/index.html` (embedded into assembly via MSBuild `<EmbeddedResource>` and loaded via in-memory cached loader `Server/WebAssets.cs` with development live-reload support; auto/manual light & dark theme, PIN lock screen, drag-and-drop, multi-file queue, printer picker, paper size filter, copies, duplex, and color options).
    - **PIN Authentication & Session Security (`sec-01`):**
      - Constant-time PIN verification preventing timing attacks.

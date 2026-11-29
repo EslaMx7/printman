@@ -47,8 +47,12 @@ public class PrintingWebServerHost(
     public Task<int> RunAsync(int port, string bindAddress, CancellationToken ct) =>
         RunAsync(new ServerOptions { Port = port, BindAddress = bindAddress }, ct);
 
+    /// <summary>
+    /// Runs the server until cancellation. A <paramref name="port"/> of 0 uses the platform
+    /// default (<see cref="ServerDefaults.WebPort"/>), which is 5050 on macOS.
+    /// </summary>
     public Task<int> RunAsync(
-        int port = 5000,
+        int port = 0,
         string bindAddress = "0.0.0.0",
         string? pin = null,
         bool requireAuth = true,
@@ -57,7 +61,7 @@ public class PrintingWebServerHost(
         CancellationToken ct = default) =>
         RunAsync(new ServerOptions
         {
-            Port = port,
+            Port = port > 0 ? port : ServerDefaults.WebPort,
             BindAddress = bindAddress,
             Pin = pin,
             RequireAuth = requireAuth,

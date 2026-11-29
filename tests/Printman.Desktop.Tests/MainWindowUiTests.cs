@@ -809,7 +809,7 @@ public sealed class MainWindowUiTests
 
             var loadedMissing = DesktopSettingsStore.Load();
             Assert.IsTrue(loadedMissing.EnableSharing);
-            Assert.AreEqual(5000, loadedMissing.WebPort);
+            Assert.AreEqual(ServerDefaults.WebPort, loadedMissing.WebPort);
 
             var saved = new DesktopSettings
             {
@@ -834,11 +834,51 @@ public sealed class MainWindowUiTests
 
             File.WriteAllText(DesktopSettingsStore.GetConfigPath(), "{ invalid json");
             var fallback = DesktopSettingsStore.Load();
-            Assert.AreEqual(5000, fallback.WebPort);
+            Assert.AreEqual(ServerDefaults.WebPort, fallback.WebPort);
         }
         finally
         {
             DesktopSettingsStore.OverrideConfigDirectory = originalDir;
+            if (Directory.Exists(tempDir))
+            {
+                try { Directory.Delete(tempDir, recursive: true); } catch { }
+            }
+        }
+    }
+
+    [TestMethod]
+    public void DesktopSettingsStore_MigratesLegacyMacPort5000()
+    {
+        var originalDir = DesktopSettingsStore.OverrideConfigDirectory;
+        var originalMac = DesktopSettingsStore.OverrideIsMacOS;
+        var tempDir = Path.Combine(Path.GetTempPath(), $"printman-settings-migration-{Guid.NewGuid():N}");
+        try
+        {
+            DesktopSettingsStore.OverrideConfigDirectory = tempDir;
+            DesktopSettingsStore.OverrideIsMacOS = true;
+            Directory.CreateDirectory(tempDir);
+
+            // A file written by an older build keeps the old default; macOS moves it to 5050.
+            File.WriteAllText(DesktopSettingsStore.GetConfigPath(), """{"webPort":5000,"customPin":"123456"}""");
+            var migrated = DesktopSettingsStore.Load();
+            Assert.AreEqual(ServerDefaults.MacWebPort, migrated.WebPort);
+            Assert.AreEqual("123456", migrated.CustomPin);
+
+            // Any other user value is kept.
+            File.WriteAllText(DesktopSettingsStore.GetConfigPath(), """{"webPort":8080,"customPin":"123456"}""");
+            var custom = DesktopSettingsStore.Load();
+            Assert.AreEqual(8080, custom.WebPort);
+            Assert.AreEqual("123456", custom.CustomPin);
+
+            // Windows and Linux keep the legacy default.
+            DesktopSettingsStore.OverrideIsMacOS = false;
+            File.WriteAllText(DesktopSettingsStore.GetConfigPath(), """{"webPort":5000}""");
+            Assert.AreEqual(ServerDefaults.LegacyWebPort, DesktopSettingsStore.Load().WebPort);
+        }
+        finally
+        {
+            DesktopSettingsStore.OverrideConfigDirectory = originalDir;
+            DesktopSettingsStore.OverrideIsMacOS = originalMac;
             if (Directory.Exists(tempDir))
             {
                 try { Directory.Delete(tempDir, recursive: true); } catch { }

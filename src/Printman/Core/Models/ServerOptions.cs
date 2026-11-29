@@ -5,7 +5,7 @@ namespace Printman.Core.Models;
 /// </summary>
 public sealed record ServerOptions
 {
-    public int Port { get; init; } = 5000;
+    public int Port { get; init; } = ServerDefaults.WebPort;
     public string BindAddress { get; init; } = "0.0.0.0";
     public string? Pin { get; init; }
     public bool RequireAuth { get; init; } = true;

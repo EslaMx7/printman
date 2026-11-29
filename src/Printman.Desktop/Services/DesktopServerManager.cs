@@ -167,7 +167,7 @@ public sealed class DesktopServerManager : IAsyncDisposable
                         return;
                     }
 
-                    int webPort = settings.WebPort > 0 ? settings.WebPort : 5000;
+                    int webPort = settings.WebPort > 0 ? settings.WebPort : ServerDefaults.WebPort;
                     var serverOptions = new ServerOptions
                     {
                         Port = webPort,
@@ -208,7 +208,7 @@ public sealed class DesktopServerManager : IAsyncDisposable
                 }
                 catch (Exception ex)
                 {
-                    ErrorMessage = FormatStartupError(ex.Message, settings.WebPort > 0 ? settings.WebPort : 5000);
+                    ErrorMessage = FormatStartupError(ex.Message, settings.WebPort > 0 ? settings.WebPort : ServerDefaults.WebPort);
                     _state = DesktopServerState.Error;
                     await provider.DisposeAsync().ConfigureAwait(false);
                     StateChanged?.Invoke();
@@ -225,7 +225,7 @@ public sealed class DesktopServerManager : IAsyncDisposable
     {
         var baseMessage = string.IsNullOrWhiteSpace(message) ? Strings.Error_StartFailed : message;
         if (OperatingSystem.IsMacOS() &&
-            webPort == 5000 &&
+            webPort == ServerDefaults.LegacyWebPort &&
             baseMessage.Contains("address already in use", StringComparison.OrdinalIgnoreCase))
         {
             return Loc.Format(nameof(Strings.Error_MacPort5000), baseMessage);

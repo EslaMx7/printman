@@ -8,6 +8,9 @@ A rendered version of this file is available at [printman.eslamx.com/changelog](
 
 ## [Unreleased]
 
+### Changed
+- Default web UI port is now `5050` on macOS, because Control Center's AirPlay Receiver always listens on `5000`. Windows and Linux keep `5000`. An existing macOS desktop settings file that still holds `5000` is migrated to `5050` on load. If you explicitly want `5000` on macOS, turn off AirPlay Receiver first.
+
 ## [2.3.0] - 2026-11-29
 
 ### Added

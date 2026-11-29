@@ -403,7 +403,7 @@
     <comment>Startup error</comment>
   </data>
   <data name="Error_MacPort5000" xml:space="preserve">
-    <value>{0} (On macOS, Control Center's AirPlay Receiver uses port 5000 by default - try setting Port to 5050 and retrying.)</value>
+    <value>{0} (On macOS, port 5000 belongs to Control Center's AirPlay Receiver by default - use port 5050 or another port, or turn off AirPlay Receiver.)</value>
     <comment>Startup error. {0} original message</comment>
   </data>
   <data name="Tray_ToolTipReady" xml:space="preserve">

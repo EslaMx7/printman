@@ -320,7 +320,7 @@ public sealed class IppJob
 /// </summary>
 public sealed class IppServerSettings
 {
-    public int WebPort { get; set; } = 5000;
+    public int WebPort { get; set; } = ServerDefaults.WebPort;
     public bool WebUiEnabled { get; set; } = true;
     public int IppPort { get; set; } = ShareOptions.DefaultIppPort;
     public long MaxJobBytes { get; set; } = 256L * 1024 * 1024;
