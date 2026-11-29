@@ -325,6 +325,7 @@ public sealed class FileCacheServiceTests
     }
 
     [TestMethod]
+    [OSCondition(OperatingSystems.Windows)]
     public async Task CleanupOldFilesAsync_LockedFile_IsLeftInPlace()
     {
         using var temp = new TempDirectory();
@@ -447,6 +448,7 @@ public sealed class FileCacheServiceTests
     }
 
     [TestMethod]
+    [OSCondition(OperatingSystems.Windows)]
     public async Task DeleteFile_LockedFile_ReturnsFalseAndLeavesFile()
     {
         using var temp = new TempDirectory();

@@ -18,14 +18,16 @@
     },
     {
       "id": "F-002",
-      "title": "Add Linux/macOS unit-test path so verify.sh covers Printman.Tests off Windows",
+      "title": "Run Printman.Tests on macOS and Linux, not only Windows",
       "priority": 2,
-      "status": "todo",
+      "status": "in_progress",
       "dependsOn": [
         "F-001"
       ],
       "acceptanceCriteria": [
-        "./scripts/verify.sh exits 0"
+        "Printman.Tests builds and passes on macOS (1074 pass, 4 Windows-only skips)",
+        "verify.sh runs the full unit tests on every host",
+        "build.yml runs Printman.Tests on ubuntu and macos (pending first green CI run)"
       ],
       "passes": false
     },

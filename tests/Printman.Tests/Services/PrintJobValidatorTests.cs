@@ -1,4 +1,3 @@
-using System.Drawing;
 using Printman.Core.Abstractions;
 using Printman.Core.Models;
 using Printman.Services;
@@ -243,8 +242,5 @@ public sealed class PrintJobValidatorTests
 
         public Task<int> GetPageCountAsync(string filePath) =>
             Task.FromException<int>(new InvalidOperationException("corrupt document"));
-
-        public Task RenderPageAsync(string filePath, int pageNumber, Graphics graphics, Rectangle printableArea, int dpi, bool fitToPage) =>
-            Task.CompletedTask;
     }
 }
