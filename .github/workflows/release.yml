@@ -95,6 +95,17 @@ jobs:
           "VERSION=$version" >> $env:GITHUB_OUTPUT
           "TAG=$tag" >> $env:GITHUB_OUTPUT
 
+      - name: Require changelog section for the computed version
+        shell: pwsh
+        run: |
+          $ver = "${{ steps.semver.outputs.VERSION }}"
+          $heading = "## [$ver]"
+          $found = Get-Content "CHANGELOG.md" | Where-Object { $_.StartsWith($heading) }
+          if (-not $found) {
+              Write-Error "CHANGELOG.md has no '$heading' section. The computed version is $ver (a 'feat' commit since the last tag bumps the minor version). Rename the changelog section to match, or run this workflow with an explicit version."
+              exit 1
+          }
+
       - name: Extract Changelog
         id: changelog
         shell: pwsh
