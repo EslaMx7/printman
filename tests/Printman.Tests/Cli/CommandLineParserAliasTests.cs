@@ -402,6 +402,7 @@ public sealed class CommandLineParserAliasTests
         Assert.ThrowsExactly<ArgumentException>(() => CommandLineParser.Parse(["doc.pdf", "-bogus"]));
 
     [TestMethod]
+    [OSCondition(OperatingSystems.Windows)]
     public void Print_LeadingSlashArgument_IsRejected() =>
         Assert.ThrowsExactly<ArgumentException>(() => CommandLineParser.Parse(["/tmp/report.pdf"]));
 

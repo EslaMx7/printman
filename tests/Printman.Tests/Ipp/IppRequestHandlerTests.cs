@@ -225,7 +225,7 @@ public sealed class IppRequestHandlerTests
 
         var printer = response.Group(IppTag.PrinterAttributes)!;
         Assert.AreEqual(
-            "http://printman.local:631/ipp/print/fake-printer",
+            $"http://printman.local:{ExpectedPorts.DefaultIpp}/ipp/print/fake-printer",
             printer.Get("printer-more-info")!.First!.AsString());
     }
 

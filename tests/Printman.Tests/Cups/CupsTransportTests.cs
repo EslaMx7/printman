@@ -50,25 +50,36 @@ public sealed class CupsTransportTests
     [TestMethod]
     public async Task DomainSocket_ConnectsThroughTheSocketFile()
     {
-        using var temp = new TempDirectory();
-        var path = temp.Combine("cups.sock");
-        using var listener = new Socket(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified);
-        listener.Bind(new UnixDomainSocketEndPoint(path));
-        listener.Listen(1);
-        int accepted = 0;
-        var serve = Task.Run(async () =>
+        var socketDirectory = Path.Combine(
+            OperatingSystem.IsWindows() ? Path.GetTempPath() : "/tmp",
+            $"pm-{Guid.NewGuid():N}"[..11]);
+        Directory.CreateDirectory(socketDirectory);
+        var path = Path.Combine(socketDirectory, "cups.sock");
+        try
         {
-            using var peer = await listener.AcceptAsync();
-            accepted++;
-            // A cupsd that hangs up without answering: the client must turn this into "unreachable"
-        });
-        using var client = new CupsClient(new CupsEndpoint(path, "localhost", 631));
+            using var listener = new Socket(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified);
+            listener.Bind(new UnixDomainSocketEndPoint(path));
+            listener.Listen(1);
+            int accepted = 0;
+            var serve = Task.Run(async () =>
+            {
+                using var peer = await listener.AcceptAsync();
+                accepted++;
+                // A cupsd that hangs up without answering: the client must turn this into "unreachable"
+            });
+            using var client = new CupsClient(new CupsEndpoint(path, "localhost", 631));
 
-        var problem = await client.ProbeAsync();
-        await serve.WaitAsync(TimeSpan.FromSeconds(10));
+            var problem = await client.ProbeAsync();
+            await serve.WaitAsync(TimeSpan.FromSeconds(10));
 
-        Assert.AreEqual(1, accepted, "the connect callback opened the domain socket");
-        StringAssert.Contains(problem, "Cannot reach the CUPS print service");
+            Assert.AreEqual(1, accepted, "the connect callback opened the domain socket");
+            StringAssert.Contains(problem, "Cannot reach the CUPS print service");
+        }
+        finally
+        {
+            try { Directory.Delete(socketDirectory, recursive: true); }
+            catch (IOException) { /* cleanup must not hide the real assertion failure */ }
+        }
     }
 
     [TestMethod]

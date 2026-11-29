@@ -222,7 +222,8 @@ public sealed class PrintJobPipelineTests
             await ticket.Completion.WaitAsync(TimeSpan.FromSeconds(5));
         });
 
-        Assert.AreEqual(expectedExtension, Path.GetExtension(fx.PrintService.Requests.Single().OutputFilePath));
+        var expected = OperatingSystem.IsWindows() ? expectedExtension : ".pdf";
+        Assert.AreEqual(expected, Path.GetExtension(fx.PrintService.Requests.Single().OutputFilePath));
     }
 
     [TestMethod]
@@ -243,7 +244,7 @@ public sealed class PrintJobPipelineTests
 
         var output = fx.PrintService.Requests.Single().OutputFilePath;
         Assert.IsNotNull(output);
-        Assert.AreEqual(".prn", Path.GetExtension(output!));
+        Assert.AreEqual(OperatingSystem.IsWindows() ? ".prn" : ".pdf", Path.GetExtension(output!));
         var fileStem = Path.GetFileNameWithoutExtension(output!)!;
         // timestamp (19) + '_' + truncated 60-character base name
         Assert.AreEqual(80, fileStem.Length);

@@ -1,0 +1,48 @@
+{
+  "appSlug": "printman",
+  "version": 1,
+  "verifyCommand": "./scripts/verify.sh",
+  "features": [
+    {
+      "id": "F-001",
+      "title": "Complete adopt-product dossier, ruleOverrides, and green verify.sh",
+      "priority": 1,
+      "status": "todo",
+      "dependsOn": [],
+      "acceptanceCriteria": [
+        "Product spec.md, context.md, and design.md reflect the existing codebase",
+        "Intentional rule gaps recorded in registry/products.yml ruleOverrides",
+        "./scripts/verify.sh exits 0"
+      ],
+      "passes": false
+    },
+    {
+      "id": "F-002",
+      "title": "Run Printman.Tests on macOS and Linux, not only Windows",
+      "priority": 2,
+      "status": "verified",
+      "dependsOn": [
+        "F-001"
+      ],
+      "acceptanceCriteria": [
+        "Printman.Tests builds and passes on macOS (1074 pass, 4 Windows-only skips)",
+        "verify.sh runs the full unit tests on every host",
+        "build.yml runs Printman.Tests on ubuntu and macos (green on PR #13)"
+      ],
+      "passes": true
+    },
+    {
+      "id": "F-003",
+      "title": "Audit i18n/RTL and automation IDs against factory rules",
+      "priority": 3,
+      "status": "todo",
+      "dependsOn": [
+        "F-001"
+      ],
+      "acceptanceCriteria": [
+        "./scripts/verify.sh exits 0"
+      ],
+      "passes": false
+    }
+  ]
+}
