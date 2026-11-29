@@ -1,4 +1,4 @@
-﻿using System.Drawing;
+using System.Drawing;
 using System.Drawing.Drawing2D;
 using Windows.Data.Pdf;
 using Windows.Storage;
@@ -36,9 +36,9 @@ public partial class PdfDocumentRenderer : IGdiDocumentRenderer
 
         using var page = pdfDoc.GetPage((uint)(pageNumber - 1));
 
-        // PDF coordinate space is in points (72 points per inch)
+        // Windows.Data.Pdf reports page.Size in DIPs (1/96 inch), not points.
         // High quality rendering: scale to target DPI (default 300 DPI)
-        double scale = (dpi > 0 ? dpi : 300) / 72.0;
+        double scale = RenderScale(dpi);
         uint destWidth = (uint)Math.Max(1, Math.Round(page.Size.Width * scale));
         uint destHeight = (uint)Math.Max(1, Math.Round(page.Size.Height * scale));
 
@@ -75,9 +75,18 @@ public partial class PdfDocumentRenderer : IGdiDocumentRenderer
         {
             // Draw at the PDF's natural physical size (graphics units are 1/100 inch).
             // DrawImage(bitmap, x, y) would use the PNG's own resolution, which is not the PDF's.
-            float naturalWidth = (float)(page.Size.Width / 72.0 * 100.0);
-            float naturalHeight = (float)(page.Size.Height / 72.0 * 100.0);
+            float naturalWidth = NaturalSizeHundredthsInch(page.Size.Width);
+            float naturalHeight = NaturalSizeHundredthsInch(page.Size.Height);
             graphics.DrawImage(bitmap, printableArea.X, printableArea.Y, naturalWidth, naturalHeight);
         }
     }
+
+    /// <summary>Windows.Data.Pdf page sizes are expressed in 1/96 inch units.</summary>
+    private const double DipsPerInch = 96.0;
+
+    /// <summary>Bitmap pixels per page DIP when rasterizing at <paramref name="dpi"/> (default 300).</summary>
+    public static double RenderScale(int dpi) => (dpi > 0 ? dpi : 300) / DipsPerInch;
+
+    /// <summary>Converts a page dimension in DIPs to GDI+ 1/100 inch units.</summary>
+    public static float NaturalSizeHundredthsInch(double pageDips) => (float)(pageDips / DipsPerInch * 100.0);
 }
