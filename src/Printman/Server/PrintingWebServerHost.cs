@@ -13,6 +13,7 @@ using Microsoft.Extensions.Logging;
 using Printman.Core.Abstractions;
 using Printman.Core.Models;
 using Printman.Interactive;
+using Printman.Services;
 
 namespace Printman.Server;
 
@@ -231,14 +232,17 @@ public class PrintingWebServerHost(
             {
                 int lastJobCount = -1;
                 string lastStatusSummary = "";
+                int pollJobCount = 0;
                 while (!queueToken.IsCancellationRequested)
                 {
                     try
                     {
-                        await Task.Delay(1500, queueToken);
+                        // Back off while the queue is empty so an idle server stays near 0% CPU
+                        await Task.Delay(QueuePollPolicy.NextDelay(pollJobCount), queueToken);
 
                         var jobs = _queueService.GetJobs();
                         int currentCount = jobs.Count;
+                        pollJobCount = currentCount;
                         string statusSummary = currentCount > 0
                             ? string.Join(";", jobs.Select(j => $"{j.JobId}:{j.StatusCode}:{j.PagesPrinted}"))
                             : "0";

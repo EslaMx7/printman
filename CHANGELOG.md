@@ -8,6 +8,13 @@ A rendered version of this file is available at [printman.eslamx.com/changelog](
 
 ## [Unreleased]
 
+### Fixed
+- Idle CPU use (about 2% on a desktop CPU) caused by the queue observer sweeping every printer every 1.5 s. The observer now backs off to 5 s while the queue is empty, and the Windows sweep lists printer names only instead of rebuilding full printer capabilities.
+- PDF pages printed without fit-to-page (`print-scaling=none`) now draw at the PDF's natural physical size instead of the rendered PNG's resolution.
+
+### Added
+- Print layout diagnostics: each page logs file type, fit-to-page, DPI, paper name, page bounds, and printable area to help trace wrong-size prints.
+
 ## [2.2.0] - 2026-11-27
 
 ### Added

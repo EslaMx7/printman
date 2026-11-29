@@ -73,7 +73,11 @@ public partial class PdfDocumentRenderer : IGdiDocumentRenderer
         }
         else
         {
-            graphics.DrawImage(bitmap, printableArea.X, printableArea.Y);
+            // Draw at the PDF's natural physical size (graphics units are 1/100 inch).
+            // DrawImage(bitmap, x, y) would use the PNG's own resolution, which is not the PDF's.
+            float naturalWidth = (float)(page.Size.Width / 72.0 * 100.0);
+            float naturalHeight = (float)(page.Size.Height / 72.0 * 100.0);
+            graphics.DrawImage(bitmap, printableArea.X, printableArea.Y, naturalWidth, naturalHeight);
         }
     }
 }
