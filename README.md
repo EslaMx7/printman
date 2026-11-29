@@ -7,7 +7,7 @@
 [![Download](https://img.shields.io/badge/Download-Latest%20Release-0078D6)](https://github.com/EslaMx7/printman/releases/latest)
 [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-FFDD00?style=flat&logo=buy-me-a-coffee&logoColor=black)](https://buymeacoffee.com/eslamx7)
 
-Turn any USB printer into a **native Wi-Fi printer** for iPhone, iPad, Android, Windows, macOS, and Linux. Run **Printman Desktop** on the computer your printer is plugged into (no terminal required), or deploy the standalone CLI on a Raspberry Pi or headless server—your printer immediately appears in every device's built-in print dialog with **no phone apps, no extra drivers, and no cloud accounts**.
+Turn any USB printer into a **native Wi-Fi printer** for iPhone, iPad, Android, Windows, macOS, and Linux. Run **Printman Desktop** on the computer your printer is plugged into (no terminal required), or deploy the standalone CLI on a Raspberry Pi or headless server. Your printer then appears in every device's built-in print dialog with **no phone apps, no extra drivers, and no cloud accounts**.
 
 🌐 **Website:** [printman.eslamx.com](https://printman.eslamx.com) · 📖 **Guides:** [AirPrint & Mopria Setup](https://printman.eslamx.com/guides/share-usb-printer-airprint-mopria-windows) · 📝 **Changelog:** [printman.eslamx.com/changelog](https://printman.eslamx.com/changelog)
 
@@ -26,13 +26,13 @@ Turn any USB printer into a **native Wi-Fi printer** for iPhone, iPad, Android, 
 ## ⚡ Quick Start (60 Seconds)
 
 1. **[Download Printman Desktop](#📥-download)** for Windows, macOS, or Linux. Make sure your USB printer already works on that computer.
-2. **Launch and click Start Sharing** — tick the printer(s) you want to share, then click **Start Sharing**. Closing the window minimizes Printman quietly to your system tray or menu bar.
-3. **Print from any device on the same Wi-Fi** — open **Print** in any app and pick **`Printman - <your printer>`**, or scan the QR code to upload documents from the Mobile Web UI.
+2. **Launch and click Start Sharing**, tick the printer(s) you want to share, then click **Start Sharing**. Closing the window minimizes Printman quietly to your system tray or menu bar.
+3. **Print from any device on the same Wi-Fi**, open **Print** in any app and pick **`Printman - <your printer>`**, or scan the QR code to upload documents from the Mobile Web UI.
 
 | Your Device | How to Print |
 | :--- | :--- |
-| **iPhone / iPad** | AirPrint — Share → Print → pick `Printman - <printer>` |
-| **Android** | Mopria / Default Print Service — Print → select the printer |
+| **iPhone / iPad** | AirPrint: Share → Print → pick `Printman - <printer>` |
+| **Android** | Mopria / Default Print Service: Print → select the printer |
 | **Windows 10 / 11** | Settings → Bluetooth & devices → Printers & scanners → Add device |
 | **macOS** | System Settings → Printers & Scanners → Add Printer (Bonjour) |
 | **Linux / ChromeOS** | Appears automatically as a driverless (IPP Everywhere) printer |
@@ -64,7 +64,7 @@ Grab the latest standalone release from [**GitHub Releases**](https://github.com
 | :--- | :--- | :--- |
 | **Windows (x64)** ⭐ | `printman-desktop-v*-win-x64.exe` | Standalone 64-bit Windows desktop tray app |
 | **Windows (ARM64)** | `printman-desktop-v*-win-arm64.exe` | Snapdragon X / Copilot+ ARM64 Windows PCs |
-| **macOS (Apple Silicon)** 🍏 | `printman-v*-osx-arm64.dmg` | Mountable `.dmg` with `Printman.app` + CLI (M1–M4 Macs) |
+| **macOS (Apple Silicon)** 🍏 | `printman-v*-osx-arm64.dmg` | Mountable `.dmg` with `Printman.app` + CLI (M1 to M4 Macs) |
 | **macOS (Intel)** | `printman-v*-osx-x64.dmg` | Mountable `.dmg` with `Printman.app` + CLI (Intel Macs) |
 | **Linux (x86_64)** 🐧 | `printman-desktop-v*-linux-x64` | Standalone 64-bit Linux desktop tray app |
 | **Linux (ARM64)** | `printman-desktop-v*-linux-arm64` | Standalone ARM64 Linux desktop tray app |
@@ -75,13 +75,13 @@ Grab the latest standalone release from [**GitHub Releases**](https://github.com
 | :--- | :--- | :--- | :--- |
 | **Windows (x64 CLI)** | `printman-v*-win-x64.exe` | `.zip` | Standalone 64-bit Windows CLI |
 | **Windows (ARM64 CLI)** | `printman-v*-win-arm64.exe` | `.zip` | Standalone ARM64 Windows CLI |
-| **Windows (Portable Bundle)** | — | `-framework-dependent.zip` | Includes CLI + Desktop DLLs (requires .NET 10 Desktop Runtime) |
+| **Windows (Portable Bundle)** | · | `-framework-dependent.zip` | Includes CLI + Desktop DLLs (requires .NET 10 Desktop Runtime) |
 | **Linux (x86_64 CLI)** | `printman-v*-linux-x64` | `.tar.gz` | Standalone Linux x86_64 CLI |
 | **Raspberry Pi (ARM64)** 🍓 | `printman-v*-linux-arm64` | `.tar.gz` | Raspberry Pi 3 / 4 / 5 (64-bit OS) |
 | **Raspberry Pi (ARMv7)** | `printman-v*-linux-arm` | `.tar.gz` | Raspberry Pi 2 / 3 / 4 (32-bit OS) |
 | **macOS (Apple Silicon CLI)** | `printman-v*-osx-arm64` | `.tar.gz` | Standalone ARM64 macOS CLI binary |
 | **macOS (Intel CLI)** | `printman-v*-osx-x64` | `.tar.gz` | Standalone Intel macOS CLI binary |
-| **Verification** | `checksums.txt` | — | SHA-256 hashes for every file in the release |
+| **Verification** | `checksums.txt` | · | SHA-256 hashes for every file in the release |
 
 <details>
 <summary><strong>OS Setup & Firewall Notes (Windows, Linux/Pi, macOS)</strong></summary>
@@ -109,7 +109,7 @@ Printing sensitive documents (bills, IDs, school records) requires trust. Here i
 - **LAN-Only Access:** Connections from outside your private network (non-LAN IP addresses) are rejected automatically.
 - **PIN Protection vs. Native Printing:**
   - **Web UI Dashboard** (`serve` / enabled by default in Desktop) is **PIN-protected** with an auto-generated 6-digit PIN. In the Desktop tray menu, click **Copy PIN** to copy without displaying digits on screen.
-  - **Shared Network Printers** (`share`) **cannot require a PIN** because phone and OS print dialogs do not support typing one—anyone on your Wi-Fi can print to shared printers, just like a physical Wi-Fi printer.
+  - **Shared Network Printers** (`share`) **cannot require a PIN** because phone and OS print dialogs do not support typing one. Anyone on your Wi-Fi can print to shared printers, just like a physical Wi-Fi printer.
 - **Auto-Cleanup by Default:** Uploaded or IPP-cached print files are automatically deleted as soon as printing completes (unless `--keep-cache` / Keep Cache is explicitly enabled).
 - **First-Run OS Warnings (Unsigned Binaries):** Printman is free open-source software without expensive corporate code-signing certificates, so your OS may warn you on first launch:
   - **Windows SmartScreen:** Click **More info** → **Run anyway**.
@@ -130,7 +130,7 @@ Both toggles live side-by-side in **Printman Desktop**, or can be combined in on
 
 ### Mobile Web UI
 
-Need to upload PDFs, images, or text files from a phone browser—or monitor your printer queue and ink/paper alerts? Enable **Web UI Dashboard** in Printman Desktop (or run `printman serve`):
+Need to upload PDFs, images, or text files from a phone browser, or monitor your printer queue and ink/paper alerts? Enable **Web UI Dashboard** in Printman Desktop (or run `printman serve`):
 
 ```bash
 printman serve                        # Auto-generated 6-digit PIN on port 5000
@@ -294,7 +294,7 @@ printman purge "HP Laser"                            # Clear all jobs on a print
 
 > *"Do not replace reliable hardware. Modernize the access layer."*
 
-In 2014, I bought an **HP LaserJet Professional P1102**. Over 12 years later, it still prints reliably on a single toner cartridge that lasts for years—but it only has a USB port, and modern macOS/Linux drivers are gone. Meanwhile, newer Wi-Fi printers are often expensive, fragile, or locked behind cloud accounts.
+In 2014, I bought an **HP LaserJet Professional P1102**. Over 12 years later, it still prints reliably on a single toner cartridge that lasts for years, but it only has a USB port, and modern macOS/Linux drivers are gone. Meanwhile, newer Wi-Fi printers are often expensive, fragile, or locked behind cloud accounts.
 
 Instead of throwing away solid hardware, I built **Printman** so my family can print school homework directly from their phones and iPads over Wi-Fi without installing anything.
 
@@ -325,7 +325,7 @@ dotnet publish src/Printman/Printman.csproj -c Release -r <rid> --self-contained
 
 ## 📄 License, Contributing & Support
 
-- **License:** MIT — see [LICENSE](LICENSE).
+- **License:** MIT, see [LICENSE](LICENSE).
 - **Contributing:** Issues and pull requests are welcome! See [CONTRIBUTING.md](CONTRIBUTING.md) (and [AGENTS.md](AGENTS.md) for AI coding assistant rules).
 - **Support:** Need help? Open an issue or email [support@eslamx.com](mailto:support@eslamx.com). If Printman saved you time or rescued an old printer, consider [buying me a coffee](https://buymeacoffee.com/eslamx7) ☕.
 
