@@ -422,18 +422,44 @@
 
                 <!-- Live Activity Feed -->
                 <Border Grid.Row="1"
-                        Padding="12,10"
+                        Padding="12,8,12,10"
                         CornerRadius="10"
-                        Height="104"
+                        Height="116"
                         Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}"
                         BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
                         BorderThickness="1">
                     <Grid RowDefinitions="Auto,*" RowSpacing="4">
-                        <TextBlock Grid.Row="0"
-                                   Text="{loc:Loc Activity_Title}"
-                                   FontSize="12"
-                                   FontWeight="SemiBold"
-                                   Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
+                        <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                            <TextBlock Grid.Column="0"
+                                       Text="{loc:Loc Activity_Title}"
+                                       FontSize="12"
+                                       FontWeight="SemiBold"
+                                       VerticalAlignment="Center"
+                                       Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
+                            <StackPanel Grid.Column="1"
+                                        Orientation="Horizontal"
+                                        Spacing="6"
+                                        VerticalAlignment="Center">
+                                <Button x:Name="ActivityCopyButton"
+                                        AutomationProperties.AutomationId="{x:Static views:AutomationIds.MainActivityCopy}"
+                                        AutomationProperties.Name="{loc:Loc A11y_ActivityCopy}"
+                                        Content="{loc:Loc Activity_Copy}"
+                                        FontSize="10.5"
+                                        Padding="8,1"
+                                        MinHeight="20"
+                                        IsEnabled="False"
+                                        Click="OnActivityCopyClick" />
+                                <Button x:Name="ActivityClearButton"
+                                        AutomationProperties.AutomationId="{x:Static views:AutomationIds.MainActivityClear}"
+                                        AutomationProperties.Name="{loc:Loc A11y_ActivityClear}"
+                                        Content="{loc:Loc Activity_Clear}"
+                                        FontSize="10.5"
+                                        Padding="8,1"
+                                        MinHeight="20"
+                                        IsEnabled="False"
+                                        Click="OnActivityClearClick" />
+                            </StackPanel>
+                        </Grid>
                         <Grid Grid.Row="1">
                             <TextBlock x:Name="ActivityEmptyText"
                                        Text="{loc:Loc Activity_Empty}"

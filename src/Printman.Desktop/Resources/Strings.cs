@@ -237,6 +237,15 @@ public static class Strings
     /// <summary>No print activity yet.</summary>
     public static string Activity_Empty => Loc.Get(nameof(Activity_Empty));
 
+    /// <summary>Copy</summary>
+    public static string Activity_Copy => Loc.Get(nameof(Activity_Copy));
+
+    /// <summary>Clear</summary>
+    public static string Activity_Clear => Loc.Get(nameof(Activity_Clear));
+
+    /// <summary>Copied</summary>
+    public static string Activity_Copied => Loc.Get(nameof(Activity_Copied));
+
     /// <summary>Turn any USB printer into a native AirPrint, Mopria, and Web printer. 100% local, zero cloud.</summary>
     public static string About_Tagline => Loc.Get(nameof(About_Tagline));
 
@@ -437,4 +446,10 @@ public static class Strings
 
     /// <summary>Network address of {0}</summary>
     public static string A11y_AddressOf => Loc.Get(nameof(A11y_AddressOf));
+
+    /// <summary>Copy activity log</summary>
+    public static string A11y_ActivityCopy => Loc.Get(nameof(A11y_ActivityCopy));
+
+    /// <summary>Clear activity log</summary>
+    public static string A11y_ActivityClear => Loc.Get(nameof(A11y_ActivityClear));
 }

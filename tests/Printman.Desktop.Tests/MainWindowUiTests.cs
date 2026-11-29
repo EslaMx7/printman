@@ -5,6 +5,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.LogicalTree;
+using Avalonia.Media;
 using Avalonia.Threading;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Printman.Core.Models;
@@ -665,6 +666,80 @@ public sealed class MainWindowUiTests
                 about.Close();
                 mainWindow.MarkQuitting();
                 mainWindow.Close();
+                serverManager.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            }
+        }, CancellationToken.None);
+    }
+
+    [TestMethod]
+    public async Task ActivityFeed_AppendsSelectableLines_AndClearRestoresEmptyState()
+    {
+        await Session.Dispatch(() =>
+        {
+            var serverManager = new DesktopServerManager();
+            var window = new MainWindow(serverManager, new WebUiPresenter(), new DesktopSettings());
+            window.Show();
+
+            try
+            {
+                var logPanel = window.FindControl<StackPanel>("ActivityLogPanel")!;
+                var emptyText = window.FindControl<TextBlock>("ActivityEmptyText")!;
+                var copyButton = window.FindControl<Button>("ActivityCopyButton")!;
+                var clearButton = window.FindControl<Button>("ActivityClearButton")!;
+                var append = typeof(MainWindow).GetMethod("AppendActivityEvent", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+                Assert.IsNotNull(append, "AppendActivityEvent must exist on MainWindow.");
+
+                Assert.IsTrue(emptyText.IsVisible, "The empty placeholder shows before any event.");
+                Assert.IsFalse(copyButton.IsEnabled, "Copy is disabled with an empty log.");
+                Assert.IsFalse(clearButton.IsEnabled, "Clear is disabled with an empty log.");
+
+                for (int i = 0; i < 3; i++)
+                {
+                    append.Invoke(window, [new PrintEvent { Type = "completed", Message = $"Job {i} finished" }]);
+                }
+                Dispatcher.UIThread.RunJobs();
+
+                Assert.AreEqual(3, logPanel.Children.Count);
+                Assert.IsFalse(emptyText.IsVisible, "The empty placeholder hides once an event arrives.");
+                Assert.IsTrue(copyButton.IsEnabled);
+                Assert.IsTrue(clearButton.IsEnabled);
+
+                var lines = logPanel.Children.OfType<SelectableTextBlock>().ToList();
+                Assert.AreEqual(3, lines.Count, "Every activity line is selectable text.");
+                foreach (var line in lines)
+                {
+                    Assert.AreEqual(11, line.FontSize);
+                    Assert.AreEqual(TextWrapping.Wrap, line.TextWrapping);
+                }
+                StringAssert.Contains(lines[0].Text!, "Job 0 finished");
+
+                // The feed keeps at most 40 lines.
+                for (int i = 3; i < 60; i++)
+                {
+                    append.Invoke(window, [new PrintEvent { Type = "completed", Message = $"Job {i} finished" }]);
+                }
+                Dispatcher.UIThread.RunJobs();
+                Assert.AreEqual(40, logPanel.Children.Count, "The activity feed is capped at 40 lines.");
+
+                clearButton.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+                Dispatcher.UIThread.RunJobs();
+
+                Assert.AreEqual(0, logPanel.Children.Count, "Clear removes every activity line.");
+                Assert.IsTrue(emptyText.IsVisible, "Clear restores the empty placeholder.");
+                Assert.IsFalse(copyButton.IsEnabled, "Copy is disabled again after Clear.");
+                Assert.IsFalse(clearButton.IsEnabled, "Clear is disabled again after Clear.");
+
+                // A new event after Clear brings the feed back.
+                append.Invoke(window, [new PrintEvent { Type = "queued", Message = "Spooling" }]);
+                Dispatcher.UIThread.RunJobs();
+                Assert.AreEqual(1, logPanel.Children.Count);
+                Assert.IsFalse(emptyText.IsVisible);
+                Assert.IsTrue(clearButton.IsEnabled);
+            }
+            finally
+            {
+                window.MarkQuitting();
+                window.Close();
                 serverManager.DisposeAsync().AsTask().GetAwaiter().GetResult();
             }
         }, CancellationToken.None);
