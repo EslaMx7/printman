@@ -9,17 +9,40 @@ public sealed class QrCodeControl : Avalonia.Controls.Control
     public static readonly StyledProperty<string?> ValueProperty =
         AvaloniaProperty.Register<QrCodeControl, string?>(nameof(Value));
 
+    /// <summary>Fill behind the code. Set from the <c>QrBackgroundBrush</c> theme resource.</summary>
+    public static readonly StyledProperty<IBrush?> QrBackgroundProperty =
+        AvaloniaProperty.Register<QrCodeControl, IBrush?>(nameof(QrBackground));
+
+    /// <summary>Color of the dark modules. Set from the <c>QrForegroundBrush</c> theme resource.</summary>
+    public static readonly StyledProperty<IBrush?> QrForegroundProperty =
+        AvaloniaProperty.Register<QrCodeControl, IBrush?>(nameof(QrForeground));
+
     private bool[,]? _matrix;
 
     static QrCodeControl()
     {
-        AffectsRender<QrCodeControl>(ValueProperty);
+        AffectsRender<QrCodeControl>(ValueProperty, QrBackgroundProperty, QrForegroundProperty);
     }
+
+    /// <summary>A QR code is a picture. Mirroring it in RTL would break scanning.</summary>
+    protected override bool BypassFlowDirectionPolicies => true;
 
     public string? Value
     {
         get => GetValue(ValueProperty);
         set => SetValue(ValueProperty, value);
+    }
+
+    public IBrush? QrBackground
+    {
+        get => GetValue(QrBackgroundProperty);
+        set => SetValue(QrBackgroundProperty, value);
+    }
+
+    public IBrush? QrForeground
+    {
+        get => GetValue(QrForegroundProperty);
+        set => SetValue(QrForegroundProperty, value);
     }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
@@ -36,9 +59,12 @@ public sealed class QrCodeControl : Avalonia.Controls.Control
     {
         base.Render(context);
         var bounds = Bounds;
-        context.FillRectangle(Brushes.White, new Rect(0, 0, bounds.Width, bounds.Height));
+        if (QrBackground is { } background)
+        {
+            context.FillRectangle(background, new Rect(0, 0, bounds.Width, bounds.Height));
+        }
 
-        if (_matrix == null)
+        if (_matrix == null || QrForeground is not { } foreground)
         {
             return;
         }
@@ -62,7 +88,7 @@ public sealed class QrCodeControl : Avalonia.Controls.Control
                         offsetY + (y + quietZone) * cell,
                         Math.Ceiling(cell),
                         Math.Ceiling(cell));
-                    context.FillRectangle(Brushes.Black, rect);
+                    context.FillRectangle(foreground, rect);
                 }
             }
         }

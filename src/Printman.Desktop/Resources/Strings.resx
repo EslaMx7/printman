@@ -1,0 +1,585 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <!--
+    Printman Desktop UI strings, neutral culture (English).
+    Add a translation as Strings.<culture>.resx (for example Strings.ar.resx). Missing keys fall back to this file.
+    Keep placeholders ({0}, {1}) and the "Area_Name" key style. Do not translate product names, URLs, or protocol names.
+    Strings.cs mirrors these keys. LocalizationTests fail when the two drift apart.
+  -->
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Main_WindowTitle" xml:space="preserve">
+    <value>Printman - Wireless Printer Sharing &amp; Web Print Server</value>
+    <comment>Main window title</comment>
+  </data>
+  <data name="About_WindowTitle" xml:space="preserve">
+    <value>About Printman</value>
+    <comment>About window title</comment>
+  </data>
+  <data name="Status_Stopped" xml:space="preserve">
+    <value>Stopped</value>
+    <comment>Status badge</comment>
+  </data>
+  <data name="Status_Running" xml:space="preserve">
+    <value>Running</value>
+    <comment>Status badge</comment>
+  </data>
+  <data name="Status_Starting" xml:space="preserve">
+    <value>Starting...</value>
+    <comment>Status badge and primary button while starting</comment>
+  </data>
+  <data name="Status_CupsUnavailable" xml:space="preserve">
+    <value>CUPS Unavailable</value>
+    <comment>Status badge</comment>
+  </data>
+  <data name="Status_Error" xml:space="preserve">
+    <value>Error</value>
+    <comment>Status badge</comment>
+  </data>
+  <data name="Action_StartSharing" xml:space="preserve">
+    <value>Start Sharing</value>
+    <comment>Primary button and tray item</comment>
+  </data>
+  <data name="Action_StopSharing" xml:space="preserve">
+    <value>Stop Sharing</value>
+    <comment>Primary button and tray item</comment>
+  </data>
+  <data name="Action_RetryStart" xml:space="preserve">
+    <value>Retry Start</value>
+    <comment>Primary button when CUPS is unavailable</comment>
+  </data>
+  <data name="Subtitle_Stopped" xml:space="preserve">
+    <value>Share local printers over AirPrint / Mopria and Web UI.</value>
+    <comment>Header subtitle</comment>
+  </data>
+  <data name="Subtitle_RunningFallback" xml:space="preserve">
+    <value>Server is active on your local network.</value>
+    <comment>Header subtitle</comment>
+  </data>
+  <data name="Subtitle_CupsUnavailable" xml:space="preserve">
+    <value>Local CUPS service is required on Linux and macOS.</value>
+    <comment>Header subtitle</comment>
+  </data>
+  <data name="Subtitle_Error" xml:space="preserve">
+    <value>Failed to start. Check details below.</value>
+    <comment>Header subtitle</comment>
+  </data>
+  <data name="Subtitle_Sharing" xml:space="preserve">
+    <value>Sharing {0} printer(s) on IPP :{1}</value>
+    <comment>Header subtitle. {0} count, {1} port</comment>
+  </data>
+  <data name="Subtitle_WebUi" xml:space="preserve">
+    <value>Web UI on :{0}</value>
+    <comment>Header subtitle. {0} port</comment>
+  </data>
+  <data name="Starting_Services" xml:space="preserve">
+    <value>Starting HTTP, IPP, and mDNS services...</value>
+    <comment>Header subtitle and footer while starting</comment>
+  </data>
+  <data name="Footer_Stopped" xml:space="preserve">
+    <value>Stopped. Closing this window keeps Printman in the system tray.</value>
+    <comment>Footer status</comment>
+  </data>
+  <data name="Footer_Running" xml:space="preserve">
+    <value>Running: {0}. Minimizes to system tray on close.</value>
+    <comment>Footer status. {0} summary</comment>
+  </data>
+  <data name="Footer_RunningBare" xml:space="preserve">
+    <value>Running. Minimizes to system tray on close.</value>
+    <comment>Footer status</comment>
+  </data>
+  <data name="Footer_CupsUnavailable" xml:space="preserve">
+    <value>CUPS service unavailable. Check diagnostics banner above.</value>
+    <comment>Footer status</comment>
+  </data>
+  <data name="Footer_Error" xml:space="preserve">
+    <value>Error: server stopped.</value>
+    <comment>Footer status</comment>
+  </data>
+  <data name="Footer_Sharing_One" xml:space="preserve">
+    <value>Sharing 1 printer</value>
+    <comment>Footer summary part</comment>
+  </data>
+  <data name="Footer_Sharing_Other" xml:space="preserve">
+    <value>Sharing {0} printers</value>
+    <comment>Footer summary part. {0} count</comment>
+  </data>
+  <data name="Footer_Ipp" xml:space="preserve">
+    <value>IPP :{0}</value>
+    <comment>Footer summary part. {0} port</comment>
+  </data>
+  <data name="Footer_WebUi" xml:space="preserve">
+    <value>Web UI :{0}</value>
+    <comment>Footer summary part. {0} port</comment>
+  </data>
+  <data name="Footer_Active" xml:space="preserve">
+    <value>Active</value>
+    <comment>Footer summary when no part applies</comment>
+  </data>
+  <data name="Footer_UpdateAvailable" xml:space="preserve">
+    <value>Update available: v{0}</value>
+    <comment>Footer update button. {0} version</comment>
+  </data>
+  <data name="List_Separator" xml:space="preserve">
+    <value>, </value>
+    <comment>Separator between summary parts</comment>
+  </data>
+  <data name="Alert_NoticeTitle" xml:space="preserve">
+    <value>Notice</value>
+    <comment>Alert banner title</comment>
+  </data>
+  <data name="Alert_CupsTitle" xml:space="preserve">
+    <value>CUPS Print Service Required</value>
+    <comment>Alert banner title</comment>
+  </data>
+  <data name="Alert_StartupErrorTitle" xml:space="preserve">
+    <value>Startup Error</value>
+    <comment>Alert banner title</comment>
+  </data>
+  <data name="Alert_NetworkTitle" xml:space="preserve">
+    <value>Network &amp; Firewall Notes</value>
+    <comment>Alert banner title</comment>
+  </data>
+  <data name="Alert_CustomPinInvalid" xml:space="preserve">
+    <value>Custom PIN must be 4-8 characters. Use 4-8 characters, or clear the field to auto-generate a 6-digit PIN.</value>
+    <comment>Validation notice</comment>
+  </data>
+  <data name="Alert_OpenBrowserFailed" xml:space="preserve">
+    <value>Could not open system browser for {0}.</value>
+    <comment>Notice. {0} URL</comment>
+  </data>
+  <data name="Action_ApplyRestart" xml:space="preserve">
+    <value>Apply &amp; Restart</value>
+    <comment>Header button</comment>
+  </data>
+  <data name="Action_OpenWebUi" xml:space="preserve">
+    <value>Open Web UI</value>
+    <comment>Header button and tray item</comment>
+  </data>
+  <data name="Action_CopyFix" xml:space="preserve">
+    <value>Copy Fix</value>
+    <comment>Alert button</comment>
+  </data>
+  <data name="Action_Retry" xml:space="preserve">
+    <value>Retry</value>
+    <comment>Alert button</comment>
+  </data>
+  <data name="Action_Refresh" xml:space="preserve">
+    <value>Refresh</value>
+    <comment>Printer list button</comment>
+  </data>
+  <data name="Action_CopyUrl" xml:space="preserve">
+    <value>Copy URL</value>
+    <comment>Button</comment>
+  </data>
+  <data name="Action_CopyPin" xml:space="preserve">
+    <value>Copy PIN</value>
+    <comment>Button and tray item</comment>
+  </data>
+  <data name="Action_Copy" xml:space="preserve">
+    <value>Copy</value>
+    <comment>Button</comment>
+  </data>
+  <data name="Action_Copied" xml:space="preserve">
+    <value>Copied</value>
+    <comment>Button feedback after copy</comment>
+  </data>
+  <data name="Action_About" xml:space="preserve">
+    <value>About</value>
+    <comment>Footer button</comment>
+  </data>
+  <data name="Action_Close" xml:space="preserve">
+    <value>Close</value>
+    <comment>About window button</comment>
+  </data>
+  <data name="Action_DownloadUpdate" xml:space="preserve">
+    <value>Download Update</value>
+    <comment>About window button</comment>
+  </data>
+  <data name="Action_DownloadVersion" xml:space="preserve">
+    <value>Download v{0}</value>
+    <comment>About window button. {0} version</comment>
+  </data>
+  <data name="Action_CheckUpdates" xml:space="preserve">
+    <value>Check for Updates</value>
+    <comment>Button and tray item</comment>
+  </data>
+  <data name="Action_Guides" xml:space="preserve">
+    <value>Guides</value>
+    <comment>About window link</comment>
+  </data>
+  <data name="Action_Releases" xml:space="preserve">
+    <value>Releases</value>
+    <comment>About window link</comment>
+  </data>
+  <data name="Option_ShareAirPrint" xml:space="preserve">
+    <value>Share Printers (AirPrint / Mopria)</value>
+    <comment>Checkbox</comment>
+  </data>
+  <data name="Option_ShareAll" xml:space="preserve">
+    <value>Share all</value>
+    <comment>Checkbox</comment>
+  </data>
+  <data name="Option_WebUiDashboard" xml:space="preserve">
+    <value>Web UI Dashboard</value>
+    <comment>Checkbox</comment>
+  </data>
+  <data name="Option_RequirePin" xml:space="preserve">
+    <value>Require PIN</value>
+    <comment>Checkbox</comment>
+  </data>
+  <data name="Option_AutoStart" xml:space="preserve">
+    <value>Start automatically when Printman opens</value>
+    <comment>Checkbox</comment>
+  </data>
+  <data name="Label_Port" xml:space="preserve">
+    <value>Port:</value>
+    <comment>Label</comment>
+  </data>
+  <data name="Label_Pin" xml:space="preserve">
+    <value>PIN:</value>
+    <comment>Label</comment>
+  </data>
+  <data name="Label_Host" xml:space="preserve">
+    <value>Host:</value>
+    <comment>Label</comment>
+  </data>
+  <data name="Placeholder_AutoPin" xml:space="preserve">
+    <value>Auto 6-digit</value>
+    <comment>PIN box placeholder</comment>
+  </data>
+  <data name="Idle_Title" xml:space="preserve">
+    <value>Ready to Share</value>
+    <comment>Idle panel</comment>
+  </data>
+  <data name="Idle_Step1" xml:space="preserve">
+    <value>1. Select the printers to share in the printer list (or enable Web UI).</value>
+    <comment>Idle panel</comment>
+  </data>
+  <data name="Idle_Step2" xml:space="preserve">
+    <value>2. Click Start Sharing to publish AirPrint / Mopria printers and the phone QR code.</value>
+    <comment>Idle panel</comment>
+  </data>
+  <data name="Web_Title" xml:space="preserve">
+    <value>Mobile &amp; Browser Web UI</value>
+    <comment>Connection card title</comment>
+  </data>
+  <data name="Pin_Label" xml:space="preserve">
+    <value>PIN:</value>
+    <comment>Label before the PIN digits. The digits sit in their own left-to-right text block</comment>
+  </data>
+  <data name="Pin_OpenAccess" xml:space="preserve">
+    <value>Open Access</value>
+    <comment>PIN badge when no PIN is required</comment>
+  </data>
+  <data name="Shared_Title" xml:space="preserve">
+    <value>Shared Printers</value>
+    <comment>Shared printers card title</comment>
+  </data>
+  <data name="Shared_Count_One" xml:space="preserve">
+    <value>1 printer</value>
+    <comment>Shared printers count</comment>
+  </data>
+  <data name="Shared_Count_Other" xml:space="preserve">
+    <value>{0} printers</value>
+    <comment>Shared printers count. {0} count</comment>
+  </data>
+  <data name="Shared_HeaderMdns" xml:space="preserve">
+    <value>AirPrint and Mopria discovery active on IPP :{0}</value>
+    <comment>Shared printers header. {0} port</comment>
+  </data>
+  <data name="Shared_HeaderManual" xml:space="preserve">
+    <value>Manual setup (mDNS off) on IPP :{0}</value>
+    <comment>Shared printers header. {0} port</comment>
+  </data>
+  <data name="Shared_HostMdns" xml:space="preserve">
+    <value>{0} (mDNS)</value>
+    <comment>Host choice. {0} host and port</comment>
+  </data>
+  <data name="Printers_None" xml:space="preserve">
+    <value>No installed printers detected. Connect your printer and click Refresh.</value>
+    <comment>Empty printer list</comment>
+  </data>
+  <data name="Printer_Default" xml:space="preserve">
+    <value>{0} (Default)</value>
+    <comment>Printer name marked as default. {0} printer name</comment>
+  </data>
+  <data name="Activity_Title" xml:space="preserve">
+    <value>Live Activity</value>
+    <comment>Activity card title</comment>
+  </data>
+  <data name="Activity_Empty" xml:space="preserve">
+    <value>No print activity yet.</value>
+    <comment>Activity card empty text</comment>
+  </data>
+  <data name="About_Tagline" xml:space="preserve">
+    <value>Turn any USB printer into a native AirPrint, Mopria, and Web printer. 100% local, zero cloud.</value>
+    <comment>About window tagline</comment>
+  </data>
+  <data name="About_CreatedBy" xml:space="preserve">
+    <value>Created by</value>
+    <comment>About window row label</comment>
+  </data>
+  <data name="About_OfficialWebsite" xml:space="preserve">
+    <value>Official Website</value>
+    <comment>About window row label</comment>
+  </data>
+  <data name="About_SourceCode" xml:space="preserve">
+    <value>Source Code</value>
+    <comment>About window row label</comment>
+  </data>
+  <data name="About_SupportProject" xml:space="preserve">
+    <value>Support Project</value>
+    <comment>About window row label</comment>
+  </data>
+  <data name="About_SupportEmail" xml:space="preserve">
+    <value>Support Email</value>
+    <comment>About window row label</comment>
+  </data>
+  <data name="About_CopyrightLicense" xml:space="preserve">
+    <value>© 2026 Eslam Hamouda. Released under the MIT License.</value>
+    <comment>About window footer</comment>
+  </data>
+  <data name="About_CurrentVersion" xml:space="preserve">
+    <value>Current version: v{0}</value>
+    <comment>About window update status. {0} version</comment>
+  </data>
+  <data name="About_Checking" xml:space="preserve">
+    <value>Checking GitHub Releases for updates...</value>
+    <comment>About window update status</comment>
+  </data>
+  <data name="Update_RateLimit" xml:space="preserve">
+    <value>Could not check updates right now (GitHub API rate limit).</value>
+    <comment>Update check result</comment>
+  </data>
+  <data name="Update_HttpError" xml:space="preserve">
+    <value>Could not check updates (HTTP {0}).</value>
+    <comment>Update check result. {0} status code</comment>
+  </data>
+  <data name="Update_ReleaseUnreadable" xml:space="preserve">
+    <value>Could not read release information from GitHub.</value>
+    <comment>Update check result</comment>
+  </data>
+  <data name="Update_CompareFailed" xml:space="preserve">
+    <value>Could not compare version v{0} with v{1}.</value>
+    <comment>Update check result</comment>
+  </data>
+  <data name="Update_Available" xml:space="preserve">
+    <value>Update available: v{0} (installed: v{1}).</value>
+    <comment>Update check result</comment>
+  </data>
+  <data name="Update_UpToDate" xml:space="preserve">
+    <value>You are up to date (v{0}).</value>
+    <comment>Update check result</comment>
+  </data>
+  <data name="Update_Timeout" xml:space="preserve">
+    <value>Update check timed out.</value>
+    <comment>Update check result</comment>
+  </data>
+  <data name="Update_Failed" xml:space="preserve">
+    <value>Could not check updates: {0}</value>
+    <comment>Update check result. {0} reason</comment>
+  </data>
+  <data name="Error_NothingToShare" xml:space="preserve">
+    <value>No printers are installed and the Web UI is disabled.</value>
+    <comment>Startup error</comment>
+  </data>
+  <data name="Error_StartFailed" xml:space="preserve">
+    <value>Failed to start server.</value>
+    <comment>Startup error</comment>
+  </data>
+  <data name="Error_MacPort5000" xml:space="preserve">
+    <value>{0} (On macOS, Control Center's AirPlay Receiver uses port 5000 by default - try setting Port to 5050 and retrying.)</value>
+    <comment>Startup error. {0} original message</comment>
+  </data>
+  <data name="Tray_ToolTipReady" xml:space="preserve">
+    <value>Printman - Ready</value>
+    <comment>Tray tooltip</comment>
+  </data>
+  <data name="Tray_ToolTip" xml:space="preserve">
+    <value>Printman - {0}</value>
+    <comment>Tray tooltip. {0} status</comment>
+  </data>
+  <data name="Tray_StatusFormat" xml:space="preserve">
+    <value>Status: {0}</value>
+    <comment>Tray status item. {0} status</comment>
+  </data>
+  <data name="Tray_Starting" xml:space="preserve">
+    <value>Starting...</value>
+    <comment>Tray status</comment>
+  </data>
+  <data name="Tray_Running" xml:space="preserve">
+    <value>Running</value>
+    <comment>Tray status</comment>
+  </data>
+  <data name="Tray_CupsNotRunning" xml:space="preserve">
+    <value>CUPS Not Running</value>
+    <comment>Tray status</comment>
+  </data>
+  <data name="Tray_Error" xml:space="preserve">
+    <value>Error</value>
+    <comment>Tray status</comment>
+  </data>
+  <data name="Tray_Stopped" xml:space="preserve">
+    <value>Stopped</value>
+    <comment>Tray status</comment>
+  </data>
+  <data name="Tray_Shared_One" xml:space="preserve">
+    <value>1 printer shared</value>
+    <comment>Tray status part</comment>
+  </data>
+  <data name="Tray_Shared_Other" xml:space="preserve">
+    <value>{0} printers shared</value>
+    <comment>Tray status part. {0} count</comment>
+  </data>
+  <data name="Tray_Web" xml:space="preserve">
+    <value>Web :{0}</value>
+    <comment>Tray status part. {0} port</comment>
+  </data>
+  <data name="Tray_Open" xml:space="preserve">
+    <value>Open Printman</value>
+    <comment>Tray item</comment>
+  </data>
+  <data name="Tray_Printers" xml:space="preserve">
+    <value>Printers</value>
+    <comment>Tray item</comment>
+  </data>
+  <data name="Tray_NoPrinters" xml:space="preserve">
+    <value>No printers detected</value>
+    <comment>Tray item</comment>
+  </data>
+  <data name="Tray_ShareAll" xml:space="preserve">
+    <value>Share All Printers</value>
+    <comment>Tray item</comment>
+  </data>
+  <data name="Tray_RefreshPrinters" xml:space="preserve">
+    <value>Refresh Printers</value>
+    <comment>Tray item</comment>
+  </data>
+  <data name="Tray_CopyNetworkUrl" xml:space="preserve">
+    <value>Copy Network URL</value>
+    <comment>Tray item</comment>
+  </data>
+  <data name="Tray_UpdateAvailable" xml:space="preserve">
+    <value>Update Available (v{0})</value>
+    <comment>Tray item. {0} version</comment>
+  </data>
+  <data name="Tray_About" xml:space="preserve">
+    <value>About Printman</value>
+    <comment>Tray item and footer button name</comment>
+  </data>
+  <data name="Tray_Quit" xml:space="preserve">
+    <value>Quit Printman</value>
+    <comment>Tray item</comment>
+  </data>
+  <data name="A11y_ApplyRestart" xml:space="preserve">
+    <value>Apply changes and restart sharing</value>
+    <comment>Accessible name</comment>
+  </data>
+  <data name="A11y_OpenWebUi" xml:space="preserve">
+    <value>Open Web UI in browser</value>
+    <comment>Accessible name</comment>
+  </data>
+  <data name="A11y_CopyFix" xml:space="preserve">
+    <value>Copy fix command</value>
+    <comment>Accessible name</comment>
+  </data>
+  <data name="A11y_EnableSharing" xml:space="preserve">
+    <value>Share printers over AirPrint and Mopria</value>
+    <comment>Accessible name</comment>
+  </data>
+  <data name="A11y_ShareAll" xml:space="preserve">
+    <value>Share all printers</value>
+    <comment>Accessible name</comment>
+  </data>
+  <data name="A11y_RefreshPrinters" xml:space="preserve">
+    <value>Refresh printer list</value>
+    <comment>Accessible name</comment>
+  </data>
+  <data name="A11y_EnableWebUi" xml:space="preserve">
+    <value>Enable Web UI dashboard</value>
+    <comment>Accessible name</comment>
+  </data>
+  <data name="A11y_WebPort" xml:space="preserve">
+    <value>Web UI port</value>
+    <comment>Accessible name</comment>
+  </data>
+  <data name="A11y_CustomPin" xml:space="preserve">
+    <value>Custom PIN</value>
+    <comment>Accessible name</comment>
+  </data>
+  <data name="A11y_AutoStart" xml:space="preserve">
+    <value>Start sharing automatically when Printman opens</value>
+    <comment>Accessible name</comment>
+  </data>
+  <data name="A11y_NetworkAddress" xml:space="preserve">
+    <value>Network address</value>
+    <comment>Accessible name</comment>
+  </data>
+  <data name="A11y_CopyNetworkAddress" xml:space="preserve">
+    <value>Copy network address</value>
+    <comment>Accessible name</comment>
+  </data>
+  <data name="A11y_HostAddress" xml:space="preserve">
+    <value>Printer host address</value>
+    <comment>Accessible name</comment>
+  </data>
+  <data name="A11y_OpenWebsite" xml:space="preserve">
+    <value>Open Printman website</value>
+    <comment>Accessible name</comment>
+  </data>
+  <data name="A11y_DownloadUpdate" xml:space="preserve">
+    <value>Download update</value>
+    <comment>Accessible name</comment>
+  </data>
+  <data name="A11y_CheckUpdates" xml:space="preserve">
+    <value>Check for updates</value>
+    <comment>Accessible name</comment>
+  </data>
+  <data name="A11y_OpenAuthor" xml:space="preserve">
+    <value>Open author website</value>
+    <comment>Accessible name</comment>
+  </data>
+  <data name="A11y_OpenGuides" xml:space="preserve">
+    <value>Open guides</value>
+    <comment>Accessible name</comment>
+  </data>
+  <data name="A11y_OpenGitHub" xml:space="preserve">
+    <value>Open source code on GitHub</value>
+    <comment>Accessible name</comment>
+  </data>
+  <data name="A11y_OpenReleases" xml:space="preserve">
+    <value>Open releases page</value>
+    <comment>Accessible name</comment>
+  </data>
+  <data name="A11y_Sponsor" xml:space="preserve">
+    <value>Support the project</value>
+    <comment>Accessible name</comment>
+  </data>
+  <data name="A11y_EmailSupport" xml:space="preserve">
+    <value>Email support</value>
+    <comment>Accessible name</comment>
+  </data>
+  <data name="A11y_CopySupportEmail" xml:space="preserve">
+    <value>Copy support email address</value>
+    <comment>Accessible name</comment>
+  </data>
+  <data name="A11y_UpdateAvailable" xml:space="preserve">
+    <value>Update available</value>
+    <comment>Accessible name</comment>
+  </data>
+  <data name="A11y_SharePrinter" xml:space="preserve">
+    <value>Share printer {0}</value>
+    <comment>Accessible name. {0} printer name</comment>
+  </data>
+  <data name="A11y_CopyAddressFor" xml:space="preserve">
+    <value>Copy network address for {0}</value>
+    <comment>Accessible name. {0} printer name</comment>
+  </data>
+  <data name="A11y_AddressOf" xml:space="preserve">
+    <value>Network address of {0}</value>
+    <comment>Accessible name. {0} printer name</comment>
+  </data>
+</root>

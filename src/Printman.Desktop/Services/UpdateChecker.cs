@@ -1,3 +1,5 @@
+using Printman.Desktop.Localization;
+using Printman.Desktop.Resources;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Runtime.InteropServices;
@@ -95,8 +97,8 @@ public sealed class UpdateChecker : IDisposable
             if (!response.IsSuccessStatusCode)
             {
                 string message = response.StatusCode == HttpStatusCode.Forbidden
-                    ? "Could not check updates right now (GitHub API rate limit)."
-                    : $"Could not check updates (HTTP {(int)response.StatusCode}).";
+                    ? Strings.Update_RateLimit
+                    : Loc.Format(nameof(Strings.Update_HttpError), (int)response.StatusCode);
                 result = new UpdateCheckResult(UpdateCheckStatus.Error, currentVersion, null, null, null, message);
                 return Publish(result);
             }
@@ -111,7 +113,7 @@ public sealed class UpdateChecker : IDisposable
                     null,
                     null,
                     null,
-                    "Could not read release information from GitHub.");
+                    Strings.Update_ReleaseUnreadable);
                 return Publish(result);
             }
 
@@ -129,7 +131,7 @@ public sealed class UpdateChecker : IDisposable
                     latestVersion,
                     releaseUrl,
                     null,
-                    $"Could not compare version v{currentVersion} with v{latestVersion}.");
+                    Loc.Format(nameof(Strings.Update_CompareFailed), currentVersion, latestVersion));
                 return Publish(result);
             }
 
@@ -142,7 +144,7 @@ public sealed class UpdateChecker : IDisposable
                     latestVersion,
                     releaseUrl,
                     downloadUrl,
-                    $"Update available: v{latestVersion} (installed: v{currentVersion}).");
+                    Loc.Format(nameof(Strings.Update_Available), latestVersion, currentVersion));
             }
             else
             {
@@ -152,7 +154,7 @@ public sealed class UpdateChecker : IDisposable
                     latestVersion,
                     releaseUrl,
                     null,
-                    $"You are up to date (v{currentVersion}).");
+                    Loc.Format(nameof(Strings.Update_UpToDate), currentVersion));
             }
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
@@ -163,7 +165,7 @@ public sealed class UpdateChecker : IDisposable
                 null,
                 null,
                 null,
-                "Update check timed out.");
+                Strings.Update_Timeout);
         }
         catch (Exception ex) when (ex is HttpRequestException or JsonException)
         {
@@ -173,7 +175,7 @@ public sealed class UpdateChecker : IDisposable
                 null,
                 null,
                 null,
-                $"Could not check updates: {ex.Message}");
+                Loc.Format(nameof(Strings.Update_Failed), ex.Message));
         }
 
         return Publish(result);

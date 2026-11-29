@@ -1,3 +1,5 @@
+using Printman.Desktop.Localization;
+using Printman.Desktop.Resources;
 using Microsoft.Extensions.DependencyInjection;
 using Printman.Core.Abstractions;
 using Printman.Core.Models;
@@ -158,7 +160,7 @@ public sealed class DesktopServerManager : IAsyncDisposable
                     var selectedNames = BuildPrinterSelection(settings, printers);
                     if (settings.EnableSharing && selectedNames.Count == 0 && printers.Count == 0 && !settings.EnableWebUi)
                     {
-                        ErrorMessage = "No printers are installed and the Web UI is disabled.";
+                        ErrorMessage = Strings.Error_NothingToShare;
                         _state = DesktopServerState.Error;
                         await provider.DisposeAsync().ConfigureAwait(false);
                         StateChanged?.Invoke();
@@ -221,12 +223,12 @@ public sealed class DesktopServerManager : IAsyncDisposable
 
     private static string FormatStartupError(string? message, int webPort)
     {
-        var baseMessage = string.IsNullOrWhiteSpace(message) ? "Failed to start server." : message;
+        var baseMessage = string.IsNullOrWhiteSpace(message) ? Strings.Error_StartFailed : message;
         if (OperatingSystem.IsMacOS() &&
             webPort == 5000 &&
             baseMessage.Contains("address already in use", StringComparison.OrdinalIgnoreCase))
         {
-            return $"{baseMessage} (On macOS, Control Center's AirPlay Receiver uses port 5000 by default - try setting Port to 5050 and retrying.)";
+            return Loc.Format(nameof(Strings.Error_MacPort5000), baseMessage);
         }
         return baseMessage;
     }
