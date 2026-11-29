@@ -25,6 +25,7 @@
             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
                 <Image Grid.Column="0"
                        Source="avares://printman-desktop/Assets/app-icon.png"
+                       FlowDirection="LeftToRight"
                        Width="36"
                        Height="36"
                        VerticalAlignment="Center" />
@@ -284,6 +285,7 @@
                                         Background="{DynamicResource QrBackgroundBrush}"
                                         VerticalAlignment="Center">
                                     <controls:QrCodeControl x:Name="LanQrCode"
+                                                            FlowDirection="LeftToRight"
                                                             QrBackground="{DynamicResource QrBackgroundBrush}"
                                                             QrForeground="{DynamicResource QrForegroundBrush}"
                                                             Width="104"
@@ -331,12 +333,17 @@
                                                 BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
                                                 BorderThickness="1"
                                                 VerticalAlignment="Center">
-                                            <TextBlock x:Name="PinDisplayText"
-                                                       FlowDirection="LeftToRight"
-                                                       AutomationProperties.AutomationId="{x:Static views:AutomationIds.MainPinDisplay}"
-                                                       FontFamily="Consolas,Menlo,monospace"
-                                                       FontWeight="Bold"
-                                                       FontSize="12.5" />
+                                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                                <TextBlock x:Name="PinLabelText"
+                                                           FontWeight="Bold"
+                                                           FontSize="12.5" />
+                                                <TextBlock x:Name="PinDisplayText"
+                                                           FlowDirection="LeftToRight"
+                                                           AutomationProperties.AutomationId="{x:Static views:AutomationIds.MainPinDisplay}"
+                                                           FontFamily="Consolas,Menlo,monospace"
+                                                           FontWeight="Bold"
+                                                           FontSize="12.5" />
+                                            </StackPanel>
                                         </Border>
                                         <Button x:Name="CopyPinButton"
                                                 AutomationProperties.AutomationId="{x:Static views:AutomationIds.MainCopyPin}"

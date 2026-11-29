@@ -266,9 +266,9 @@
     <value>Mobile &amp; Browser Web UI</value>
     <comment>Connection card title</comment>
   </data>
-  <data name="Pin_Display" xml:space="preserve">
-    <value>PIN: {0}</value>
-    <comment>PIN badge. {0} PIN</comment>
+  <data name="Pin_Label" xml:space="preserve">
+    <value>PIN:</value>
+    <comment>Label before the PIN digits. The digits sit in their own left-to-right text block</comment>
   </data>
   <data name="Pin_OpenAccess" xml:space="preserve">
     <value>Open Access</value>

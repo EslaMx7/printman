@@ -201,8 +201,8 @@ public static class Strings
     /// <summary>Mobile &amp; Browser Web UI</summary>
     public static string Web_Title => Loc.Get(nameof(Web_Title));
 
-    /// <summary>PIN: {0}</summary>
-    public static string Pin_Display => Loc.Get(nameof(Pin_Display));
+    /// <summary>PIN:</summary>
+    public static string Pin_Label => Loc.Get(nameof(Pin_Label));
 
     /// <summary>Open Access</summary>
     public static string Pin_OpenAccess => Loc.Get(nameof(Pin_OpenAccess));

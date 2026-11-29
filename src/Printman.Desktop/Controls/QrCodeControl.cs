@@ -24,6 +24,9 @@ public sealed class QrCodeControl : Avalonia.Controls.Control
         AffectsRender<QrCodeControl>(ValueProperty, QrBackgroundProperty, QrForegroundProperty);
     }
 
+    /// <summary>A QR code is a picture. Mirroring it in RTL would break scanning.</summary>
+    protected override bool BypassFlowDirectionPolicies => true;
+
     public string? Value
     {
         get => GetValue(ValueProperty);

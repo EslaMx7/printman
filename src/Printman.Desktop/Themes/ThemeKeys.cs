@@ -28,6 +28,10 @@ public static class ThemeKeys
     public const string QrBackground = "QrBackgroundBrush";
     public const string QrForeground = "QrForegroundBrush";
 
+    /// <summary>Shared printer card fill and border (Fluent resources, so no literal color).</summary>
+    public const string CardBackground = "SystemControlPageBackgroundChromeLowBrush";
+    public const string CardBorder = "SystemControlForegroundBaseLowBrush";
+
     /// <summary>Muted body text (Fluent resource, so no literal color).</summary>
     public const string TextMuted = "SystemControlForegroundBaseMediumBrush";
 }

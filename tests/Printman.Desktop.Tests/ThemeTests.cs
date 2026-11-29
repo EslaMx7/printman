@@ -7,6 +7,7 @@ using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Printman.Core.Models;
 using Printman.Desktop.Services;
 using Printman.Desktop.Themes;
 using Printman.Desktop.Views;
@@ -41,6 +42,9 @@ public sealed class ThemeTests
             .GetFields(BindingFlags.Public | BindingFlags.Static)
             .Where(f => f.IsLiteral && f.GetRawConstantValue() is string)
             .Select(f => (string)f.GetRawConstantValue()!);
+
+    /// <summary>Keys that point at Fluent theme resources instead of Themes/AppTheme.axaml.</summary>
+    private static readonly string[] FluentKeys = [ThemeKeys.TextMuted, ThemeKeys.CardBackground, ThemeKeys.CardBorder];
 
     private static Color Resolve(string key, ThemeVariant variant)
     {
@@ -79,7 +83,7 @@ public sealed class ThemeTests
     {
         await Session.Dispatch(() =>
         {
-            var keys = AllKeys().Where(k => k != ThemeKeys.TextMuted).ToList();
+            var keys = AllKeys().Where(k => !FluentKeys.Contains(k)).ToList();
             Assert.IsGreaterThanOrEqualTo(19, keys.Count);
             foreach (var variant in Variants)
             {
@@ -173,11 +177,69 @@ public sealed class ThemeTests
     }
 
     [TestMethod]
+    public async Task SharedPrinterCards_FollowThemeVariant()
+    {
+        await Session.Dispatch(() =>
+        {
+            var serverManager = new DesktopServerManager();
+            var window = new MainWindow(serverManager, new WebUiPresenter(), new DesktopSettings());
+            window.Show();
+            try
+            {
+                window.PreviewConnectionInfo(new ServerRuntimeInfo
+                {
+                    WebUiEnabled = true,
+                    WebPort = 5000,
+                    LocalUrl = "http://localhost:5000/",
+                    SharingEnabled = true,
+                    IppPort = 631,
+                    SharedPrinters =
+                    [
+                        new SharedPrinterEndpoint
+                        {
+                            SystemName = "Brother HL-L2320D",
+                            DisplayName = "Printman - Brother HL-L2320D",
+                            ResourcePath = "ipp/print/brother-hl-l2320d",
+                            IppUrls = ["ipp://192.168.1.25:631/ipp/print/brother-hl-l2320d"]
+                        }
+                    ]
+                });
+                Dispatcher.UIThread.RunJobs();
+
+                var card = window.FindControl<StackPanel>("SharedPrintersLinksPanel")!.Children.OfType<Border>().Single();
+
+                window.RequestedThemeVariant = ThemeVariant.Light;
+                Dispatcher.UIThread.RunJobs();
+                var lightBg = ((ISolidColorBrush)card.Background!).Color;
+                var lightBorder = ((ISolidColorBrush)card.BorderBrush!).Color;
+
+                window.RequestedThemeVariant = ThemeVariant.Dark;
+                Dispatcher.UIThread.RunJobs();
+                var darkBg = ((ISolidColorBrush)card.Background!).Color;
+                var darkBorder = ((ISolidColorBrush)card.BorderBrush!).Color;
+
+                Assert.AreNotEqual(lightBg, darkBg, "Card fill must follow the theme without a re-render.");
+                Assert.AreNotEqual(lightBorder, darkBorder, "Card border must follow the theme without a re-render.");
+            }
+            finally
+            {
+                window.MarkQuitting();
+                window.Close();
+                serverManager.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            }
+        }, CancellationToken.None);
+    }
+
+    [TestMethod]
     public void ColorLiterals_LiveOnlyInThemeDictionary()
     {
         var root = FindDesktopSourceRoot();
         var themeDir = Path.Combine(root, "Themes") + Path.DirectorySeparatorChar;
-        var literal = new Regex(@"#[0-9A-Fa-f]{6}\b|Colors\.|Brushes\.(White|Black|Gray)\b", RegexOptions.Compiled);
+        // Hex colors (3, 4, 6, 8 digits), Color.Parse or Color.From*, Colors.*, Brushes.*, and named colors in
+        // brush attributes. {Binding} and {DynamicResource} start with "{", and Transparent is allowed.
+        var literal = new Regex(
+            "#(?:[0-9A-Fa-f]{3,4}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})\\b|Color\\.(Parse|From\\w+)\\(|Colors\\.|Brushes\\.\\w+|(Background|Foreground|BorderBrush|Fill|Stroke)=\"(?!\\{|Transparent\")[A-Za-z]+\"",
+            RegexOptions.Compiled);
 
         var offenders = Directory.EnumerateFiles(root, "*.*", SearchOption.AllDirectories)
             .Where(f => f.EndsWith(".axaml", StringComparison.Ordinal) || f.EndsWith(".cs", StringComparison.Ordinal))

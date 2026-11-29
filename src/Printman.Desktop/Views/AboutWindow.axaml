@@ -22,6 +22,7 @@
             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
                 <Image Grid.Column="0"
                        Source="avares://printman-desktop/Assets/app-icon.png"
+                       FlowDirection="LeftToRight"
                        Width="48"
                        Height="48"
                        VerticalAlignment="Top" />

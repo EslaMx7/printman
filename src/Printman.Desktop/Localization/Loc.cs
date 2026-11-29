@@ -21,7 +21,7 @@ public static class Loc
     /// <summary>Test seam: replaces the resource catalog for one run. Return null to fall back to English.</summary>
     internal static Func<string, CultureInfo, string?>? CatalogOverride { get; set; }
 
-    /// <summary>Raised after <see cref="Culture"/> changes. Windows and the tray menu refresh on it.</summary>
+    /// <summary>Raised on the UI thread after <see cref="Culture"/> changes. Windows and the tray menu refresh on it.</summary>
     public static event Action? CultureChanged;
 
     /// <summary>UI culture. Defaults to the OS UI culture. Setting it refreshes bound text live.</summary>
@@ -36,7 +36,23 @@ public static class Loc
                 return;
             }
             _culture = value;
+            RaiseCultureChanged();
+        }
+    }
+
+    /// <summary>
+    /// Subscribers update Avalonia bindings, which throw off the UI thread. Raise the event directly on the
+    /// UI thread and post it from any other thread.
+    /// </summary>
+    private static void RaiseCultureChanged()
+    {
+        if (Dispatcher.UIThread.CheckAccess())
+        {
             CultureChanged?.Invoke();
+        }
+        else
+        {
+            Dispatcher.UIThread.Post(() => CultureChanged?.Invoke());
         }
     }
 

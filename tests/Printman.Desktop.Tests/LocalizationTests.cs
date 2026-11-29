@@ -10,6 +10,7 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Printman.Core.Models;
+using Printman.Desktop.Controls;
 using Printman.Desktop.Localization;
 using Printman.Desktop.Resources;
 using Printman.Desktop.Services;
@@ -142,12 +143,34 @@ public sealed class LocalizationTests
         Assert.AreEqual(0, offenders.Count, "Literal text in XAML (use {loc:Loc Key} or {x:Static}):\n" + string.Join("\n", offenders));
     }
 
-    [TestMethod]
-    public void CSharpUi_HasNoLiteralUserText()
+    /// <summary>One token of C# source: a comment, a char literal, or a string literal.</summary>
+    private static readonly Regex CSharpToken = new(
+        @"//[^\n]*|/\*.*?\*/|'(?:[^'\\\n]|\\.)'|\$?""""""(?:.|\n)*?""""""|(?:\$@|@\$?)""(?:[^""]|"""")*""|\$?""(?:[^""\\\n]|\\.)*""",
+        RegexOptions.Singleline | RegexOptions.Compiled);
+
+    /// <summary>
+    /// String literals with two or more words that may stay in C#. Each entry names the file, a pattern for the
+    /// source line, and the reason. Nothing else may hold a phrase: user text belongs in Strings.resx.
+    /// </summary>
+    private static readonly (string File, string LinePattern, string Reason)[] LiteralAllowlist =
+    [
+        ("App.axaml.cs", @"Trace\.WriteLine\(", "Trace output for developers, never shown in the UI."),
+        ("AppMetadata.cs", ".*", "Author, copyright, and license names are proper nouns and legal text, not translated."),
+        ("DesktopServerManager.cs", @"baseMessage\.Contains\(""address already in use""", "Matches the OS socket error text, not shown to the user."),
+    ];
+
+    private static IEnumerable<string> UiCSharpFiles() =>
+        SourceFiles(".cs").Where(f =>
+        {
+            var relative = Path.GetRelativePath(Root, f);
+            var top = relative.Split(Path.DirectorySeparatorChar)[0];
+            return top is not ("Resources" or "Localization" or "Themes");
+        });
+
+    internal static List<string> FindPhraseLiterals(string file, string source)
     {
-        // Best-effort tripwire for the UI layer: string literals with letters assigned to text properties
-        // or passed to the tray item and accessible-name helpers.
-        var patterns = new[]
+        var words = new Regex(@"\p{L}{2,}\s+\p{L}{2,}");
+        var single = new[]
         {
             new Regex(@"\b(Text|Content|Header|Title|ToolTipText)\s*=\s*\$?""[^""]*\p{L}{2,}"),
             new Regex(@"TrayMenuIds\.Create\([^,]+,\s*\$?""[^""]*\p{L}{2,}"),
@@ -155,30 +178,73 @@ public sealed class LocalizationTests
             new Regex(@"ShowNotice\(\$?""[^""]*\p{L}{2,}"),
             new Regex(@"ErrorMessage\s*=\s*\$?""[^""]*\p{L}{2,}"),
         };
+        var name = Path.GetFileName(file);
+        var lines = source.Split('\n');
+        var found = new List<string>();
+        var seenLines = new HashSet<int>();
 
-        var files = SourceFiles(".cs")
-            .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}Resources{Path.DirectorySeparatorChar}") &&
-                        !f.Contains($"{Path.DirectorySeparatorChar}Localization{Path.DirectorySeparatorChar}"))
-            .Where(f => Path.GetFileName(f) is "MainWindow.axaml.cs" or "AboutWindow.axaml.cs" or "App.axaml.cs"
-                or "UpdateChecker.cs" or "DesktopServerManager.cs" or "AppMetadata.cs");
-
-        var offenders = new List<string>();
-        foreach (var file in files)
+        void Report(int index, string why)
         {
-            var lines = File.ReadAllLines(file);
-            for (int i = 0; i < lines.Length; i++)
+            var line = source[..index].Count(c => c == '\n');
+            var text = lines[line].Trim();
+            var allowed = LiteralAllowlist.Any(a => a.File == name && Regex.IsMatch(text, a.LinePattern));
+            if (!allowed && seenLines.Add(line))
             {
-                if (lines[i].TrimStart().StartsWith("//", StringComparison.Ordinal)) continue;
-                // Drop {interpolations} so "v{version}" and "[{time:HH:mm}]" count as symbols, not words.
-                var code = Regex.Replace(lines[i], @"\{[^}]*\}", "{}");
-                if (patterns.Any(p => p.IsMatch(code)))
-                {
-                    offenders.Add($"{Path.GetFileName(file)}:{i + 1}: {lines[i].Trim()}");
-                }
+                found.Add($"{name}:{line + 1}: {why}: {text}");
             }
         }
 
-        Assert.AreEqual(0, offenders.Count, "Literal user text in C# UI code (use Strings.* or Loc.Format):\n" + string.Join("\n", offenders));
+        foreach (Match token in CSharpToken.Matches(source))
+        {
+            var value = token.Value;
+            if (value.StartsWith("//", StringComparison.Ordinal) || value.StartsWith("/*", StringComparison.Ordinal) || value[0] == '\'')
+            {
+                continue;
+            }
+            // Drop {interpolations} so "v{version}" and "[{time:HH:mm}]" count as symbols, not words.
+            // An interpolation counts as empty, so "Saved {count} files" still reads as two words.
+            var text = Regex.Replace(value, @"\{[^{}]*\}", "");
+            if (words.IsMatch(text))
+            {
+                Report(token.Index, "phrase literal");
+            }
+        }
+
+        // Single words are fine in general, but not when assigned to a text property or accessible name.
+        for (int i = 0; i < lines.Length; i++)
+        {
+            if (lines[i].TrimStart().StartsWith("//", StringComparison.Ordinal)) continue;
+            var code = Regex.Replace(lines[i], @"\{[^}]*\}", "{}");
+            if (single.Any(p => p.IsMatch(code)))
+            {
+                var offset = string.Join("\n", lines.Take(i)).Length + (i > 0 ? 1 : 0);
+                Report(offset, "text property literal");
+            }
+        }
+        return found;
+    }
+
+    [TestMethod]
+    public void CSharpUi_HasNoLiteralUserText()
+    {
+        // Scans every .cs file under src/Printman.Desktop except Resources/, Localization/, Themes/, obj/, bin/.
+        var offenders = UiCSharpFiles().SelectMany(f => FindPhraseLiterals(f, File.ReadAllText(f))).ToList();
+        Assert.AreEqual(0, offenders.Count, "Literal user text in C# (use Strings.* or Loc.Format, or add a reasoned allowlist entry):\n" + string.Join("\n", offenders));
+    }
+
+    [TestMethod]
+    public void LiteralScanner_FlagsPhrases_AndIgnoresCommentsSymbolsAndAllowedLines()
+    {
+        const string file = "Fake.cs";
+        Assert.AreEqual(1, FindPhraseLiterals(file, "var a = \"Hello world\";").Count, "Plain phrase.");
+        Assert.AreEqual(1, FindPhraseLiterals(file, "var a = $\"Saved {count} files\";").Count, "Interpolated phrase.");
+        Assert.AreEqual(1, FindPhraseLiterals(file, "var a = @\"Two\nwords here\";").Count, "Verbatim phrase.");
+        Assert.AreEqual(1, FindPhraseLiterals(file, "var a = \"\"\"\n  Raw text block\n  \"\"\";").Count, "Raw phrase.");
+        Assert.AreEqual(1, FindPhraseLiterals(file, "Label.Text = \"Refresh\";").Count, "Single word in a text property.");
+        Assert.AreEqual(0, FindPhraseLiterals(file, "// \"Hello world\" in a comment\nvar a = 5; /* \"two words\" */").Count, "Comments.");
+        Assert.AreEqual(0, FindPhraseLiterals(file, "var a = \"http://localhost:5000/\"; var b = $\"v{version}\"; var c = \"ipp\";").Count, "URLs and symbols.");
+        Assert.AreEqual(0, FindPhraseLiterals("App.axaml.cs", "Trace.WriteLine($\"Shutdown error: {ex}\");").Count, "Allowlisted Trace line.");
+        Assert.AreEqual(1, FindPhraseLiterals("Other.cs", "Trace.WriteLine($\"Shutdown error: {ex}\");").Count, "The allowlist is per file.");
     }
 
     // ---- Culture switching and RTL ----
@@ -298,11 +364,19 @@ public sealed class LocalizationTests
 
                 Assert.AreEqual(FlowDirection.RightToLeft, window.FlowDirection);
                 Assert.AreEqual(FlowDirection.RightToLeft, window.FindControl<Button>("PrimaryActionButton")!.FlowDirection, "Translatable chrome inherits RTL.");
+                var pinLabel = window.FindControl<TextBlock>("PinLabelText")!;
+                var pinDigits = window.FindControl<TextBlock>("PinDisplayText")!;
+                Assert.AreEqual(FlowDirection.RightToLeft, pinLabel.FlowDirection, "The translatable PIN label inherits RTL.");
+                Assert.AreEqual("PIN:", pinLabel.Text);
+                Assert.AreEqual("123456", pinDigits.Text, "The LTR block holds only the PIN digits.");
+                var qr = window.FindControl<QrCodeControl>("LanQrCode")!;
+                var bypass = typeof(Visual).GetProperty("BypassFlowDirectionPolicies", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public)!;
+                Assert.IsTrue((bool)bypass.GetValue(qr)!, "The QR code is a picture and must never mirror.");
 
                 foreach (var name in new[]
                          {
                              "WebPortTextBox", "CustomPinTextBox", "LanUrlSelector", "SingleLanUrlText",
-                             "PinDisplayText", "IppHostSelector", "FooterDomainLinkButton"
+                             "PinDisplayText", "IppHostSelector", "FooterDomainLinkButton", "LanQrCode"
                          })
                 {
                     Assert.AreEqual(FlowDirection.LeftToRight, window.FindControl<Control>(name)!.FlowDirection, $"{name} shows Latin data and must stay LTR.");
@@ -349,6 +423,47 @@ public sealed class LocalizationTests
             finally
             {
                 about.Close();
+            }
+        }, CancellationToken.None);
+    }
+
+    [TestMethod]
+    public async Task CultureChanged_RaisesOnUiThread_WhenCultureIsSetFromAnotherThread()
+    {
+        await Session.Dispatch(() =>
+        {
+            Dispatcher.UIThread.RunJobs(); // Drain culture posts left by earlier tests.
+            var previous = Loc.Culture;
+            int uiThread = Environment.CurrentManagedThreadId;
+            var raisedOn = new List<int>();
+            void Handler() => raisedOn.Add(Environment.CurrentManagedThreadId);
+            Loc.CultureChanged += Handler;
+            try
+            {
+                // Same thread: raised synchronously.
+                Loc.Culture = CultureInfo.GetCultureInfo("fr");
+                CollectionAssert.AreEqual(new[] { uiThread }, raisedOn);
+
+                // Other thread: not raised there, and posted to the UI thread instead.
+                raisedOn.Clear();
+                // A dedicated thread: the headless test scheduler can run Task.Run work on the UI thread.
+                int workerThread = 0;
+                var worker = new Thread(() =>
+                {
+                    workerThread = Environment.CurrentManagedThreadId;
+                    Loc.Culture = CultureInfo.GetCultureInfo("de");
+                });
+                worker.Start();
+                worker.Join();
+                Assert.AreNotEqual(uiThread, workerThread, "The test must change the culture off the UI thread.");
+                Dispatcher.UIThread.RunJobs();
+                CollectionAssert.AreEqual(new[] { uiThread }, raisedOn, "The event runs once, on the UI thread and not on the worker.");
+            }
+            finally
+            {
+                Loc.CultureChanged -= Handler;
+                Loc.Culture = previous;
+                Dispatcher.UIThread.RunJobs();
             }
         }, CancellationToken.None);
     }

@@ -189,7 +189,8 @@ public sealed class MainWindowUiTests
                 Assert.IsTrue(primaryBtn.IsEnabled);
                 Assert.IsFalse(idlePanel.IsVisible);
                 Assert.IsTrue(webPanel.IsVisible);
-                Assert.AreEqual("PIN: 246810", pinText.Text);
+                Assert.AreEqual("246810", pinText.Text, "The PIN block holds only the digits.");
+                Assert.AreEqual("PIN:", window.FindControl<TextBlock>("PinLabelText")!.Text);
                 Assert.IsTrue(openWebBtn.IsEnabled);
                 Assert.IsFalse(string.IsNullOrEmpty(qrControl.Value));
 

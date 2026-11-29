@@ -576,13 +576,17 @@ public partial class MainWindow : Window
             if (info.RequireAuth && !string.IsNullOrEmpty(info.Pin))
             {
                 PinDisplayBadge.IsVisible = true;
-                PinDisplayText.Text = Loc.Format(nameof(Strings.Pin_Display), info.Pin);
+                PinLabelText.Text = Strings.Pin_Label;
+                PinDisplayText.Text = info.Pin;
+                PinDisplayText.IsVisible = true;
                 CopyPinButton.IsVisible = true;
             }
             else
             {
                 PinDisplayBadge.IsVisible = true;
-                PinDisplayText.Text = Strings.Pin_OpenAccess;
+                PinLabelText.Text = Strings.Pin_OpenAccess;
+                PinDisplayText.Text = string.Empty;
+                PinDisplayText.IsVisible = false;
                 CopyPinButton.IsVisible = false;
             }
         }
@@ -647,8 +651,6 @@ public partial class MainWindow : Window
             : 0;
 
         var usedIds = new HashSet<string>(StringComparer.Ordinal);
-        var cardBg = GetThemeBrush("SystemControlPageBackgroundChromeLowBrush");
-        var cardBorder = GetThemeBrush("SystemControlForegroundBaseLowBrush");
 
         foreach (var sp in info.SharedPrinters)
         {
@@ -711,8 +713,9 @@ public partial class MainWindow : Window
                 BorderThickness = new Thickness(1),
                 Child = cardContent
             };
-            if (cardBg != null) card.Background = cardBg;
-            if (cardBorder != null) card.BorderBrush = cardBorder;
+            // Bind (not copy) so the card follows Light and Dark changes like the status badge does.
+            card.Bind(Border.BackgroundProperty, this.GetResourceObservable(ThemeKeys.CardBackground));
+            card.Bind(Border.BorderBrushProperty, this.GetResourceObservable(ThemeKeys.CardBorder));
 
             SharedPrintersLinksPanel.Children.Add(card);
         }
@@ -741,11 +744,6 @@ public partial class MainWindow : Window
         }
         return labels;
     }
-
-    private IBrush? GetThemeBrush(string key) =>
-        this.TryFindResource(key, ActualThemeVariant, out var res) && res is IBrush brush
-            ? brush
-            : null;
 
     private async Task CopyWithFeedbackAsync(Button button, string text)
     {
