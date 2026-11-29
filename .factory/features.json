@@ -20,16 +20,16 @@
       "id": "F-002",
       "title": "Run Printman.Tests on macOS and Linux, not only Windows",
       "priority": 2,
-      "status": "in_progress",
+      "status": "verified",
       "dependsOn": [
         "F-001"
       ],
       "acceptanceCriteria": [
         "Printman.Tests builds and passes on macOS (1074 pass, 4 Windows-only skips)",
         "verify.sh runs the full unit tests on every host",
-        "build.yml runs Printman.Tests on ubuntu and macos (pending first green CI run)"
+        "build.yml runs Printman.Tests on ubuntu and macos (green on PR #13)"
       ],
-      "passes": false
+      "passes": true
     },
     {
       "id": "F-003",
