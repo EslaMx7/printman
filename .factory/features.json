@@ -33,14 +33,57 @@
     },
     {
       "id": "F-003",
-      "title": "Audit i18n/RTL and automation IDs against factory rules",
+      "title": "Audit i18n/RTL, automation IDs, theme, and dashes against factory rules",
       "priority": 3,
-      "status": "todo",
+      "status": "verified",
       "dependsOn": [
         "F-001"
       ],
       "acceptanceCriteria": [
+        "Audit report recorded in progress.md",
+        "Each gap has a ruleOverride or a follow-up slice",
+        "README has zero em or en dashes"
+      ],
+      "passes": true
+    },
+    {
+      "id": "F-004",
+      "title": "Add AutomationId and Name to every Avalonia control and tray item (33 static controls, 15 tray sites, dynamic checkboxes and buttons)",
+      "priority": 4,
+      "status": "todo",
+      "dependsOn": [],
+      "acceptanceCriteria": [
+        "Every interactive control has AutomationId and Name",
+        "Headless UI test asserts the IDs exist",
         "./scripts/verify.sh exits 0"
+      ],
+      "passes": false
+    },
+    {
+      "id": "F-005",
+      "title": "Move 10 hardcoded status and alert colors into Light and Dark theme resources",
+      "priority": 5,
+      "status": "todo",
+      "dependsOn": [],
+      "acceptanceCriteria": [
+        "Zero hex colors outside resource dictionaries in axaml and cs",
+        "Both theme variants render with AA contrast",
+        "./scripts/verify.sh exits 0"
+      ],
+      "passes": false
+    },
+    {
+      "id": "F-006",
+      "title": "Add a localization layer (resx) for 54 axaml strings and about 40 C# strings, plus FlowDirection LTR on Latin data",
+      "priority": 6,
+      "status": "todo",
+      "dependsOn": [
+        "F-004"
+      ],
+      "acceptanceCriteria": [
+        "No hardcoded user-facing strings",
+        "Logical alignment used instead of Left and Right",
+        "Arabic catalog can be switched on without layout edits"
       ],
       "passes": false
     }
