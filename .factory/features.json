@@ -49,7 +49,7 @@
     {
       "id": "F-004",
       "title": "Add AutomationId and Name to every Avalonia control and tray item (33 static controls, 15 tray sites, dynamic checkboxes and buttons)",
-      "priority": 4,
+      "priority": 3,
       "status": "todo",
       "dependsOn": [],
       "acceptanceCriteria": [
@@ -62,7 +62,7 @@
     {
       "id": "F-005",
       "title": "Move 10 hardcoded status and alert colors into Light and Dark theme resources",
-      "priority": 5,
+      "priority": 4,
       "status": "todo",
       "dependsOn": [],
       "acceptanceCriteria": [
@@ -75,7 +75,7 @@
     {
       "id": "F-006",
       "title": "Add a localization layer (resx) for 54 axaml strings and about 40 C# strings, plus FlowDirection LTR on Latin data",
-      "priority": 6,
+      "priority": 5,
       "status": "todo",
       "dependsOn": [
         "F-004"
