@@ -36,13 +36,13 @@
                                 CornerRadius="12"
                                 Padding="10,2"
                                 VerticalAlignment="Center"
-                                Background="#475569">
+                                Background="{DynamicResource StatusNeutralBrush}">
                             <TextBlock x:Name="StatusBadgeText"
                                        AutomationProperties.AutomationId="{x:Static views:AutomationIds.MainStatusBadge}"
                                        Text="Stopped"
                                        FontSize="11.5"
                                        FontWeight="SemiBold"
-                                       Foreground="White" />
+                                       Foreground="{DynamicResource StatusNeutralForegroundBrush}" />
                         </Border>
                     </StackPanel>
                     <TextBlock x:Name="SubtitleText"
@@ -277,9 +277,11 @@
                                 <Border Grid.Column="0"
                                         Padding="5"
                                         CornerRadius="6"
-                                        Background="White"
+                                        Background="{DynamicResource QrBackgroundBrush}"
                                         VerticalAlignment="Center">
                                     <controls:QrCodeControl x:Name="LanQrCode"
+                                                            QrBackground="{DynamicResource QrBackgroundBrush}"
+                                                            QrForeground="{DynamicResource QrForegroundBrush}"
                                                             Width="104"
                                                             Height="104" />
                                 </Border>

@@ -8,6 +8,7 @@ using Avalonia.Media;
 using Avalonia.Threading;
 using Printman.Core.Models;
 using Printman.Desktop.Services;
+using Printman.Desktop.Themes;
 
 namespace Printman.Desktop.Views;
 
@@ -74,12 +75,9 @@ public partial class MainWindow : Window
         Dispatcher.UIThread.Post(() =>
         {
             AlertBanner.IsVisible = true;
-            AlertBanner.Background = new SolidColorBrush(Color.Parse("#1E3A8A"));
-            AlertBanner.BorderBrush = new SolidColorBrush(Color.Parse("#3B82F6"));
+            ApplyAlertStyle(ThemeKeys.AlertInfoBackground, ThemeKeys.AlertInfoBorder, ThemeKeys.AlertInfoForeground);
             AlertTitleText.Text = "Notice";
-            AlertTitleText.Foreground = Brushes.White;
             AlertBodyText.Text = message;
-            AlertBodyText.Foreground = Brushes.White;
             AlertCopyButton.IsVisible = false;
             AlertRetryButton.IsVisible = false;
         });
@@ -301,7 +299,7 @@ public partial class MainWindow : Window
         switch (state)
         {
             case DesktopServerState.Running:
-                StatusBadge.Background = new SolidColorBrush(Color.Parse("#15803D"));
+                ApplyStatusBadge(ThemeKeys.StatusSuccess, ThemeKeys.StatusSuccessForeground);
                 StatusBadgeText.Text = "Running";
                 SetPrimaryAction("Stop Sharing");
                 PrimaryActionButton.IsEnabled = true;
@@ -311,7 +309,7 @@ public partial class MainWindow : Window
                 break;
 
             case DesktopServerState.Starting:
-                StatusBadge.Background = new SolidColorBrush(Color.Parse("#B45309"));
+                ApplyStatusBadge(ThemeKeys.StatusWarning, ThemeKeys.StatusWarningForeground);
                 StatusBadgeText.Text = "Starting...";
                 SetPrimaryAction("Starting...");
                 PrimaryActionButton.IsEnabled = false;
@@ -319,7 +317,7 @@ public partial class MainWindow : Window
                 break;
 
             case DesktopServerState.CupsUnavailable:
-                StatusBadge.Background = new SolidColorBrush(Color.Parse("#B91C1C"));
+                ApplyStatusBadge(ThemeKeys.StatusError, ThemeKeys.StatusErrorForeground);
                 StatusBadgeText.Text = "CUPS Unavailable";
                 SetPrimaryAction("Retry Start");
                 PrimaryActionButton.IsEnabled = true;
@@ -327,7 +325,7 @@ public partial class MainWindow : Window
                 break;
 
             case DesktopServerState.Error:
-                StatusBadge.Background = new SolidColorBrush(Color.Parse("#B91C1C"));
+                ApplyStatusBadge(ThemeKeys.StatusError, ThemeKeys.StatusErrorForeground);
                 StatusBadgeText.Text = "Error";
                 SetPrimaryAction("Start Sharing");
                 PrimaryActionButton.IsEnabled = true;
@@ -335,7 +333,7 @@ public partial class MainWindow : Window
                 break;
 
             default:
-                StatusBadge.Background = new SolidColorBrush(Color.Parse("#475569"));
+                ApplyStatusBadge(ThemeKeys.StatusNeutral, ThemeKeys.StatusNeutralForeground);
                 StatusBadgeText.Text = "Stopped";
                 SetPrimaryAction("Start Sharing");
                 PrimaryActionButton.IsEnabled = true;
@@ -346,6 +344,22 @@ public partial class MainWindow : Window
         OpenWebUiButton.IsEnabled = state == DesktopServerState.Running &&
                                     info?.WebUiEnabled == true &&
                                     !string.IsNullOrEmpty(info.LocalUrl);
+    }
+
+    /// <summary>Binds the status badge to theme resources so it follows Light and Dark changes.</summary>
+    private void ApplyStatusBadge(string backgroundKey, string foregroundKey)
+    {
+        StatusBadge.Bind(Border.BackgroundProperty, this.GetResourceObservable(backgroundKey));
+        StatusBadgeText.Bind(TextBlock.ForegroundProperty, this.GetResourceObservable(foregroundKey));
+    }
+
+    /// <summary>Binds the alert banner and its texts to theme resources.</summary>
+    private void ApplyAlertStyle(string backgroundKey, string borderKey, string foregroundKey)
+    {
+        AlertBanner.Bind(Border.BackgroundProperty, this.GetResourceObservable(backgroundKey));
+        AlertBanner.Bind(Border.BorderBrushProperty, this.GetResourceObservable(borderKey));
+        AlertTitleText.Bind(TextBlock.ForegroundProperty, this.GetResourceObservable(foregroundKey));
+        AlertBodyText.Bind(TextBlock.ForegroundProperty, this.GetResourceObservable(foregroundKey));
     }
 
     private void SetPrimaryAction(string text)
@@ -375,12 +389,9 @@ public partial class MainWindow : Window
         if (state == DesktopServerState.CupsUnavailable && _serverManager.CupsDiagnosticLines.Count > 0)
         {
             AlertBanner.IsVisible = true;
-            AlertBanner.Background = new SolidColorBrush(Color.Parse("#7F1D1D"));
-            AlertBanner.BorderBrush = new SolidColorBrush(Color.Parse("#EF4444"));
+            ApplyAlertStyle(ThemeKeys.AlertErrorBackground, ThemeKeys.AlertErrorBorder, ThemeKeys.AlertErrorForeground);
             AlertTitleText.Text = "CUPS Print Service Required";
-            AlertTitleText.Foreground = Brushes.White;
             AlertBodyText.Text = string.Join(Environment.NewLine, _serverManager.CupsDiagnosticLines.Where(l => !string.IsNullOrWhiteSpace(l)));
-            AlertBodyText.Foreground = Brushes.White;
 
             var cmdLine = _serverManager.CupsDiagnosticLines.FirstOrDefault(l => l.TrimStart().StartsWith("sudo ", StringComparison.Ordinal));
             if (cmdLine != null)
@@ -399,12 +410,9 @@ public partial class MainWindow : Window
         if (state == DesktopServerState.Error && !string.IsNullOrWhiteSpace(_serverManager.ErrorMessage))
         {
             AlertBanner.IsVisible = true;
-            AlertBanner.Background = new SolidColorBrush(Color.Parse("#7F1D1D"));
-            AlertBanner.BorderBrush = new SolidColorBrush(Color.Parse("#EF4444"));
+            ApplyAlertStyle(ThemeKeys.AlertErrorBackground, ThemeKeys.AlertErrorBorder, ThemeKeys.AlertErrorForeground);
             AlertTitleText.Text = "Startup Error";
-            AlertTitleText.Foreground = Brushes.White;
             AlertBodyText.Text = _serverManager.ErrorMessage;
-            AlertBodyText.Foreground = Brushes.White;
             AlertCopyButton.IsVisible = false;
             AlertRetryButton.IsVisible = true;
             return;
@@ -413,12 +421,9 @@ public partial class MainWindow : Window
         if (state == DesktopServerState.Running && info != null && info.Warnings.Count > 0)
         {
             AlertBanner.IsVisible = true;
-            AlertBanner.Background = new SolidColorBrush(Color.Parse("#78350F"));
-            AlertBanner.BorderBrush = new SolidColorBrush(Color.Parse("#F59E0B"));
+            ApplyAlertStyle(ThemeKeys.AlertWarningBackground, ThemeKeys.AlertWarningBorder, ThemeKeys.AlertWarningForeground);
             AlertTitleText.Text = "Network & Firewall Notes";
-            AlertTitleText.Foreground = Brushes.White;
             AlertBodyText.Text = string.Join(Environment.NewLine, info.Warnings);
-            AlertBodyText.Foreground = Brushes.White;
             AlertCopyButton.IsVisible = false;
             AlertRetryButton.IsVisible = false;
             return;
@@ -432,13 +437,14 @@ public partial class MainWindow : Window
         PrintersListPanel.Children.Clear();
         if (printers.Count == 0)
         {
-            PrintersListPanel.Children.Add(new TextBlock
+            var emptyText = new TextBlock
             {
                 Text = "No installed printers detected. Connect your printer and click Refresh.",
                 FontSize = 12,
-                TextWrapping = TextWrapping.Wrap,
-                Foreground = Brushes.Gray
-            });
+                TextWrapping = TextWrapping.Wrap
+            };
+            emptyText.Bind(TextBlock.ForegroundProperty, this.GetResourceObservable(ThemeKeys.TextMuted));
+            PrintersListPanel.Children.Add(emptyText);
             return;
         }
 

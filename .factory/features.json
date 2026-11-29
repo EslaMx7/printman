@@ -63,14 +63,14 @@
       "id": "F-005",
       "title": "Move 10 hardcoded status and alert colors into Light and Dark theme resources",
       "priority": 4,
-      "status": "todo",
+      "status": "verified",
       "dependsOn": [],
       "acceptanceCriteria": [
         "Zero hex colors outside resource dictionaries in axaml and cs",
         "Both theme variants render with AA contrast",
         "./scripts/verify.sh exits 0"
       ],
-      "passes": false
+      "passes": true
     },
     {
       "id": "F-006",
