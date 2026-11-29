@@ -343,7 +343,7 @@ public sealed class IppModelTests
     {
         var settings = new IppServerSettings();
 
-        Assert.AreEqual(5000, settings.WebPort);
+        Assert.AreEqual(ServerDefaults.WebPort, settings.WebPort);
         Assert.IsTrue(settings.WebUiEnabled);
         Assert.AreEqual(ExpectedPorts.DefaultIpp, settings.IppPort);
         Assert.AreEqual(256L * 1024 * 1024, settings.MaxJobBytes);

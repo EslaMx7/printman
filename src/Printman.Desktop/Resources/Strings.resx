@@ -314,6 +314,18 @@
     <value>No print activity yet.</value>
     <comment>Activity card empty text</comment>
   </data>
+  <data name="Activity_Copy" xml:space="preserve">
+    <value>Copy</value>
+    <comment>Activity card button that copies the log</comment>
+  </data>
+  <data name="Activity_Clear" xml:space="preserve">
+    <value>Clear</value>
+    <comment>Activity card button that clears the log</comment>
+  </data>
+  <data name="Activity_Copied" xml:space="preserve">
+    <value>Copied</value>
+    <comment>Activity card copy button feedback</comment>
+  </data>
   <data name="About_Tagline" xml:space="preserve">
     <value>Turn any USB printer into a native AirPrint, Mopria, and Web printer. 100% local, zero cloud.</value>
     <comment>About window tagline</comment>
@@ -391,7 +403,7 @@
     <comment>Startup error</comment>
   </data>
   <data name="Error_MacPort5000" xml:space="preserve">
-    <value>{0} (On macOS, Control Center's AirPlay Receiver uses port 5000 by default - try setting Port to 5050 and retrying.)</value>
+    <value>{0} (On macOS, port 5000 belongs to Control Center's AirPlay Receiver by default - use port 5050 or another port, or turn off AirPlay Receiver.)</value>
     <comment>Startup error. {0} original message</comment>
   </data>
   <data name="Tray_ToolTipReady" xml:space="preserve">
@@ -581,5 +593,13 @@
   <data name="A11y_AddressOf" xml:space="preserve">
     <value>Network address of {0}</value>
     <comment>Accessible name. {0} printer name</comment>
+  </data>
+  <data name="A11y_ActivityCopy" xml:space="preserve">
+    <value>Copy activity log</value>
+    <comment>Accessible name</comment>
+  </data>
+  <data name="A11y_ActivityClear" xml:space="preserve">
+    <value>Clear activity log</value>
+    <comment>Accessible name</comment>
   </data>
 </root>

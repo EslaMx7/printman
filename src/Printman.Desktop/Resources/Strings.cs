@@ -237,6 +237,15 @@ public static class Strings
     /// <summary>No print activity yet.</summary>
     public static string Activity_Empty => Loc.Get(nameof(Activity_Empty));
 
+    /// <summary>Copy</summary>
+    public static string Activity_Copy => Loc.Get(nameof(Activity_Copy));
+
+    /// <summary>Clear</summary>
+    public static string Activity_Clear => Loc.Get(nameof(Activity_Clear));
+
+    /// <summary>Copied</summary>
+    public static string Activity_Copied => Loc.Get(nameof(Activity_Copied));
+
     /// <summary>Turn any USB printer into a native AirPrint, Mopria, and Web printer. 100% local, zero cloud.</summary>
     public static string About_Tagline => Loc.Get(nameof(About_Tagline));
 
@@ -294,7 +303,7 @@ public static class Strings
     /// <summary>Failed to start server.</summary>
     public static string Error_StartFailed => Loc.Get(nameof(Error_StartFailed));
 
-    /// <summary>{0} (On macOS, Control Center's AirPlay Receiver uses port 5000 by default - try setting Port to 5050 and retrying.)</summary>
+    /// <summary>{0} (On macOS, port 5000 belongs to Control Center's AirPlay Receiver by default - use port 5050 or another port, or turn off AirPlay Receiver.)</summary>
     public static string Error_MacPort5000 => Loc.Get(nameof(Error_MacPort5000));
 
     /// <summary>Printman - Ready</summary>
@@ -437,4 +446,10 @@ public static class Strings
 
     /// <summary>Network address of {0}</summary>
     public static string A11y_AddressOf => Loc.Get(nameof(A11y_AddressOf));
+
+    /// <summary>Copy activity log</summary>
+    public static string A11y_ActivityCopy => Loc.Get(nameof(A11y_ActivityCopy));
+
+    /// <summary>Clear activity log</summary>
+    public static string A11y_ActivityClear => Loc.Get(nameof(A11y_ActivityClear));
 }

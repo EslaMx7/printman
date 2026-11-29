@@ -168,7 +168,7 @@ public partial class MainWindow : Window
             ShareAllCheckBox.IsChecked = _settings.ShareAllPrinters;
             EnableSharingCheckBox.IsChecked = _settings.EnableSharing;
             EnableWebUiCheckBox.IsChecked = _settings.EnableWebUi;
-            WebPortTextBox.Text = (_settings.WebPort > 0 ? _settings.WebPort : 5000).ToString();
+            WebPortTextBox.Text = (_settings.WebPort > 0 ? _settings.WebPort : ServerDefaults.WebPort).ToString();
             RequirePinCheckBox.IsChecked = _settings.RequirePin;
             CustomPinTextBox.Text = _settings.CustomPin ?? "";
             AutoStartCheckBox.IsChecked = _settings.AutoStartServer;
@@ -208,7 +208,7 @@ public partial class MainWindow : Window
             _isSuppressingUiEvents = true;
             try
             {
-                WebPortTextBox.Text = (_settings.WebPort > 0 ? _settings.WebPort : 5000).ToString();
+                WebPortTextBox.Text = (_settings.WebPort > 0 ? _settings.WebPort : ServerDefaults.WebPort).ToString();
             }
             finally
             {
@@ -760,7 +760,7 @@ public partial class MainWindow : Window
     private void AppendActivityEvent(PrintEvent evt)
     {
         ActivityEmptyText.IsVisible = false;
-        var line = new TextBlock
+        var line = new SelectableTextBlock
         {
             Text = $"[{evt.Timestamp.ToLocalTime():HH:mm:ss}] {evt.Message}",
             FontSize = 11,
@@ -772,6 +772,47 @@ public partial class MainWindow : Window
             ActivityLogPanel.Children.RemoveAt(0);
         }
         ActivityScrollViewer.ScrollToEnd();
+        UpdateActivityActions();
+    }
+
+    private void UpdateActivityActions()
+    {
+        var hasLines = ActivityLogPanel.Children.Count > 0;
+        ActivityCopyButton.IsEnabled = hasLines;
+        ActivityClearButton.IsEnabled = hasLines;
+        ActivityEmptyText.IsVisible = !hasLines;
+    }
+
+    private async void OnActivityCopyClick(object? sender, RoutedEventArgs e)
+    {
+        var lines = ActivityLogPanel.Children
+            .OfType<SelectableTextBlock>()
+            .Select(block => block.Text ?? string.Empty)
+            .ToList();
+        if (lines.Count == 0)
+        {
+            return;
+        }
+
+        await CopyTextAsync(string.Join(Environment.NewLine, lines));
+
+        if (sender is not Button button)
+        {
+            return;
+        }
+        var copied = Strings.Activity_Copied;
+        button.Content = copied;
+        await Task.Delay(1200);
+        if (ReferenceEquals(button.Content, copied))
+        {
+            button.Content = Strings.Activity_Copy;
+        }
+    }
+
+    private void OnActivityClearClick(object? sender, RoutedEventArgs e)
+    {
+        ActivityLogPanel.Children.Clear();
+        UpdateActivityActions();
     }
 
     private void OnSettingChanged(object? sender, RoutedEventArgs e)

@@ -92,7 +92,7 @@ Grab the latest standalone release from [**GitHub Releases**](https://github.com
   - **Fedora / RHEL:** `sudo dnf install cups cups-filters && sudo systemctl enable --now cups`
   - **Arch Linux:** `sudo pacman -S cups cups-filters && sudo systemctl enable --now cups`
   - **Alpine Linux:** `sudo apk add cups cups-filters && sudo rc-service cupsd start`
-  - Add your printer in desktop settings or `http://localhost:631`, mark the binary executable (`chmod +x ./printman-desktop` or `chmod +x ./printman`), and launch it. If a firewall is active, allow IPP and mDNS: `sudo ufw allow 8631/tcp && sudo ufw allow 5353/udp` (plus `5000/tcp` if using the Web UI).
+  - Add your printer in desktop settings or `http://localhost:631`, mark the binary executable (`chmod +x ./printman-desktop` or `chmod +x ./printman`), and launch it. If a firewall is active, allow IPP and mDNS: `sudo ufw allow 8631/tcp && sudo ufw allow 5353/udp` (plus `5000/tcp` if using the Web UI, or `5050/tcp` on macOS).
 - **macOS:** Ensure your printer works in System Settings, then open `Printman.app` from the `.dmg` (or run `./printman share` in Terminal). If macOS Gatekeeper flags the unsigned app or binary on first launch:
   - Desktop App: `xattr -cr /Applications/Printman.app`
   - CLI Binary: `xattr -d com.apple.quarantine ./printman`
@@ -133,7 +133,7 @@ Both toggles live side-by-side in **Printman Desktop**, or can be combined in on
 Need to upload PDFs, images, or text files from a phone browser, or monitor your printer queue and ink/paper alerts? Enable **Web UI Dashboard** in Printman Desktop (or run `printman serve`):
 
 ```bash
-printman serve                        # Auto-generated 6-digit PIN on port 5000
+printman serve                        # Auto-generated 6-digit PIN on port 5000 (5050 on macOS)
 printman serve --port 8080 --pin 123456
 printman serve --no-auth              # Open home Wi-Fi access (no PIN)
 ```
@@ -264,7 +264,7 @@ printman purge "HP Laser"                            # Clear all jobs on a print
 #### Web Server Flags (`serve`)
 | Option | Description | Default |
 | :--- | :--- | :--- |
-| `--port`, `-p` | Local web server port | `5000` |
+| `--port`, `-p` | Local web server port | `5000` (`5050` on macOS) |
 | `--ip`, `--bind` | Network binding address | `0.0.0.0` |
 | `--pin` | Custom access PIN | Auto-generated 6-digit PIN |
 | `--no-auth` | Disable PIN protection | Disabled |

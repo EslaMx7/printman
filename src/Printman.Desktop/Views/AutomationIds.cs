@@ -46,6 +46,10 @@ public static class AutomationIds
     public const string MainSharedHeader = "main.shared-printers.header";
     public const string MainIppHostSelector = "main.shared-printers.host-selector";
 
+    // Main window: live activity feed
+    public const string MainActivityCopy = "main.activity.copy";
+    public const string MainActivityClear = "main.activity.clear";
+
     // Main window: footer
     public const string MainFooterStatus = "main.footer.status";
     public const string MainFooterUpdate = "main.footer.update";

@@ -1,4 +1,5 @@
 using Printman.CLI;
+using Printman.Core.Models;
 
 namespace Printman.Tests.Cli;
 
@@ -28,7 +29,7 @@ public sealed class CommandLineParserUnknownFlagTests
         var args = CommandLineParser.Parse(["serve", flag]);
 
         Assert.AreEqual(Printman.Core.Models.CliCommandType.Server, args.Command);
-        Assert.AreEqual(5000, args.ServerPort);
+        Assert.AreEqual(ServerDefaults.WebPort, args.ServerPort);
         Assert.IsTrue(args.EnableWebUi);
     }
 
