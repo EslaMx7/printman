@@ -18,3 +18,5 @@
   6. QR colors stay black on white in both themes on purpose (scanner contrast).
   7. Third-party text (printer names) inherits the window direction.
 - 2026-11-29 F-004 to F-006 review round 1 fixed: QR code never mirrors in RTL (BypassFlowDirectionPolicies plus LTR on QR and app icons), C# literal scan now covers every .cs file under src/Printman.Desktop with a reasoned allowlist, color scan regex widened (no new hits), shared printer cards bind to theme resources and follow theme changes, PIN label and digits split so the label translates and the digits stay LTR, Loc.CultureChanged marshals to the UI thread. Deliberately open: About window does not re-localize at runtime, plural rules cover English and Arabic only, Subtitle_Sharing is not pluralized.
+
+- 2026-11-29 F-001 verified: spec approved, ruleOverrides recorded in the registry, scripts/verify.sh green on CI (desktop) and locally (web).
