@@ -204,6 +204,9 @@ public static class Strings
     /// <summary>Auto-start sharing</summary>
     public static string Option_AutoStart => Loc.Get(nameof(Option_AutoStart));
 
+    /// <summary>Start minimized to the tray</summary>
+    public static string Option_StartMinimized => Loc.Get(nameof(Option_StartMinimized));
+
     /// <summary>Port:</summary>
     public static string Label_Port => Loc.Get(nameof(Label_Port));
 
@@ -369,6 +372,12 @@ public static class Strings
     /// <summary>Open Printman</summary>
     public static string Tray_Open => Loc.Get(nameof(Tray_Open));
 
+    /// <summary>Printman</summary>
+    public static string Tray_NoticeTitle => Loc.Get(nameof(Tray_NoticeTitle));
+
+    /// <summary>Printman is running in the tray.</summary>
+    public static string Tray_NoticeMessage => Loc.Get(nameof(Tray_NoticeMessage));
+
     /// <summary>Settings...</summary>
     public static string Tray_Settings => Loc.Get(nameof(Tray_Settings));
 
@@ -425,6 +434,9 @@ public static class Strings
 
     /// <summary>Custom PIN</summary>
     public static string A11y_CustomPin => Loc.Get(nameof(A11y_CustomPin));
+
+    /// <summary>Start Printman hidden in the tray</summary>
+    public static string A11y_StartMinimized => Loc.Get(nameof(A11y_StartMinimized));
 
     /// <summary>Start sharing automatically when Printman opens</summary>
     public static string A11y_AutoStart => Loc.Get(nameof(A11y_AutoStart));

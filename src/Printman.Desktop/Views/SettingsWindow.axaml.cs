@@ -105,6 +105,7 @@ public partial class SettingsWindow : Window
             WebPortTextBox.Text = (settings.WebUi.Port > 0 ? settings.WebUi.Port : ServerDefaults.WebPort).ToString();
             RequirePinCheckBox.IsChecked = settings.WebUi.RequirePin;
             CustomPinTextBox.Text = settings.WebUi.Pin ?? "";
+            StartMinimizedCheckBox.IsChecked = settings.General.StartMinimized;
             AutoStartCheckBox.IsChecked = settings.General.AutoStartServer;
             UpdateControlEnabledStates();
         }
@@ -133,6 +134,7 @@ public partial class SettingsWindow : Window
     {
         _settingsService.Update(s =>
         {
+            s.General.StartMinimized = StartMinimizedCheckBox.IsChecked == true;
             s.General.AutoStartServer = AutoStartCheckBox.IsChecked == true;
             s.Sharing.Enabled = EnableSharingCheckBox.IsChecked == true;
             s.Sharing.ShareAllPrinters = ShareAllCheckBox.IsChecked == true;
@@ -259,9 +261,9 @@ public partial class SettingsWindow : Window
 
     private void MarkServerAffectingChange(object? sender)
     {
-        if (ReferenceEquals(sender, AutoStartCheckBox))
+        if (ReferenceEquals(sender, AutoStartCheckBox) || ReferenceEquals(sender, StartMinimizedCheckBox))
         {
-            return; // Auto-start is not a server-affecting change.
+            return; // Auto-start and start minimized are not server-affecting changes.
         }
 
         if (_serverManager.State == DesktopServerState.Running)
@@ -381,6 +383,35 @@ public partial class SettingsWindow : Window
         ValidationNoticeText.IsVisible = false;
         MarkServerAffectingChange(CustomPinTextBox);
         return true;
+    }
+
+    /// <summary>
+    /// Saves a valid port or PIN that the user typed but never committed with Enter or a focus
+    /// change. Without this, closing the window right after typing loses the value.
+    /// </summary>
+    protected override void OnClosing(WindowClosingEventArgs e)
+    {
+        CommitPendingText();
+        base.OnClosing(e);
+    }
+
+    private void CommitPendingText()
+    {
+        if (_serverManager is null)
+        {
+            return; // The designer constructor has no live settings to commit to.
+        }
+
+        var current = _settingsService.Current;
+        if (WebPortTextBox.IsEnabled && TryParsePort(out int port) && port != current.WebUi.Port)
+        {
+            CommitPort();
+        }
+
+        if (CustomPinTextBox.IsEnabled && TryValidatePinText(out _) && NormalizePinText() != current.WebUi.Pin)
+        {
+            CommitPin();
+        }
     }
 
     private async void OnRefreshPrintersClick(object? sender, RoutedEventArgs e)

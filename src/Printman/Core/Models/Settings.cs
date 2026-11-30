@@ -28,6 +28,12 @@ public sealed class GeneralSettings
     public bool LaunchAtLogin { get; set; }
 
     public bool AutoStartServer { get; set; }
+
+    /// <summary>
+    /// True once the one-time "Printman is running in the tray." notice has been shown. A missing
+    /// key in an older settings.json reads as false, so no schema bump is needed.
+    /// </summary>
+    public bool TrayNoticeShown { get; set; }
 }
 
 /// <summary>Print policy. A global default plus per-printer overrides.</summary>

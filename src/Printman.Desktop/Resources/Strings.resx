@@ -270,6 +270,10 @@
     <value>Auto-start sharing</value>
     <comment>Checkbox</comment>
   </data>
+  <data name="Option_StartMinimized" xml:space="preserve">
+    <value>Start minimized to the tray</value>
+    <comment>Checkbox</comment>
+  </data>
   <data name="Label_Port" xml:space="preserve">
     <value>Port:</value>
     <comment>Label</comment>
@@ -490,6 +494,14 @@
     <value>Open Printman</value>
     <comment>Tray item</comment>
   </data>
+  <data name="Tray_NoticeTitle" xml:space="preserve">
+    <value>Printman</value>
+    <comment>Title of the one-time tray notice</comment>
+  </data>
+  <data name="Tray_NoticeMessage" xml:space="preserve">
+    <value>Printman is running in the tray.</value>
+    <comment>One-time notice after the first hidden start</comment>
+  </data>
   <data name="Tray_Settings" xml:space="preserve">
     <value>Settings...</value>
     <comment>Tray item</comment>
@@ -564,6 +576,10 @@
   </data>
   <data name="A11y_CustomPin" xml:space="preserve">
     <value>Custom PIN</value>
+    <comment>Accessible name</comment>
+  </data>
+  <data name="A11y_StartMinimized" xml:space="preserve">
+    <value>Start Printman hidden in the tray</value>
     <comment>Accessible name</comment>
   </data>
   <data name="A11y_AutoStart" xml:space="preserve">

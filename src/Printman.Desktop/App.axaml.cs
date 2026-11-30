@@ -53,7 +53,11 @@ public partial class App : Avalonia.Application
                 activatable.Activated += (_, _) => Dispatcher.UIThread.Post(ShowMainWindow);
             }
 
-            _mainWindow.Show();
+            StartupVisibility.Apply(
+                _mainWindow,
+                StartupOptions.Parse(desktop.Args),
+                _settingsService,
+                DBusTrayHostDetector.CreateForCurrentOs());
 
             Loc.CultureChanged += () => Dispatcher.UIThread.Post(UpdateTrayMenu);
 
@@ -321,17 +325,7 @@ public partial class App : Avalonia.Application
             return;
         }
 
-        if (!_mainWindow.IsVisible)
-        {
-            _mainWindow.Show();
-        }
-
-        if (_mainWindow.WindowState == WindowState.Minimized)
-        {
-            _mainWindow.WindowState = WindowState.Normal;
-        }
-
-        _mainWindow.Activate();
+        _mainWindow.ShowFromTray();
     }
 
     private async Task CopyToClipboardAsync(string text)

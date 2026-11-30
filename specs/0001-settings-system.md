@@ -57,7 +57,8 @@ Not in scope for this spec. A machine policy layer for admin lock. Per-printer p
   "general": {
     "startMinimized": false,
     "launchAtLogin": false,
-    "autoStartServer": false
+    "autoStartServer": false,
+    "trayNoticeShown": false
   },
   "printing": {
     "forceMonochrome": false,
@@ -174,6 +175,8 @@ The labels follow the `Area_Key` style in `src/Printman.Desktop/Resources/String
 | macOS | Hide the window. Keep the Dock icon. | LaunchAgent plist in `~/Library/LaunchAgents`. No SMAppService because the app is unsigned. |
 | Linux | Hide only when a tray host exists (D-Bus watcher). Otherwise show the window. | XDG autostart `.desktop` file. |
 
+Avalonia has no native tray balloon API. The one-time notice shows inside the main window the first time the user opens it after a hidden start. The `general.trayNoticeShown` key stores that it was shown.
+
 ## Risks
 
 - The IPP and DNS-SD surface must stay honest. A forced monochrome printer must not offer `color` or `Color=T`.
@@ -263,10 +266,11 @@ Result: PR #26 (https://github.com/EslaMx7/printman/pull/26).
 - Dependencies: T1
 - Estimate: 4 hours
 
-- [ ] Add the General tab checkbox and the `--minimized` CLI flag
-- [ ] Hide the window on start per platform rules
-- [ ] Add the one-time tray notification
-- [ ] Add the Linux tray host check
+- [x] Add the General tab checkbox and the `--minimized` CLI flag
+- [x] Hide the window on start per platform rules
+- [x] Add the one-time tray notification
+- [x] Add the Linux tray host check
+- [x] Commit a valid pending port and PIN when the Settings window closes (T2 review carry-over)
 
 Acceptance: The window hides on all three platforms. Linux falls back to a visible window with no tray host.
 Tests: platform behavior unit tests. A UI test asserts the notification string key.
