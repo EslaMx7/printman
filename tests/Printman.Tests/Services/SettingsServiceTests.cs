@@ -28,8 +28,21 @@ public sealed class SettingsServiceTests
         var settings = new Settings { General = new GeneralSettings { AutoStartServer = true } };
         var service = new SettingsService(settings);
 
-        Assert.AreSame(settings, service.Current);
         Assert.IsTrue(service.Current.General.AutoStartServer);
+    }
+
+    [TestMethod]
+    public void Current_ReturnsAnIndependentSnapshot()
+    {
+        var service = new SettingsService(new Settings());
+
+        var first = service.Current;
+        var second = service.Current;
+
+        Assert.AreNotSame(first, second, "Each read returns a fresh snapshot.");
+        first.Sharing.ShareAllPrinters = true;
+        Assert.IsFalse(service.Current.Sharing.ShareAllPrinters,
+            "Mutating a snapshot must not change the service state.");
     }
 
     [TestMethod]
@@ -41,13 +54,29 @@ public sealed class SettingsServiceTests
 
         var service = new SettingsService(new Settings());
         int changed = 0;
-        service.Changed += () => changed++;
+        service.Changed += _ => changed++;
 
         service.Update(s => s.Sharing.ShareAllPrinters = true);
 
         Assert.AreEqual(1, changed, "Changed fires exactly once per Update.");
         Assert.IsTrue(service.Current.Sharing.ShareAllPrinters);
         Assert.IsTrue(SettingsStore.Load().Sharing.ShareAllPrinters, "Update persists to settings.json.");
+    }
+
+    [TestMethod]
+    public void Update_WhenMutateThrows_KeepsOldState()
+    {
+        using var dir = new TempDirectory();
+        SettingsStore.OverrideConfigDirectory = dir.Path;
+        SettingsStore.OverrideIsMacOS = false;
+
+        var service = new SettingsService(new Settings { WebUi = new WebUiSettings { Port = 8080 } });
+
+        Assert.ThrowsExactly<InvalidOperationException>(
+            () => service.Update(_ => throw new InvalidOperationException()));
+
+        Assert.AreEqual(8080, service.Current.WebUi.Port, "The old state survives a failed mutation.");
+        Assert.IsFalse(File.Exists(Path.Combine(dir.Path, "settings.json")), "A failed mutation must not save.");
     }
 
     [TestMethod]
@@ -59,7 +88,20 @@ public sealed class SettingsServiceTests
     }
 
     [TestMethod]
-    public void Update_ConcurrentUpdates_AreSafe()
+    public void Update_PassesSourceThroughChanged()
+    {
+        var service = new SettingsService(new Settings());
+        object? received = null;
+        service.Changed += source => received = source;
+
+        var marker = new object();
+        service.Update(_ => { }, marker);
+
+        Assert.AreSame(marker, received, "The source tag flows through the Changed event.");
+    }
+
+    [TestMethod]
+    public void Update_ConcurrentUpdates_AddDistinctPrintersSafely()
     {
         using var dir = new TempDirectory();
         SettingsStore.OverrideConfigDirectory = dir.Path;
@@ -67,13 +109,19 @@ public sealed class SettingsServiceTests
 
         var service = new SettingsService(new Settings());
         var tasks = Enumerable.Range(0, 50)
-            .Select(i => Task.Run(() => service.Update(s => s.General.LaunchAtLogin = true)))
+            .Select(i => Task.Run(() => service.Update(s => s.Sharing.SelectedPrinters.Add($"Printer {i}"))))
             .ToArray();
 
         Task.WaitAll(tasks);
 
-        Assert.IsTrue(service.Current.General.LaunchAtLogin);
-        Assert.IsTrue(SettingsStore.Load().General.LaunchAtLogin, "The final save lands on disk.");
+        var current = service.Current.Sharing.SelectedPrinters;
+        var saved = SettingsStore.Load().Sharing.SelectedPrinters;
+        for (int i = 0; i < 50; i++)
+        {
+            var name = $"Printer {i}";
+            CollectionAssert.Contains(current, name, "Every printer lands in Current.");
+            CollectionAssert.Contains(saved, name, "Every printer lands in the saved file.");
+        }
     }
 
     [TestMethod]

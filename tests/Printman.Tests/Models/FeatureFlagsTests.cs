@@ -23,6 +23,18 @@ public sealed class FeatureFlagsTests
     }
 
     [TestMethod]
+    public void CurrentAssemblyVersion_IsResolvedAboveTheStaticDefault()
+    {
+        // Directory.Build.targets resolves the assembly version from a git tag (v*), falling back
+        // to the latest "## [x.y.z]" heading in CHANGELOG.md when the clone has no tags. A clone
+        // that resolves to the SDK default 1.0.0 would let every removeBy gate pass by mistake.
+        var version = FeatureFlags.CurrentAssemblyVersion;
+
+        Assert.IsTrue(version > new Version(1, 0, 0),
+            $"Expected an assembly version above 1.0.0, got {version}. Version resolution lives in Directory.Build.targets.");
+    }
+
+    [TestMethod]
     public void IsEnabled_ReturnsDefault_WhenNoOverride()
     {
         var registry = new[] { Flag("on", true), Flag("off", false) };

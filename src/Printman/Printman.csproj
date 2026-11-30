@@ -53,4 +53,8 @@
     <EmbeddedResource Include="Server\Web\**\*" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="Printman.Tests" />
+  </ItemGroup>
+
 </Project>

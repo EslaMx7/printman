@@ -64,27 +64,48 @@ public static class SettingsStore
 
     public static string GetLegacyPath() => Path.Combine(GetConfigDirectory(), LegacyFileName);
 
+    /// <summary>
+    /// The temp file used for an atomic write. The process ID in the name keeps the CLI and the
+    /// desktop app from sharing a temp file when both write at once.
+    /// </summary>
+    internal static string GetTempPath(string settingsPath) => $"{settingsPath}.{Environment.ProcessId}.tmp";
+
     public static Settings Load()
     {
         var settingsPath = GetSettingsPath();
         var legacyPath = GetLegacyPath();
 
         Settings result;
+        var persistDefaults = false;
         if (File.Exists(settingsPath))
         {
-            result = TryReadUserSettings(settingsPath, out var loaded) ? loaded : new Settings();
+            if (TryReadUserSettings(settingsPath, out var loaded))
+            {
+                result = loaded;
+            }
+            else
+            {
+                // A corrupt file was quarantined. Persist the defaults so the next launch reads
+                // settings.json instead of migrating desktop.json a second time.
+                result = CreateDefaultSettings();
+                persistDefaults = true;
+            }
         }
         else if (File.Exists(legacyPath))
         {
-            result = TryMigrateLegacy(legacyPath, out var migrated) ? migrated : new Settings();
+            result = TryMigrateLegacy(legacyPath, out var migrated) ? migrated : CreateDefaultSettings();
         }
         else
         {
-            result = new Settings();
+            result = CreateDefaultSettings();
         }
 
         ApplyMachinePolicyLayer(result);
-        return NormalizePort(result);
+        if (persistDefaults)
+        {
+            Save(result);
+        }
+        return result;
     }
 
     /// <summary>
@@ -104,7 +125,7 @@ public static class SettingsStore
             }
 
             var json = JsonSerializer.Serialize(settings, SettingsJsonContext.Default.Settings);
-            tmp = path + ".tmp";
+            tmp = GetTempPath(path);
             File.WriteAllText(tmp, json);
 
             if (File.Exists(path))
@@ -155,7 +176,7 @@ public static class SettingsStore
                 settings = new Settings();
                 return false;
             }
-            settings = loaded;
+            settings = NormalizeSections(loaded);
             return true;
         }
         catch (Exception ex)
@@ -167,17 +188,50 @@ public static class SettingsStore
         }
     }
 
+    /// <summary>
+    /// Fills any section or collection that deserialized as null with its default, so a partial
+    /// or null-valued settings.json never crashes a caller that reads a nested property.
+    /// </summary>
+    private static Settings NormalizeSections(Settings settings)
+    {
+        settings.General ??= new GeneralSettings();
+        settings.Printing ??= new PrintingSettings();
+        settings.Sharing ??= new SharingSettings();
+        settings.WebUi ??= new WebUiSettings();
+        settings.Features ??= new Dictionary<string, bool>();
+        settings.Printing.PrinterOverrides ??= new Dictionary<string, bool>();
+        settings.Sharing.SelectedPrinters ??= [];
+        return settings;
+    }
+
+    /// <summary>The defaults for a fresh install, with the macOS port fix applied once up front.</summary>
+    private static Settings CreateDefaultSettings() => NormalizePort(new Settings());
+
     private static void Quarantine(string path)
     {
         try
         {
-            var suffix = DateTime.Now.ToString("yyyyMMddHHmmss");
-            File.Move(path, $"{path}.corrupt-{suffix}");
+            File.Move(path, GetQuarantinePath(path, DateTime.UtcNow));
         }
         catch (Exception ex)
         {
             Trace.WriteLine($"Corrupt settings quarantine failed: {ex.Message}");
         }
+    }
+
+    /// <summary>
+    /// The quarantine target for a corrupt file. The name carries a UTC millisecond timestamp and
+    /// gains a numeric suffix when that exact name already exists, so no two corrupt files collide.
+    /// </summary>
+    internal static string GetQuarantinePath(string path, DateTime utcNow)
+    {
+        var baseName = $"{path}.corrupt-{utcNow:yyyyMMddHHmmssfff}";
+        var target = baseName;
+        for (int n = 2; File.Exists(target); n++)
+        {
+            target = $"{baseName}-{n}";
+        }
+        return target;
     }
 
     private static bool TryMigrateLegacy(string legacyPath, out Settings migrated)
@@ -223,7 +277,11 @@ public static class SettingsStore
         },
     };
 
-    /// <summary>Keeps the macOS port 5000 to 5050 fix. 5000 is owned by AirPlay Receiver there.</summary>
+    /// <summary>
+    /// Keeps the macOS port 5000 to 5050 fix on first migration. 5000 is owned by AirPlay
+    /// Receiver there. It runs only when a fresh default is built or desktop.json is migrated,
+    /// never over a saved settings.json, so a user who turns off AirPlay keeps port 5000.
+    /// </summary>
     private static Settings NormalizePort(Settings settings)
     {
         if (IsMacOS() && settings.WebUi.Port == ServerDefaults.LegacyWebPort)
@@ -247,29 +305,44 @@ public sealed class SettingsService
         _current = initial;
     }
 
+    /// <summary>
+    /// Returns an independent snapshot of the current settings. Mutating the returned object
+    /// never changes the service; use <see cref="Update(Action{Settings})"/> to persist a change.
+    /// </summary>
     public Settings Current
     {
         get
         {
             lock (_sync)
             {
-                return _current;
+                return Clone(_current);
             }
         }
     }
 
     /// <summary>
-    /// Mutates the settings, saves atomically, then raises Changed. Thread-safe.
+    /// Copies the current settings, applies the mutation, saves atomically, and swaps the
+    /// reference. If the mutation throws, the old state is kept. Then raises Changed.
+    /// Thread-safe.
     /// </summary>
-    public void Update(Action<Settings> mutate)
+    public void Update(Action<Settings> mutate) => Update(mutate, source: null);
+
+    /// <summary>
+    /// Same as <see cref="Update(Action{Settings})"/>, with an optional source tag passed to the
+    /// <see cref="Changed"/> event so a caller can ignore its own change.
+    /// </summary>
+    public void Update(Action<Settings> mutate, object? source)
     {
         ArgumentNullException.ThrowIfNull(mutate);
+        Settings next;
         lock (_sync)
         {
-            mutate(_current);
-            SettingsStore.Save(_current);
+            next = Clone(_current);
+            mutate(next);
+            SettingsStore.Save(next);
+            _current = next;
         }
-        Changed?.Invoke();
+        Changed?.Invoke(source);
     }
 
     public bool IsEnabled(string id)
@@ -280,5 +353,11 @@ public sealed class SettingsService
         }
     }
 
-    public event Action? Changed;
+    /// <summary>Raised after a successful update, with the source tag passed to <see cref="Update(Action{Settings}, object)"/>.</summary>
+    public event Action<object?>? Changed;
+
+    private static Settings Clone(Settings source) =>
+        JsonSerializer.Deserialize(
+            JsonSerializer.Serialize(source, SettingsJsonContext.Default.Settings),
+            SettingsJsonContext.Default.Settings)!;
 }

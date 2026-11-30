@@ -210,7 +210,7 @@ public sealed class SettingsStoreTests
 
         var quarantine = Directory.EnumerateFiles(dir.Path, "settings.json.corrupt-*").ToList();
         Assert.AreEqual(1, quarantine.Count, "A corrupt file is renamed, not deleted.");
-        Assert.IsFalse(File.Exists(Path.Combine(dir.Path, "settings.json")), "The corrupt file is moved aside.");
+        Assert.IsTrue(File.Exists(Path.Combine(dir.Path, "settings.json")), "Defaults are persisted after quarantine.");
     }
 
     [TestMethod]
@@ -325,5 +325,120 @@ public sealed class SettingsStoreTests
 
         Assert.IsFalse(string.IsNullOrWhiteSpace(dir));
         StringAssert.EndsWith(dir, OperatingSystem.IsWindows() ? "Printman" : "printman");
+    }
+
+    [TestMethod]
+    public void CorruptSettingsJson_SavesDefaults_SoSecondLoadDoesNotRemigrate()
+    {
+        using var dir = new TempDirectory();
+        SettingsStore.OverrideConfigDirectory = dir.Path;
+        SettingsStore.OverrideIsMacOS = false;
+
+        File.WriteAllText(Path.Combine(dir.Path, "settings.json"), "{ corrupt");
+        File.WriteAllText(Path.Combine(dir.Path, "desktop.json"), """{"webPort":8080}""");
+
+        var first = SettingsStore.Load();
+        Assert.AreEqual(ServerDefaults.LegacyWebPort, first.WebUi.Port, "A corrupt file loads defaults, not desktop.json.");
+
+        var second = SettingsStore.Load();
+        Assert.AreEqual(ServerDefaults.LegacyWebPort, second.WebUi.Port,
+            "The second load reads the persisted defaults and does not migrate desktop.json again.");
+    }
+
+    [TestMethod]
+    public void SettingsJson_WithNullSections_LoadsDefaults()
+    {
+        using var dir = new TempDirectory();
+        SettingsStore.OverrideConfigDirectory = dir.Path;
+        SettingsStore.OverrideIsMacOS = false;
+
+        File.WriteAllText(Path.Combine(dir.Path, "settings.json"),
+            """{"general":null,"printing":null,"sharing":null,"webUi":null,"features":null}""");
+
+        var loaded = SettingsStore.Load();
+
+        Assert.IsNotNull(loaded.General);
+        Assert.IsFalse(loaded.General.AutoStartServer);
+        Assert.IsNotNull(loaded.Printing);
+        Assert.IsFalse(loaded.Printing.ForceMonochrome);
+        Assert.IsNotNull(loaded.Sharing);
+        Assert.IsTrue(loaded.Sharing.Enabled);
+        Assert.IsNotNull(loaded.WebUi);
+        Assert.AreEqual(ServerDefaults.LegacyWebPort, loaded.WebUi.Port);
+        Assert.IsNotNull(loaded.Features);
+        Assert.AreEqual(0, loaded.Features.Count);
+    }
+
+    [TestMethod]
+    public void SettingsJson_WithNullCollections_LoadsEmptyDefaults()
+    {
+        using var dir = new TempDirectory();
+        SettingsStore.OverrideConfigDirectory = dir.Path;
+        SettingsStore.OverrideIsMacOS = false;
+
+        File.WriteAllText(Path.Combine(dir.Path, "settings.json"),
+            """{"printing":{"printerOverrides":null},"sharing":{"selectedPrinters":null}}""");
+
+        var loaded = SettingsStore.Load();
+
+        Assert.IsNotNull(loaded.Printing.PrinterOverrides);
+        Assert.AreEqual(0, loaded.Printing.PrinterOverrides.Count);
+        Assert.IsNotNull(loaded.Sharing.SelectedPrinters);
+        Assert.AreEqual(0, loaded.Sharing.SelectedPrinters.Count);
+    }
+
+    [TestMethod]
+    public void Quarantine_Name_UsesUtcMilliseconds()
+    {
+        using var dir = new TempDirectory();
+        SettingsStore.OverrideConfigDirectory = dir.Path;
+        SettingsStore.OverrideIsMacOS = false;
+
+        File.WriteAllText(Path.Combine(dir.Path, "settings.json"), "{ broken");
+
+        SettingsStore.Load();
+
+        var quarantine = Directory.EnumerateFiles(dir.Path, "settings.json.corrupt-*").Single();
+        var suffix = quarantine[(quarantine.LastIndexOf("corrupt-", StringComparison.Ordinal) + "corrupt-".Length)..];
+        StringAssert.Matches(suffix, new System.Text.RegularExpressions.Regex(@"^\d{17}$"),
+            "The quarantine name carries a UTC millisecond timestamp (yyyyMMddHHmmssfff).");
+    }
+
+    [TestMethod]
+    public void TempPath_IncludesProcessId()
+    {
+        var tmp = SettingsStore.GetTempPath("/config/settings.json");
+
+        StringAssert.StartsWith(tmp, "/config/settings.json.");
+        StringAssert.EndsWith(tmp, $".{Environment.ProcessId}.tmp");
+    }
+
+    [TestMethod]
+    public void QuarantinePath_IsUnique_WhenTheTargetExists()
+    {
+        using var dir = new TempDirectory();
+        var path = Path.Combine(dir.Path, "settings.json");
+        var utcNow = new DateTime(2026, 11, 30, 12, 34, 56, 789, DateTimeKind.Utc);
+
+        var first = SettingsStore.GetQuarantinePath(path, utcNow);
+        Assert.AreEqual($"{path}.corrupt-20261130123456789", first, "The base name uses the UTC millisecond timestamp.");
+
+        File.WriteAllText(first, "taken");
+        var second = SettingsStore.GetQuarantinePath(path, utcNow);
+        Assert.AreEqual($"{path}.corrupt-20261130123456789-2", second,
+            "A colliding name gains a numeric suffix so no two corrupt files clash.");
+    }
+
+    [TestMethod]
+    public void Save_ThenLoad_OnMacOS_DoesNotRewriteSavedPort5000()
+    {
+        using var dir = new TempDirectory();
+        SettingsStore.OverrideConfigDirectory = dir.Path;
+        SettingsStore.OverrideIsMacOS = true;
+
+        SettingsStore.Save(new Settings { WebUi = new WebUiSettings { Port = 5000 } });
+
+        Assert.AreEqual(5000, SettingsStore.Load().WebUi.Port,
+            "The macOS port fix runs only on migration. A saved port 5000 is respected.");
     }
 }
