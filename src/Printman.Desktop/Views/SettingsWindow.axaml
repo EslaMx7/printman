@@ -1,0 +1,174 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:views="clr-namespace:Printman.Desktop.Views"
+        xmlns:loc="clr-namespace:Printman.Desktop.Localization"
+        x:Class="Printman.Desktop.Views.SettingsWindow"
+        Title="{loc:Loc Settings_WindowTitle}"
+        Icon="avares://printman-desktop/Assets/app-icon.png"
+        Width="560"
+        Height="560"
+        MinWidth="480"
+        MinHeight="420"
+        WindowStartupLocation="CenterOwner">
+
+    <Grid RowDefinitions="*,Auto" Margin="16" RowSpacing="12">
+
+        <TabControl x:Name="SettingsTabs" Grid.Row="0">
+
+            <!-- General -->
+            <TabItem AutomationProperties.AutomationId="{x:Static views:AutomationIds.SettingsTabGeneral}"
+                     Header="{loc:Loc Settings_TabGeneral}">
+                <StackPanel Margin="12" Spacing="12">
+                    <CheckBox x:Name="AutoStartCheckBox"
+                              AutomationProperties.AutomationId="{x:Static views:AutomationIds.SettingsAutoStart}"
+                              AutomationProperties.Name="{loc:Loc A11y_AutoStart}"
+                              Content="{loc:Loc Option_AutoStart}"
+                              IsCheckedChanged="OnSettingChanged" />
+                </StackPanel>
+            </TabItem>
+
+            <!-- Printing -->
+            <TabItem AutomationProperties.AutomationId="{x:Static views:AutomationIds.SettingsTabPrinting}"
+                     Header="{loc:Loc Settings_TabPrinting}">
+                <StackPanel Margin="12" Spacing="12">
+                    <TextBlock Text="{loc:Loc Printing_Empty}"
+                               TextWrapping="Wrap"
+                               FontSize="12.5"
+                               Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
+                </StackPanel>
+            </TabItem>
+
+            <!-- Sharing -->
+            <TabItem AutomationProperties.AutomationId="{x:Static views:AutomationIds.SettingsTabSharing}"
+                     Header="{loc:Loc Settings_TabSharing}">
+                <Grid RowDefinitions="Auto,Auto,*,Auto" Margin="12" RowSpacing="12">
+                    <CheckBox x:Name="EnableSharingCheckBox"
+                              AutomationProperties.AutomationId="{x:Static views:AutomationIds.SettingsSharingEnabled}"
+                              AutomationProperties.Name="{loc:Loc A11y_EnableSharing}"
+                              Grid.Row="0"
+                              Content="{loc:Loc Option_ShareAirPrint}"
+                              FontWeight="SemiBold"
+                              IsCheckedChanged="OnSettingChanged" />
+                    <CheckBox x:Name="ShareAllCheckBox"
+                              AutomationProperties.AutomationId="{x:Static views:AutomationIds.SettingsShareAll}"
+                              AutomationProperties.Name="{loc:Loc A11y_ShareAll}"
+                              Grid.Row="1"
+                              Content="{loc:Loc Option_ShareAll}"
+                              IsCheckedChanged="OnSettingChanged" />
+                    <Border Grid.Row="2"
+                            Padding="10"
+                            CornerRadius="8"
+                            Background="{DynamicResource SystemControlPageBackgroundChromeLowBrush}"
+                            BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
+                            BorderThickness="1">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <StackPanel x:Name="PrintersListPanel" Spacing="6" />
+                        </ScrollViewer>
+                    </Border>
+                    <Button x:Name="RefreshPrintersButton"
+                            AutomationProperties.AutomationId="{x:Static views:AutomationIds.SettingsRefresh}"
+                            AutomationProperties.Name="{loc:Loc A11y_RefreshPrinters}"
+                            Grid.Row="3"
+                            HorizontalAlignment="Left"
+                            Content="{loc:Loc Action_Refresh}"
+                            Padding="10,4"
+                            Click="OnRefreshPrintersClick" />
+                </Grid>
+            </TabItem>
+
+            <!-- Web UI -->
+            <TabItem AutomationProperties.AutomationId="{x:Static views:AutomationIds.SettingsTabWebUi}"
+                     Header="{loc:Loc Settings_TabWebUi}">
+                <StackPanel Margin="12" Spacing="12">
+                    <CheckBox x:Name="EnableWebUiCheckBox"
+                              AutomationProperties.AutomationId="{x:Static views:AutomationIds.SettingsWebUiEnabled}"
+                              AutomationProperties.Name="{loc:Loc A11y_EnableWebUi}"
+                              Content="{loc:Loc Option_WebUiDashboard}"
+                              FontWeight="SemiBold"
+                              IsCheckedChanged="OnSettingChanged" />
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                        <TextBlock Grid.Column="0"
+                                   Text="{loc:Loc Label_Port}"
+                                   VerticalAlignment="Center"
+                                   FontSize="12"
+                                   Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
+                        <TextBox x:Name="WebPortTextBox"
+                                 FlowDirection="LeftToRight"
+                                 AutomationProperties.AutomationId="{x:Static views:AutomationIds.SettingsWebPort}"
+                                 AutomationProperties.Name="{loc:Loc A11y_WebPort}"
+                                 Grid.Column="1"
+                                 MaxWidth="160"
+                                 HorizontalAlignment="Left"
+                                 TextChanged="OnPortTextChanged"
+                                 LostFocus="OnPortLostFocus"
+                                 KeyDown="OnTextKeyDown" />
+                    </Grid>
+                    <TextBlock x:Name="PortValidationText"
+                               IsVisible="False"
+                               Text="{loc:Loc Alert_PortInvalid}"
+                               TextWrapping="Wrap"
+                               FontSize="11.5"
+                               Foreground="{DynamicResource AlertErrorForegroundBrush}" />
+                    <CheckBox x:Name="RequirePinCheckBox"
+                              AutomationProperties.AutomationId="{x:Static views:AutomationIds.SettingsRequirePin}"
+                              AutomationProperties.Name="{loc:Loc Option_RequirePin}"
+                              Content="{loc:Loc Option_RequirePin}"
+                              IsCheckedChanged="OnSettingChanged" />
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                        <TextBlock Grid.Column="0"
+                                   Text="{loc:Loc Label_Pin}"
+                                   VerticalAlignment="Center"
+                                   FontSize="12"
+                                   Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
+                        <TextBox x:Name="CustomPinTextBox"
+                                 FlowDirection="LeftToRight"
+                                 AutomationProperties.AutomationId="{x:Static views:AutomationIds.SettingsCustomPin}"
+                                 AutomationProperties.Name="{loc:Loc A11y_CustomPin}"
+                                 Grid.Column="1"
+                                 MaxWidth="160"
+                                 HorizontalAlignment="Left"
+                                 PlaceholderText="{loc:Loc Placeholder_AutoPin}"
+                                 MaxLength="8"
+                                 TextChanged="OnPinTextChanged"
+                                 LostFocus="OnPinLostFocus"
+                                 KeyDown="OnTextKeyDown" />
+                    </Grid>
+                    <TextBlock x:Name="ValidationNoticeText"
+                               IsVisible="False"
+                               Text="{loc:Loc Alert_CustomPinInvalid}"
+                               TextWrapping="Wrap"
+                               FontSize="11.5"
+                               Foreground="{DynamicResource AlertErrorForegroundBrush}" />
+                </StackPanel>
+            </TabItem>
+        </TabControl>
+
+        <!-- Restart sharing to apply bar -->
+        <Border x:Name="RestartBar"
+                AutomationProperties.AutomationId="{x:Static views:AutomationIds.SettingsRestartBar}"
+                Grid.Row="1"
+                IsVisible="False"
+                Padding="12,10"
+                CornerRadius="8"
+                Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}"
+                BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
+                BorderThickness="1">
+            <StackPanel Spacing="6">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                    <TextBlock Grid.Column="0"
+                               Text="{loc:Loc Settings_RestartBarText}"
+                               VerticalAlignment="Center"
+                               FontWeight="SemiBold" />
+                    <Button x:Name="ApplyRestartButton"
+                            AutomationProperties.AutomationId="{x:Static views:AutomationIds.SettingsApplyRestart}"
+                            AutomationProperties.Name="{loc:Loc A11y_ApplyRestart}"
+                            Grid.Column="1"
+                            Content="{loc:Loc Action_ApplyRestart}"
+                            Padding="12,6"
+                            Click="OnApplyRestartClick" />
+                </Grid>
+            </StackPanel>
+        </Border>
+
+    </Grid>
+</Window>

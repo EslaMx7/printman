@@ -91,7 +91,7 @@
       "id": "F-007",
       "title": "Settings foundation: SettingsService, schema v2, migration, atomic write, and feature flag registry",
       "priority": 1,
-      "status": "in_progress",
+      "status": "verified",
       "dependsOn": [],
       "acceptanceCriteria": [
         "SettingsService with Current, Update, and Changed lives in Core",
@@ -100,13 +100,13 @@
         "Atomic write and corrupt file quarantine work",
         "Feature flag registry has id, default, description, and removeBy"
       ],
-      "passes": false
+      "passes": true
     },
     {
       "id": "F-008",
       "title": "Settings window with tabs and the restart to apply bar",
       "priority": 2,
-      "status": "todo",
+      "status": "in_progress",
       "dependsOn": [
         "F-007"
       ],

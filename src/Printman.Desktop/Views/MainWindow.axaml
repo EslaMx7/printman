@@ -60,13 +60,6 @@
                             Orientation="Horizontal"
                             Spacing="8"
                             VerticalAlignment="Center">
-                    <Button x:Name="ApplyRestartButton"
-                            AutomationProperties.AutomationId="{x:Static views:AutomationIds.MainApplyRestart}"
-                            AutomationProperties.Name="{loc:Loc A11y_ApplyRestart}"
-                            Content="{loc:Loc Action_ApplyRestart}"
-                            IsVisible="False"
-                            Padding="12,8"
-                            Click="OnApplyRestartClick" />
                     <Button x:Name="OpenWebUiButton"
                             AutomationProperties.AutomationId="{x:Static views:AutomationIds.MainOpenWebUi}"
                             AutomationProperties.Name="{loc:Loc A11y_OpenWebUi}"
@@ -124,120 +117,8 @@
             </Grid>
         </Border>
 
-        <!-- Main Two-Column Content -->
-        <Grid Grid.Row="2" ColumnDefinitions="0.88*,1.12*" ColumnSpacing="16">
-
-            <!-- Start Column: Printer Sharing & Server Options -->
-            <Border Grid.Column="0"
-                    Padding="16"
-                    CornerRadius="10"
-                    Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}"
-                    BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
-                    BorderThickness="1">
-                <Grid RowDefinitions="Auto,*,Auto" RowSpacing="12">
-
-                    <!-- Collected Printer Sharing Controls -->
-                    <Grid Grid.Row="0" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
-                        <CheckBox x:Name="EnableSharingCheckBox"
-                                  AutomationProperties.AutomationId="{x:Static views:AutomationIds.MainEnableSharing}"
-                                  AutomationProperties.Name="{loc:Loc A11y_EnableSharing}"
-                                  Grid.Column="0"
-                                  Content="{loc:Loc Option_ShareAirPrint}"
-                                  FontWeight="SemiBold"
-                                  VerticalAlignment="Center"
-                                  IsCheckedChanged="OnSettingChanged" />
-                        <CheckBox x:Name="ShareAllCheckBox"
-                                  AutomationProperties.AutomationId="{x:Static views:AutomationIds.MainShareAll}"
-                                  AutomationProperties.Name="{loc:Loc A11y_ShareAll}"
-                                  Grid.Column="1"
-                                  Content="{loc:Loc Option_ShareAll}"
-                                  VerticalAlignment="Center"
-                                  IsCheckedChanged="OnSettingChanged" />
-                        <Button x:Name="RefreshPrintersButton"
-                                AutomationProperties.AutomationId="{x:Static views:AutomationIds.MainRefreshPrinters}"
-                                AutomationProperties.Name="{loc:Loc A11y_RefreshPrinters}"
-                                Grid.Column="2"
-                                Content="{loc:Loc Action_Refresh}"
-                                Padding="10,4"
-                                Click="OnRefreshPrintersClick" />
-                    </Grid>
-
-                    <!-- Printers Checklist -->
-                    <Border Grid.Row="1"
-                            Padding="10"
-                            CornerRadius="8"
-                            Background="{DynamicResource SystemControlPageBackgroundChromeLowBrush}"
-                            BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
-                            BorderThickness="1">
-                        <ScrollViewer VerticalScrollBarVisibility="Auto">
-                            <StackPanel x:Name="PrintersListPanel" Spacing="6" />
-                        </ScrollViewer>
-                    </Border>
-
-                    <!-- Collected Web UI & Startup Options -->
-                    <Border Grid.Row="2"
-                            Padding="12,10"
-                            CornerRadius="8"
-                            Background="{DynamicResource SystemControlPageBackgroundChromeLowBrush}"
-                            BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
-                            BorderThickness="1">
-                        <StackPanel Spacing="8">
-                            <Grid ColumnDefinitions="*,Auto,76" ColumnSpacing="8">
-                                <CheckBox x:Name="EnableWebUiCheckBox"
-                                          AutomationProperties.AutomationId="{x:Static views:AutomationIds.MainEnableWebUi}"
-                                          AutomationProperties.Name="{loc:Loc A11y_EnableWebUi}"
-                                          Grid.Column="0"
-                                          Content="{loc:Loc Option_WebUiDashboard}"
-                                          VerticalAlignment="Center"
-                                          IsCheckedChanged="OnSettingChanged" />
-                                <TextBlock Grid.Column="1"
-                                           Text="{loc:Loc Label_Port}"
-                                           VerticalAlignment="Center"
-                                           FontSize="12"
-                                           Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
-                                <TextBox x:Name="WebPortTextBox"
-                                         FlowDirection="LeftToRight"
-                                         AutomationProperties.AutomationId="{x:Static views:AutomationIds.MainWebPort}"
-                                         AutomationProperties.Name="{loc:Loc A11y_WebPort}"
-                                         Grid.Column="2"
-                                         TextChanged="OnTextSettingChanged" />
-                            </Grid>
-
-                            <Grid ColumnDefinitions="*,Auto,116" ColumnSpacing="8">
-                                <CheckBox x:Name="RequirePinCheckBox"
-                                          AutomationProperties.AutomationId="{x:Static views:AutomationIds.MainRequirePin}"
-                                          AutomationProperties.Name="{loc:Loc Option_RequirePin}"
-                                          Grid.Column="0"
-                                          Content="{loc:Loc Option_RequirePin}"
-                                          VerticalAlignment="Center"
-                                          IsCheckedChanged="OnSettingChanged" />
-                                <TextBlock Grid.Column="1"
-                                           Text="{loc:Loc Label_Pin}"
-                                           VerticalAlignment="Center"
-                                           FontSize="12"
-                                           Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
-                                <TextBox x:Name="CustomPinTextBox"
-                                         FlowDirection="LeftToRight"
-                                         AutomationProperties.AutomationId="{x:Static views:AutomationIds.MainCustomPin}"
-                                         AutomationProperties.Name="{loc:Loc A11y_CustomPin}"
-                                         Grid.Column="2"
-                                         PlaceholderText="{loc:Loc Placeholder_AutoPin}"
-                                         MaxLength="8"
-                                         TextChanged="OnTextSettingChanged" />
-                            </Grid>
-
-                            <CheckBox x:Name="AutoStartCheckBox"
-                                      AutomationProperties.AutomationId="{x:Static views:AutomationIds.MainAutoStart}"
-                                      AutomationProperties.Name="{loc:Loc A11y_AutoStart}"
-                                      Content="{loc:Loc Option_AutoStart}"
-                                      IsCheckedChanged="OnSettingChanged" />
-                        </StackPanel>
-                    </Border>
-                </Grid>
-            </Border>
-
-            <!-- End Column: Connection Info, Shared Printers & Activity -->
-            <Grid Grid.Column="1" RowDefinitions="*,Auto" RowSpacing="12">
+        <!-- Main Content: Connection Info, Shared Printers & Activity -->
+        <Grid Grid.Row="2" RowDefinitions="*,Auto" RowSpacing="12">
 
                 <Grid Grid.Row="0">
                     <!-- Idle State Instructions -->
@@ -472,7 +353,6 @@
                     </Grid>
                 </Border>
             </Grid>
-        </Grid>
 
         <!-- Footer Bar -->
         <Border Grid.Row="3"
@@ -481,17 +361,25 @@
                 Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}"
                 BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
                 BorderThickness="1">
-            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="16">
+                <Button x:Name="OpenSettingsButton"
+                        AutomationProperties.AutomationId="{x:Static views:AutomationIds.MainOpenSettings}"
+                        AutomationProperties.Name="{loc:Loc A11y_OpenSettings}"
+                        Grid.Column="0"
+                        Content="{loc:Loc Action_OpenSettings}"
+                        Padding="10,4"
+                        FontSize="11.5"
+                        Click="OnOpenSettingsClick" />
                 <TextBlock x:Name="FooterStatusText"
                            AutomationProperties.AutomationId="{x:Static views:AutomationIds.MainFooterStatus}"
-                           Grid.Column="0"
+                           Grid.Column="1"
                            Text="{loc:Loc Footer_Stopped}"
                            FontSize="11.5"
                            TextTrimming="CharacterEllipsis"
                            VerticalAlignment="Center"
                            Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
 
-                <StackPanel Grid.Column="1"
+                <StackPanel Grid.Column="2"
                             Orientation="Horizontal"
                             Spacing="12"
                             VerticalAlignment="Center">
