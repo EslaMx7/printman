@@ -300,7 +300,7 @@ Notes from the build:
 - The IPP printer attributes read the policy on every request. The DNS-SD TXT records are built once when sharing starts. A policy change shows in IPP at once and in Bonjour (`Color=F`) after a sharing restart. So the Force black and white checkbox shows the "Restart sharing to apply" bar while sharing runs. Job enforcement stays live.
 - `InteractiveWizard` has no color prompt, so it never asks for color and has nothing to override. Its jobs still go through the decorator.
 
-Result: TBD, fill with the PR link after the PR opens.
+Result: PR #27 (https://github.com/EslaMx7/printman/pull/27).
 
 ### T5. v2.4.0 release prep
 
