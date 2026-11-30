@@ -1,0 +1,372 @@
+---
+id: 0001-settings-system
+title: Settings system (v2.4.0 and v2.5.0)
+status: in-progress
+issue: "#23"
+owner: EslaMx7
+releases:
+  - "2.4.0"
+  - "2.5.0"
+created: 2026-11-30
+---
+
+# Settings System
+
+## Problem
+
+Printman Desktop stores nine loose settings in `desktop.json` (`src/Printman.Desktop/Services/DesktopSettings.cs`).
+Settings save in four places with no shared model.
+Issue #23 asks for two features. Start the app minimized to the tray. Force all printers to print black and white.
+The owner approved a broader settings system for these features and for future growth.
+
+## Goals
+
+- Move settings into Core as one `SettingsService` that the desktop UI, tray, CLI, and print policy share.
+- Ship a sectioned, versioned `settings.json` with atomic writes and a safe migration from `desktop.json`.
+- Add a Settings window with tabs and instant save.
+- Add start minimized and force black and white in v2.4.0.
+- Add launch at login and a hidden Experimental tab in v2.5.0.
+
+## Non-Goals
+
+Not in scope for this spec. A machine policy layer for admin lock. Per-printer policy UI. Default printer. Default copies, duplex, and paper. Theme. Notification settings. Settings import and export.
+
+## Decisions
+
+| # | Area | Decision |
+|---|------|----------|
+| 1 | Feature flags | One registry in code. Each flag has id, default, description, and `removeBy` version. A unit test fails when the app version passes a flag's `removeBy`. Flags live in the `features` section. A hidden Experimental tab opens with `--experimental` or 5 clicks on the version in About (v2.5.0). |
+| 2 | Schema v2 | New file `settings.json` in the same folder as `desktop.json`. Windows uses `%APPDATA%\Printman`. Other systems use `$XDG_CONFIG_HOME/printman` or `~/.config/printman`. Sections are `general`, `printing`, `sharing`, `webUi`, `features`, plus `schemaVersion: 2`. On first run, migrate `desktop.json` once. Never modify or delete it. Keep the macOS port 5000 to 5050 migration. |
+| 3 | Store hardening | Atomic write. Write a temp file, then replace the target. Rename a corrupt file to `settings.json.corrupt-<timestamp>` and load defaults. No silent loss. Layered loader: defaults then user file, with a reserved slot for a machine policy layer (admin lock later, not v1). |
+| 4 | Settings service | Move settings code to Core (`src/Printman`) as `SettingsService` with `Current`, `Update(Action<...>)`, and a `Changed` event. The desktop UI, tray, and print policy react to `Changed`. Replace the four direct `DesktopSettingsStore.Save` call sites. Keep zero new NuGet packages. Use System.Text.Json source generation. |
+| 5 | Print policy | Global default plus per-printer overrides keyed by printer name. The v1 UI shows the global switch only. |
+| 6 | Force black and white | Register an `IPrintService` decorator in `Program.ConfigureServices`. It reads the policy on every job (no restart). It converts `Default` and `Color` to `Monochrome`. IPP advertises only `auto, monochrome` and `color-supported=false`. DNS-SD TXT sets `Color=F`. The web UI exposes `forceMonochrome` through an auth-gated `GET /api/settings`. The color menu shows black and white, disabled, with a note. The CLI loads the same settings and warns when it overrides `--color`. |
+| 7 | Settings UI | One Settings window with tabs General, Printing, Sharing, Web UI, and a hidden Experimental tab (v2.5.0). The main window keeps status and quick actions. Changes save instantly. Only server-affecting settings show a "Restart sharing to apply" bar. Every control has an AutomationId and a Strings.resx key. |
+| 8 | Start minimized | General tab checkbox, default unchecked. `--minimized` CLI flag for the desktop app. macOS hides the window and keeps the Dock icon. Linux shows the window when no tray host exists (D-Bus `org.kde.StatusNotifierWatcher` missing). One-time notification "Printman is running in the tray." on first hidden start. |
+| 9 | Launch at login (v2.5.0) | General tab checkbox. Windows uses a HKCU Run key. macOS uses a LaunchAgent plist in `~/Library/LaunchAgents` (the app is unsigned, so no SMAppService). Linux uses an XDG autostart `.desktop` file. The checkbox reflects the real OS entry on load. |
+| 10 | Releases | v2.4.0 ships T1 to T4. v2.5.0 ships launch at login and the Experimental tab. Each release adds a CHANGELOG section. The owner pushes to `release` by hand. |
+| 11 | Roadmap | Future work, not in scope. Admin lock policy file. Per-printer policy UI. Default printer. Default copies, duplex, and paper. Theme. Notification settings. Settings import and export. |
+
+## Architecture
+
+### Schema v2 example
+
+```json
+{
+  "schemaVersion": 2,
+  "general": {
+    "startMinimized": false,
+    "launchAtLogin": false,
+    "autoStartServer": false
+  },
+  "printing": {
+    "forceMonochrome": false,
+    "printerOverrides": {}
+  },
+  "sharing": {
+    "enabled": true,
+    "shareAllPrinters": false,
+    "selectedPrinters": []
+  },
+  "webUi": {
+    "enabled": true,
+    "port": 5000,
+    "requirePin": true,
+    "pin": "",
+    "keepCache": false
+  },
+  "features": {}
+}
+```
+
+The `port` default is 5000. macOS writes 5050 for the existing AirPlay Receiver reason.
+Migration maps the nine `DesktopSettings` fields into these sections and adds the two new keys.
+The macOS port fix in `DesktopSettingsStore.Load` (`DesktopSettings.cs:78-81`) is preserved on first migration.
+
+### Layering
+
+The loader reads in order. Machine policy (reserved, not v1). User file `settings.json`. Built-in defaults.
+`SettingsService.Current` returns the merged result. `Update` mutates, runs atomic save, and raises `Changed`.
+
+### SettingsService sketch
+
+```csharp
+public sealed class SettingsService
+{
+    public Settings Current { get; }
+    public void Update(Action<Settings> mutate);
+    public event Action? Changed;
+}
+```
+
+The desktop UI, the tray, and the print policy subscribe to `Changed`.
+The four save sites become `Update(...)` calls. The sites are `App.axaml.cs:175`, `App.axaml.cs:293`, `MainWindow.axaml.cs:225`, and `MainWindow.axaml.cs:497`.
+
+### Print policy decorator
+
+```csharp
+public sealed class MonochromePrintService : IPrintService
+{
+    private readonly IPrintService _inner;
+    private readonly SettingsService _settings;
+
+    public Task<PrintJobResult> PrintAsync(PrintJobRequest request, ...)
+    {
+        if (_settings.Current.Printing.ForceMonochrome)
+        {
+            request = request with { ColorMode = PrintColorMode.Monochrome };
+        }
+        return _inner.PrintAsync(request, ...);
+    }
+}
+```
+
+`PrintJobRequest.ColorMode` is init-only (`PrintJobRequest.cs:12`), so the decorator copies the request.
+Register the decorator around the platform `IPrintService` in `Program.ConfigureServices` (`Program.cs:83-95`).
+The same composition runs in the desktop via `DesktopServerManager.cs:61` and `DesktopServerManager.cs:129`.
+
+### Override precedence
+
+CLI flag beats a saved user setting. A saved user setting beats the default.
+A machine policy layer will later sit above the user file. Not in v1.
+
+### Force monochrome surface
+
+- IPP. `IppPrinterAttributeBuilder.cs:113-115` writes color defaults. Force mode builds `print-color-mode-supported` with only `auto, monochrome` and sets `color-supported=false`.
+- DNS-SD. `IppDnsSdServiceFactory.cs:37` writes `Color=T` or `Color=F`. Force mode writes `Color=F`.
+- Web UI. The embedded color menu (`src/Printman/Server/Web/index.html`) shows black and white, disabled, with the note "Black and white printing is on in Printman settings." A new auth-gated `GET /api/settings` returns `forceMonochrome`.
+- CLI. `CliHandler.cs:174` calls `_printService.PrintAsync`. Force mode overrides `--color` and prints a warning. `InteractiveWizard` loads the same settings.
+
+## UI tab map
+
+| Tab | Control | Label | Default | AutomationId | Section key |
+|-----|---------|-------|---------|--------------|-------------|
+| General | CheckBox | Start minimized | off | `settings.general.start-minimized` | `general.startMinimized` |
+| General | CheckBox | Launch at login (v2.5.0) | off | `settings.general.launch-at-login` | `general.launchAtLogin` |
+| General | CheckBox | Auto-start sharing | off | `settings.general.auto-start` | `general.autoStartServer` |
+| Printing | CheckBox | Force black and white | off | `settings.printing.force-monochrome` | `printing.forceMonochrome` |
+| Sharing | CheckBox | Enable sharing | on | `settings.sharing.enabled` | `sharing.enabled` |
+| Sharing | CheckBox | Share all printers | off | `settings.sharing.share-all` | `sharing.shareAllPrinters` |
+| Sharing | CheckBox (each) | Printer name | off | `settings.sharing.printer.<slug>` | `sharing.selectedPrinters` |
+| Web UI | CheckBox | Enable web UI | on | `settings.web-ui.enabled` | `webUi.enabled` |
+| Web UI | TextBox | Port | 5000 (5050 macOS) | `settings.web-ui.port` | `webUi.port` |
+| Web UI | CheckBox | Require PIN | on | `settings.web-ui.require-pin` | `webUi.requirePin` |
+| Web UI | TextBox | PIN | empty | `settings.web-ui.pin` | `webUi.pin` |
+| Experimental | CheckBox (each) | Flag name (v2.5.0) | flag default | `settings.experimental.flag.<id>` | `features.<id>` |
+| Any | Button | Open Settings | n/a | `main.open-settings` | n/a |
+| Any | Banner | Restart sharing to apply | n/a | `settings.restart-bar` | n/a |
+
+The new IDs follow the `window.purpose` convention in `src/Printman.Desktop/Views/AutomationIds.cs`.
+The labels follow the `Area_Key` style in `src/Printman.Desktop/Resources/Strings.resx`.
+
+## Per-OS behavior
+
+| OS | Start minimized | Launch at login |
+|----|-----------------|-----------------|
+| Windows | Hide the window. Keep the tray icon. | HKCU Run key. |
+| macOS | Hide the window. Keep the Dock icon. | LaunchAgent plist in `~/Library/LaunchAgents`. No SMAppService because the app is unsigned. |
+| Linux | Hide only when a tray host exists (D-Bus watcher). Otherwise show the window. | XDG autostart `.desktop` file. |
+
+## Risks
+
+- The IPP and DNS-SD surface must stay honest. A forced monochrome printer must not offer `color` or `Color=T`.
+- A corrupt file that gets renamed still means a settings loss for that run. The quarantine makes the loss visible instead of silent.
+- Atomic write on a read-only directory must not crash. Fall back to a logged error.
+- Launch at login on unsigned macOS may need the user to allow the LaunchAgent. No SMAppService is available unsigned.
+
+## Test strategy
+
+- `SettingsService`. Load defaults. Migrate `desktop.json` once. Atomic write uses temp then replace. Corrupt file renames and loads defaults. `removeBy` test fails after the app version passes the flag's version.
+- Decorator. `Default` and `Color` become `Monochrome`. Explicit `Monochrome` stays. Off means no change.
+- IPP. `color-supported=false` and `print-color-mode-supported` excludes `color` when forced.
+- DNS-SD. `Color=F` when forced.
+- Web UI. `GET /api/settings` is auth-gated and returns `forceMonochrome`.
+- CLI. A warning prints when `--color` is overridden.
+- Desktop UI. AutomationIds and Strings.resx keys are asserted. Mirror the existing LocalizationTests and UI tests.
+
+## Roadmap
+
+- v2.4.0. T1 to T4.
+- v2.5.0. T6 to T8.
+- Later. Admin lock. Per-printer policy UI. Default printer. Copies, duplex, paper. Theme. Notifications. Import and export.
+
+## Task checklist
+
+### T0. Spec and design gate
+
+- Goal: Write this spec. Write the design mockups. Approve both.
+- Branch: `feat/settings-spec`
+- Dependencies: none
+- Estimate: 1 hour
+
+- [ ] Write `specs/0001-settings-system.md` and `specs/README.md`
+- [ ] Add F-007 to F-012 to `.factory/features.json`
+- [ ] Add the Settings system section to the app-factory spec and design docs
+- [ ] Add the compound rule to `registry/rules.yml` and pass `factory doctor`
+- [ ] Owner approves spec.md and design.md
+
+Result: PR and merge commit TBD.
+
+### T1. Settings foundation
+
+- Goal: Add `SettingsService`, schema v2, migration, atomic write, quarantine, and the feature flag registry in Core.
+- Branch: `feat/settings-foundation`
+- Dependencies: T0
+- Estimate: 6 hours
+
+- [ ] Add the sectioned `Settings` model with `schemaVersion: 2`
+- [ ] Add `SettingsService` with `Current`, `Update`, and `Changed`
+- [ ] Add config path resolution for all three OS families
+- [ ] Add one-time `desktop.json` migration that never deletes the old file
+- [ ] Add atomic write and corrupt file quarantine
+- [ ] Add the feature flag registry with `removeBy`
+- [ ] Register the service in DI and replace the four save sites
+- [ ] Unit tests pass and coverage ratchet holds
+
+Acceptance: `./scripts/verify.sh` exits 0. No new NuGet packages. System.Text.Json source generation only.
+Tests: loader, migration, atomic write, quarantine, `removeBy` gate.
+
+Result: TBD.
+
+### T2. Settings window and tab move
+
+- Goal: Add the tabbed Settings window. Move the sharing and web UI controls out of the main window.
+- Branch: `feat/settings-window`
+- Dependencies: T1
+- Estimate: 8 hours
+
+- [ ] Add the Settings window with General, Printing, Sharing, and Web UI tabs
+- [ ] Move existing controls into the new tabs and update AutomationIds
+- [ ] Add instant save on every change
+- [ ] Add the "Restart sharing to apply" bar for server-affecting settings only
+- [ ] Add `Strings.resx` keys and follow the Loc patterns
+- [ ] Main window shows an Open Settings button and status plus quick actions
+
+Acceptance: Controls save instantly. The restart bar shows only for the server-affecting set.
+Tests: AutomationId and catalog parity tests pass. UI tests open each tab.
+
+Result: TBD.
+
+### T3. Start minimized
+
+- Goal: Add the start minimized checkbox and the `--minimized` flag.
+- Branch: `feat/settings-start-minimized`
+- Dependencies: T1
+- Estimate: 4 hours
+
+- [ ] Add the General tab checkbox and the `--minimized` CLI flag
+- [ ] Hide the window on start per platform rules
+- [ ] Add the one-time tray notification
+- [ ] Add the Linux tray host check
+
+Acceptance: The window hides on all three platforms. Linux falls back to a visible window with no tray host.
+Tests: platform behavior unit tests. A UI test asserts the notification string key.
+
+Result: TBD.
+
+### T4. Force black and white
+
+- Goal: Add the print policy decorator and the honest IPP, DNS-SD, web UI, and CLI surface.
+- Branch: `feat/settings-force-monochrome`
+- Dependencies: T1
+- Estimate: 8 hours
+
+- [ ] Add the `IPrintService` decorator in `Program.ConfigureServices`
+- [ ] Convert `Default` and `Color` to `Monochrome` on every job with no restart
+- [ ] Gate IPP color attributes on the policy
+- [ ] Set DNS-SD `Color=F` on the policy
+- [ ] Add auth-gated `GET /api/settings` with `forceMonochrome`
+- [ ] Disable the web color menu with the note
+- [ ] Warn in the CLI and InteractiveWizard when `--color` is overridden
+
+Acceptance: Forced printers never offer color. Saved policy applies immediately. No restart.
+Tests: decorator, IPP attributes, DNS-SD TXT, web endpoint, CLI warning.
+
+Result: TBD.
+
+### T5. v2.4.0 release prep
+
+- Goal: Write the v2.4.0 CHANGELOG section. Run the full checks. The owner pushes `release`. Then reply to #23.
+- Branch: `feat/settings-v2.4.0`
+- Dependencies: T2, T3, T4
+- Estimate: 2 hours plus owner
+
+- [ ] Write the `## [2.4.0]` CHANGELOG section
+- [ ] Run `./scripts/verify.sh` and confirm green
+- [ ] Owner pushes `release` and tags
+- [ ] Reply to issue #23
+
+Acceptance: Release workflow finds a `[2.4.0]` section. Owner merges by hand. Issue #23 answered.
+Tests: verify.sh and the changelog gate.
+
+Result: TBD.
+
+### T6. Launch at login
+
+- Goal: Add the launch at login checkbox with real OS entries.
+- Branch: `feat/settings-launch-at-login`
+- Dependencies: T1
+- Estimate: 4 hours
+
+- [ ] Add the HKCU Run key path on Windows
+- [ ] Add the LaunchAgent plist on macOS (unsigned, no SMAppService)
+- [ ] Add the XDG autostart `.desktop` file on Linux
+- [ ] Reflect the real OS entry state in the checkbox on load
+
+Acceptance: The checkbox matches the OS entry on load and toggles it correctly per platform.
+Tests: per-platform entry read and write tests.
+
+Result: TBD.
+
+### T7. Feature flag UI (Experimental tab)
+
+- Goal: Add the hidden Experimental tab and the `--experimental` flag plus the 5-click About unlock.
+- Branch: `feat/settings-experimental`
+- Dependencies: T1
+- Estimate: 4 hours
+
+- [ ] Add the `--experimental` CLI flag
+- [ ] Add the 5-click version unlock in About (v2.5.0)
+- [ ] Render the flags in an Experimental tab with AutomationIds
+- [ ] Persist flag overrides in the `features` section
+
+Acceptance: The tab is hidden unless unlocked. Flags toggle and persist.
+Tests: tab visibility, unlock behavior, flag persistence.
+
+Result: TBD.
+
+### T8. v2.5.0 release prep
+
+- Goal: Write the v2.5.0 CHANGELOG section and run the full checks. The owner pushes `release`.
+- Branch: `feat/settings-v2.5.0`
+- Dependencies: T6, T7
+- Estimate: 2 hours plus owner
+
+- [ ] Write the `## [2.5.0]` CHANGELOG section
+- [ ] Run `./scripts/verify.sh` and confirm green
+- [ ] Owner pushes `release` and tags
+
+Acceptance: Release workflow finds a `[2.5.0]` section. Owner merges by hand.
+Tests: verify.sh and the changelog gate.
+
+Result: TBD.
+
+### T9. Compound lesson
+
+- Goal: Add the settings durability rule to `registry/rules.yml`.
+- Branch: none (app-factory repo)
+- Dependencies: T0
+- Estimate: done in T0
+
+- [x] Add the rule and pass `factory doctor`
+
+Result: app-factory commit TBD.
+
+## How agents work this checklist
+
+- One task per PR to `main`. Each PR targets a branch named `feat/settings-<slug>`.
+- Run `./scripts/verify.sh` before every push. A red check blocks the merge.
+- Tick boxes in the same PR that delivers the work. Fill the `Result:` line with the PR link and the merge commit.
+- Never start a task whose dependencies are open. Open tasks list their dependencies under each heading.
+- Stop and ask the owner on any decision that is not in the decision log.
+- Never push to `release`. Never merge a release PR. The owner merges release PRs by hand.
