@@ -1,9 +1,11 @@
 using Printman.Desktop.Localization;
 using Printman.Desktop.Resources;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Printman.Core.Abstractions;
 using Printman.Core.Models;
 using Printman.Server;
+using Printman.Services;
 #if !WINDOWS
 using Printman.Services.Cups;
 #endif
@@ -24,6 +26,7 @@ public sealed class DesktopServerManager : IAsyncDisposable
     private readonly SemaphoreSlim _lifecycleLock = new(1, 1);
     private readonly List<PrintEvent> _recentEvents = [];
     private readonly object _eventLock = new();
+    private readonly SettingsService _settingsService;
 
     private ServiceProvider? _activeProvider;
     private RunningWebServer? _runningServer;
@@ -51,15 +54,41 @@ public sealed class DesktopServerManager : IAsyncDisposable
     public event Action? StateChanged;
     public event Action<PrintEvent>? EventReceived;
 
+    /// <summary>
+    /// The desktop app owns a single <see cref="SettingsService"/>. Pass it here so every
+    /// service provider the manager builds resolves that same instance.
+    /// </summary>
+    public DesktopServerManager(SettingsService settingsService)
+    {
+        _settingsService = settingsService;
+    }
+
+    /// <summary>Test seam: uses a fresh in-memory settings instance.</summary>
+    public DesktopServerManager()
+        : this(new SettingsService(new Settings()))
+    {
+    }
+
+    /// <summary>
+    /// Builds a service provider for a server run or a discovery pass. The app's shared
+    /// <see cref="SettingsService"/> replaces the one <see cref="Printman.Program.ConfigureServices"/>
+    /// registers, so live policy and saves never diverge.
+    /// </summary>
+    internal ServiceProvider BuildServiceProvider()
+    {
+        var services = new ServiceCollection();
+        Printman.Program.ConfigureServices(services);
+        services.Replace(ServiceDescriptor.Singleton(_settingsService));
+        return services.BuildServiceProvider();
+    }
+
     public async Task RefreshEnvironmentAsync(CancellationToken ct = default)
     {
         await Task.Run(async () =>
         {
             try
             {
-                var services = new ServiceCollection();
-                Printman.Program.ConfigureServices(services);
-                using var provider = services.BuildServiceProvider();
+                using var provider = BuildServiceProvider();
 
 #if !WINDOWS
                 var cups = provider.GetRequiredService<CupsClient>();
@@ -125,9 +154,7 @@ public sealed class DesktopServerManager : IAsyncDisposable
                 _state = DesktopServerState.Starting;
                 StateChanged?.Invoke();
 
-                var services = new ServiceCollection();
-                Printman.Program.ConfigureServices(services);
-                var provider = services.BuildServiceProvider();
+                var provider = BuildServiceProvider();
 
                 try
                 {

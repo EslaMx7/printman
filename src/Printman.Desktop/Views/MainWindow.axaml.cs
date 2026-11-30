@@ -53,7 +53,7 @@ public partial class MainWindow : Window
         _settingsService = settingsService;
         _updateChecker = updateChecker ?? new UpdateChecker();
 
-        _settingsService.Changed += () => Dispatcher.UIThread.Post(ReloadSettingsFromExternal);
+        _settingsService.Changed += OnSettingsChangedFromService;
 
         LoadSettingsIntoControls();
 
@@ -70,13 +70,25 @@ public partial class MainWindow : Window
 
     public void MarkQuitting() => _isQuitting = true;
 
-    public void ReloadSettingsFromExternal()
+    private void OnSettingsChangedFromService(object? source) =>
+        Dispatcher.UIThread.Post(() => ReloadSettingsFromExternal(source));
+
+    /// <summary>
+    /// Reloads the controls after an external settings change. A change the window itself made
+    /// is skipped, so keyboard focus survives the reload. An external (tray) change clears the
+    /// pending-restart flag so the Apply and Restart bar hides.
+    /// </summary>
+    public void ReloadSettingsFromExternal(object? source = null)
     {
-        Dispatcher.UIThread.Post(() =>
+        if (ReferenceEquals(source, this))
         {
-            LoadSettingsIntoControls();
-            RebuildPrintersList(_serverManager.InstalledPrinters);
-        });
+            return;
+        }
+
+        LoadSettingsIntoControls();
+        RebuildPrintersList(_serverManager.InstalledPrinters);
+        _hasPendingSettingsChanges = false;
+        ApplyRestartButton.IsVisible = false;
     }
 
     public void ShowNotice(string message)
@@ -216,7 +228,7 @@ public partial class MainWindow : Window
                 ? null
                 : CustomPinTextBox.Text.Trim();
             s.General.AutoStartServer = AutoStartCheckBox.IsChecked == true;
-        });
+        }, this);
 
         if (port is null)
         {
@@ -501,7 +513,7 @@ public partial class MainWindow : Window
                     .Select(box => (string)box.Tag!)
                     .ToList();
 
-                _settingsService.Update(s => s.Sharing.SelectedPrinters = selected);
+                _settingsService.Update(s => s.Sharing.SelectedPrinters = selected, this);
 
                 if (_serverManager.State == DesktopServerState.Running)
                 {

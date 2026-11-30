@@ -777,6 +777,51 @@ public sealed class MainWindowUiTests
     }
 
     [TestMethod]
+    public async Task ReloadSettingsFromExternal_SkipsSelfChange_AndReloadsExternalChange()
+    {
+        await Session.Dispatch(() =>
+        {
+            var serverManager = new DesktopServerManager();
+            var window = new MainWindow(serverManager, new WebUiPresenter(), new SettingsService(new Settings()));
+            window.Show();
+
+            try
+            {
+                var portBox = window.FindControl<TextBox>("WebPortTextBox")!;
+                var pendingField = typeof(MainWindow).GetField(
+                    "_hasPendingSettingsChanges",
+                    System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+                var suppressField = typeof(MainWindow).GetField(
+                    "_isSuppressingUiEvents",
+                    System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+
+                // Put a stale value in the control without triggering a save.
+                suppressField.SetValue(window, true);
+                portBox.Text = "stale";
+                suppressField.SetValue(window, false);
+
+                // A change tagged as this window must not reload the controls.
+                window.ReloadSettingsFromExternal(window);
+                Assert.AreEqual("stale", portBox.Text, "A self change must not reload the controls.");
+
+                // An external change reloads the controls and clears the pending restart flag.
+                pendingField.SetValue(window, true);
+                window.ReloadSettingsFromExternal(null);
+                Dispatcher.UIThread.RunJobs();
+                Assert.AreEqual("5000", portBox.Text, "An external change reloads the controls from settings.");
+                Assert.IsFalse((bool)pendingField.GetValue(window)!,
+                    "An external change clears the pending restart flag.");
+            }
+            finally
+            {
+                window.MarkQuitting();
+                window.Close();
+                serverManager.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            }
+        }, CancellationToken.None);
+    }
+
+    [TestMethod]
     public void QrCodeGenerator_EncodesUrlsCleanly()
     {
         var matrix = QrCodeGenerator.Encode("http://192.168.1.42:5050/?pin=246810");

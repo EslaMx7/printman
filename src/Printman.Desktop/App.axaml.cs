@@ -17,10 +17,10 @@ namespace Printman.Desktop;
 
 public partial class App : Avalonia.Application
 {
-    private readonly DesktopServerManager _serverManager = new();
     private readonly WebUiPresenter _webUiPresenter = new();
     private readonly UpdateChecker _updateChecker = new();
     private SettingsService _settingsService = new(new Settings());
+    private DesktopServerManager _serverManager = null!;
     private IClassicDesktopStyleApplicationLifetime? _desktop;
     private MainWindow? _mainWindow;
     private TrayIcon? _trayIcon;
@@ -39,7 +39,8 @@ public partial class App : Avalonia.Application
             _desktop = desktop;
             desktop.ShutdownMode = ShutdownMode.OnExplicitShutdown;
             _settingsService = new SettingsService(SettingsStore.Load());
-            _settingsService.Changed += () => Dispatcher.UIThread.Post(UpdateTrayMenu);
+            _serverManager = new DesktopServerManager(_settingsService);
+            _settingsService.Changed += _ => Dispatcher.UIThread.Post(UpdateTrayMenu);
 
             _mainWindow = new MainWindow(_serverManager, _webUiPresenter, _settingsService, _updateChecker);
             desktop.MainWindow = _mainWindow;
