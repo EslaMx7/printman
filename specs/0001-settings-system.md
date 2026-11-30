@@ -334,7 +334,7 @@ Result: PR #27, merge commit 161e6fc.
 Acceptance: Release workflow finds a `[2.4.0]` section. Owner merges by hand. Issue #23 answered.
 Tests: verify.sh and the changelog gate.
 
-Result: PR for this close-out (docs only). Release stays open until the owner pushes `release`.
+Result: PR #29 (docs only). The owner still pushes `release` and replies to issue #23.
 
 ### T6. Launch at login
 
