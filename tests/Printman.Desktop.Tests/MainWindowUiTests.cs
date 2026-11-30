@@ -79,6 +79,11 @@ public sealed class MainWindowUiTests
         return ((IPEndPoint)listener.LocalEndpoint).Port;
     }
 
+    private static SettingsWindow GetSettingsWindow(MainWindow window) =>
+        (SettingsWindow)typeof(MainWindow)
+            .GetField("_settingsWindow", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
+            .GetValue(window)!;
+
     private static void WaitUntil(Func<bool> condition, TimeSpan timeout)
     {
         var deadline = DateTime.UtcNow + timeout;
@@ -160,9 +165,7 @@ public sealed class MainWindowUiTests
                 var pinText = window.FindControl<TextBlock>("PinDisplayText")!;
                 var openWebBtn = window.FindControl<Button>("OpenWebUiButton")!;
                 var qrControl = window.FindControl<QrCodeControl>("LanQrCode")!;
-                var portBox = window.FindControl<TextBox>("WebPortTextBox")!;
-                var shareAllBox = window.FindControl<CheckBox>("ShareAllCheckBox")!;
-                var applyRestartBtn = window.FindControl<Button>("ApplyRestartButton")!;
+                var openSettingsBtn = window.FindControl<Button>("OpenSettingsButton")!;
 
                 Assert.AreEqual("Stopped", statusText.Text);
                 StringAssert.Contains(footerStatusText.Text, "Stopped");
@@ -215,11 +218,21 @@ public sealed class MainWindowUiTests
                 WaitUntil(() => authStatusTask.IsCompleted, TimeSpan.FromSeconds(5));
                 StringAssert.Contains(authStatusTask.GetAwaiter().GetResult(), "\"authenticated\":true");
 
-                // Modify settings in UI -> Apply & Restart button appears in header
-                shareAllBox.IsChecked = false;
+                // Open Settings, change the port, and apply the restart from the Settings window.
+                openSettingsBtn.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+                Dispatcher.UIThread.RunJobs();
+
+                var settingsWindow = GetSettingsWindow(window);
+                var tabs = settingsWindow.FindControl<TabControl>("SettingsTabs")!;
+                tabs.SelectedIndex = 3; // Web UI tab
+                Dispatcher.UIThread.RunJobs();
+                var portBox = settingsWindow.FindControl<TextBox>("WebPortTextBox")!;
+                var restartBar = settingsWindow.FindControl<Border>("RestartBar")!;
+                var applyRestartBtn = settingsWindow.FindControl<Button>("ApplyRestartButton")!;
+
                 portBox.Text = port2.ToString();
                 Dispatcher.UIThread.RunJobs();
-                Assert.IsTrue(applyRestartBtn.IsVisible);
+                Assert.IsTrue(restartBar.IsVisible);
 
                 applyRestartBtn.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
                 WaitUntil(
@@ -277,7 +290,8 @@ public sealed class MainWindowUiTests
                 General = new GeneralSettings { AutoStartServer = false }
             };
 
-            var window = new MainWindow(serverManager, presenter, new SettingsService(settings));
+            var settingsService = new SettingsService(settings);
+            var window = new MainWindow(serverManager, presenter, settingsService);
             window.Show();
 
             try
@@ -286,7 +300,6 @@ public sealed class MainWindowUiTests
                 var statusText = window.FindControl<TextBlock>("StatusBadgeText")!;
                 var alertBanner = window.FindControl<Border>("AlertBanner")!;
                 var alertRetryBtn = window.FindControl<Button>("AlertRetryButton")!;
-                var portBox = window.FindControl<TextBox>("WebPortTextBox")!;
 
                 primaryBtn.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
 
@@ -297,8 +310,8 @@ public sealed class MainWindowUiTests
                 Assert.IsTrue(alertBanner.IsVisible);
                 Assert.IsTrue(alertRetryBtn.IsVisible);
 
-                // Change to a free port and click Retry in the alert banner
-                portBox.Text = freePort.ToString();
+                // Change to a free port and click Retry in the alert banner.
+                settingsService.Update(s => s.WebUi.Port = freePort);
                 Dispatcher.UIThread.RunJobs();
                 alertRetryBtn.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
 
@@ -389,20 +402,6 @@ public sealed class MainWindowUiTests
 
             try
             {
-                var enableSharingBox = window.FindControl<CheckBox>("EnableSharingCheckBox")!;
-                var shareAllBox = window.FindControl<CheckBox>("ShareAllCheckBox")!;
-                var printersListPanel = window.FindControl<StackPanel>("PrintersListPanel")!;
-
-                enableSharingBox.IsChecked = false;
-                Dispatcher.UIThread.RunJobs();
-                Assert.IsFalse(shareAllBox.IsEnabled);
-                Assert.IsFalse(printersListPanel.IsEnabled);
-
-                enableSharingBox.IsChecked = true;
-                Dispatcher.UIThread.RunJobs();
-                Assert.IsTrue(shareAllBox.IsEnabled);
-                Assert.IsTrue(printersListPanel.IsEnabled);
-
                 var runtimeInfo = new ServerRuntimeInfo
                 {
                     WebUiEnabled = true,
@@ -767,57 +766,13 @@ public sealed class MainWindowUiTests
             }
 
             CollectionAssert.Contains(headers, "Open Printman");
+            CollectionAssert.Contains(headers, "Settings...");
             CollectionAssert.DoesNotContain(headers, "Open Setup & Status");
             CollectionAssert.Contains(headers, "Copy PIN");
             CollectionAssert.Contains(headers, "Check for Updates");
             CollectionAssert.Contains(headers, "About Printman");
             CollectionAssert.Contains(headers, "Quit Printman");
             Assert.IsFalse(headers.Any(h => h.Contains("987654", StringComparison.Ordinal)), "Tray menu must never display the PIN value.");
-        }, CancellationToken.None);
-    }
-
-    [TestMethod]
-    public async Task ReloadSettingsFromExternal_SkipsSelfChange_AndReloadsExternalChange()
-    {
-        await Session.Dispatch(() =>
-        {
-            var serverManager = new DesktopServerManager();
-            var window = new MainWindow(serverManager, new WebUiPresenter(), new SettingsService(new Settings()));
-            window.Show();
-
-            try
-            {
-                var portBox = window.FindControl<TextBox>("WebPortTextBox")!;
-                var pendingField = typeof(MainWindow).GetField(
-                    "_hasPendingSettingsChanges",
-                    System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
-                var suppressField = typeof(MainWindow).GetField(
-                    "_isSuppressingUiEvents",
-                    System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
-
-                // Put a stale value in the control without triggering a save.
-                suppressField.SetValue(window, true);
-                portBox.Text = "stale";
-                suppressField.SetValue(window, false);
-
-                // A change tagged as this window must not reload the controls.
-                window.ReloadSettingsFromExternal(window);
-                Assert.AreEqual("stale", portBox.Text, "A self change must not reload the controls.");
-
-                // An external change reloads the controls and clears the pending restart flag.
-                pendingField.SetValue(window, true);
-                window.ReloadSettingsFromExternal(null);
-                Dispatcher.UIThread.RunJobs();
-                Assert.AreEqual("5000", portBox.Text, "An external change reloads the controls from settings.");
-                Assert.IsFalse((bool)pendingField.GetValue(window)!,
-                    "An external change clears the pending restart flag.");
-            }
-            finally
-            {
-                window.MarkQuitting();
-                window.Close();
-                serverManager.DisposeAsync().AsTask().GetAwaiter().GetResult();
-            }
         }, CancellationToken.None);
     }
 
