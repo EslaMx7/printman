@@ -61,6 +61,9 @@ public partial class App : Avalonia.Application
                 _settingsService,
                 DBusTrayHostDetector.CreateForCurrentOs());
 
+            // A second launch signals the running instance to show its window.
+            SecondInstanceHandler.Attach(Program.SecondInstance, _mainWindow);
+
             Loc.CultureChanged += () => Dispatcher.UIThread.Post(UpdateTrayMenu);
 
             _ = InitializeServerAsync();

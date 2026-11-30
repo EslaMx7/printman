@@ -1,3 +1,4 @@
+using System.Runtime.Versioning;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
@@ -409,6 +410,263 @@ public sealed class StartMinimizedTests
         }, CancellationToken.None);
     }
 
+    // ---- Second launch ----
+
+    private sealed class FakeChannel : ISecondInstanceChannel
+    {
+        private Action? _onSignal;
+        public bool Opened { get; private set; }
+        public int Signals { get; private set; }
+        public bool Disposed { get; private set; }
+
+        public bool TryOpenAsFirstInstance() => Opened = true;
+        public void StartAccepting(Action onSignal) => _onSignal = onSignal;
+
+        public bool TrySignalFirstInstance()
+        {
+            Signals++;
+            _onSignal?.Invoke();
+            return _onSignal is not null;
+        }
+
+        public void Dispose() => Disposed = true;
+    }
+
+    [TestMethod]
+    public Task SecondInstanceSignal_ShowsTheHiddenWindow() => WithWindow(StartMinimizedOn(), async (window, settings) =>
+    {
+        await StartupVisibility.ApplyAsync(window, new StartupOptions(false), settings, new FakeTrayHost(true), isLinux: false);
+        Assert.IsFalse(window.IsVisible);
+
+        var channel = new FakeChannel();
+        SecondInstanceHandler.Attach(channel, window);
+
+        // The second instance signals from another thread, as the real channels do.
+        var sent = await Task.Run(channel.TrySignalFirstInstance);
+        Assert.IsTrue(sent);
+        Assert.IsFalse(window.IsVisible, "The show posts to the UI thread.");
+        Dispatcher.UIThread.RunJobs();
+        Assert.IsTrue(window.IsVisible, "A second launch shows the running window.");
+    });
+
+    [TestMethod]
+    public Task SecondInstanceSignal_RestoresAMinimizedWindow_OnEverySignal() => WithWindow(new Settings(), async (window, settings) =>
+    {
+        window.Show();
+        var channel = new FakeChannel();
+        SecondInstanceHandler.Attach(channel, window);
+
+        window.WindowState = WindowState.Minimized;
+        channel.TrySignalFirstInstance();
+        Dispatcher.UIThread.RunJobs();
+        Assert.AreEqual(WindowState.Normal, window.WindowState);
+
+        window.Hide();
+        channel.TrySignalFirstInstance();
+        Dispatcher.UIThread.RunJobs();
+        Assert.IsTrue(window.IsVisible, "A later signal works too.");
+        await Task.CompletedTask;
+    });
+
+    [TestMethod]
+    public void SecondInstanceHandler_AllowsAMissingChannel()
+    {
+        SecondInstanceHandler.Attach(null, null!); // No channel means nothing to wire.
+    }
+
+    private static string ShortTempPath() => Path.Combine(Path.GetTempPath(), "pm" + Guid.NewGuid().ToString("N")[..8]);
+
+    private static bool WaitFor(Func<bool> condition, int timeoutMs = 5000)
+    {
+        var deadline = Environment.TickCount64 + timeoutMs;
+        while (!condition())
+        {
+            if (Environment.TickCount64 > deadline)
+            {
+                return false;
+            }
+
+            Thread.Sleep(10);
+        }
+
+        return true;
+    }
+
+    [TestMethod]
+    [UnsupportedOSPlatform("windows")]
+    public void UnixSocketChannel_SignalsTheListener_AndRemovesTheSocketOnDispose()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            Assert.Inconclusive("Windows uses the named event channel.");
+        }
+
+        var dir = ShortTempPath();
+        Directory.CreateDirectory(dir);
+        var path = Path.Combine(dir, "s.sock");
+        try
+        {
+            var signals = 0;
+            using (var first = new UnixSocketSecondInstanceChannel(path))
+            {
+                Assert.IsTrue(first.TryOpenAsFirstInstance());
+                Assert.IsTrue(File.Exists(path));
+                Assert.AreEqual(UnixFileMode.UserRead | UnixFileMode.UserWrite, File.GetUnixFileMode(path), "The socket is user-only.");
+
+                // A signal that arrives before the listener starts waits in the backlog.
+                using var early = new UnixSocketSecondInstanceChannel(path);
+                Assert.IsTrue(early.TrySignalFirstInstance());
+
+                first.StartAccepting(() => Interlocked.Increment(ref signals));
+                Assert.IsTrue(WaitFor(() => Volatile.Read(ref signals) == 1), "The early signal is delivered.");
+
+                using var second = new UnixSocketSecondInstanceChannel(path);
+                Assert.IsTrue(second.TrySignalFirstInstance());
+                Assert.IsTrue(second.TrySignalFirstInstance());
+                Assert.IsTrue(WaitFor(() => Volatile.Read(ref signals) == 3), "Every signal reaches the first instance.");
+            }
+
+            Assert.IsFalse(File.Exists(path), "Dispose removes the socket file.");
+            using var late = new UnixSocketSecondInstanceChannel(path);
+            Assert.IsFalse(late.TrySignalFirstInstance(), "With no first instance, signaling fails and the launch just exits.");
+        }
+        finally
+        {
+            Directory.Delete(dir, recursive: true);
+        }
+    }
+
+    [TestMethod]
+    [UnsupportedOSPlatform("windows")]
+    public void UnixSocketChannel_ReplacesAStaleSocketFile_ButNotALiveOne()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            Assert.Inconclusive("Windows uses the named event channel.");
+        }
+
+        var dir = ShortTempPath();
+        Directory.CreateDirectory(dir);
+        var path = Path.Combine(dir, "s.sock");
+        try
+        {
+            File.WriteAllText(path, "left over from a crashed run");
+            using (var first = new UnixSocketSecondInstanceChannel(path))
+            {
+                Assert.IsTrue(first.TryOpenAsFirstInstance(), "A stale file does not block the start.");
+
+                var signals = 0;
+                first.StartAccepting(() => Interlocked.Increment(ref signals));
+                using var impostor = new UnixSocketSecondInstanceChannel(path);
+                Assert.IsFalse(impostor.TryOpenAsFirstInstance(), "A live listener is never taken over.");
+                Assert.IsTrue(File.Exists(path), "The impostor leaves the live socket alone.");
+
+                using var second = new UnixSocketSecondInstanceChannel(path);
+                Assert.IsTrue(second.TrySignalFirstInstance());
+                Assert.IsTrue(WaitFor(() => Volatile.Read(ref signals) >= 1));
+            }
+
+            Assert.IsFalse(File.Exists(path));
+        }
+        finally
+        {
+            Directory.Delete(dir, recursive: true);
+        }
+    }
+
+    [TestMethod]
+    [UnsupportedOSPlatform("windows")]
+    public void UnixSocketChannel_DefaultPath_IsInTheRuntimeDirWhenSet_AndShortEnough()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            Assert.Inconclusive("Windows uses the named event channel.");
+        }
+
+        var previous = Environment.GetEnvironmentVariable("XDG_RUNTIME_DIR");
+        var dir = ShortTempPath();
+        Directory.CreateDirectory(dir);
+        try
+        {
+            Environment.SetEnvironmentVariable("XDG_RUNTIME_DIR", dir);
+            Assert.AreEqual(Path.Combine(dir, UnixSocketSecondInstanceChannel.SocketFileName), UnixSocketSecondInstanceChannel.DefaultPath());
+
+            Environment.SetEnvironmentVariable("XDG_RUNTIME_DIR", null);
+            var fallback = UnixSocketSecondInstanceChannel.DefaultPath();
+            Assert.IsNotNull(fallback, "The temp fallback exists.");
+            Assert.AreEqual(UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute, File.GetUnixFileMode(Path.GetDirectoryName(fallback)!), "The fallback folder is user-only.");
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("XDG_RUNTIME_DIR", previous);
+            Directory.Delete(dir, recursive: true);
+        }
+    }
+
+    [TestMethod]
+    [UnsupportedOSPlatform("windows")]
+    public void UnixSocketChannel_PathTooLong_StaysOffInsteadOfThrowing()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            Assert.Inconclusive("Windows uses the named event channel.");
+        }
+
+        using var channel = new UnixSocketSecondInstanceChannel("/tmp/" + new string('a', 200) + "/s.sock");
+        Assert.IsFalse(channel.TryOpenAsFirstInstance());
+        Assert.IsFalse(channel.TrySignalFirstInstance());
+    }
+
+    [TestMethod]
+    [SupportedOSPlatform("windows")]
+    public void NamedEventChannel_SignalsTheListener()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            Assert.Inconclusive("The named event channel needs Windows.");
+        }
+
+        var name = "Printman.Desktop.Show.Test." + Guid.NewGuid().ToString("N");
+        var signals = 0;
+        using var first = new NamedEventSecondInstanceChannel(name);
+        Assert.IsTrue(first.TryOpenAsFirstInstance());
+
+        using var second = new NamedEventSecondInstanceChannel(name);
+        Assert.IsTrue(second.TrySignalFirstInstance(), "A signal before the listener starts stays set.");
+
+        first.StartAccepting(() => Interlocked.Increment(ref signals));
+        Assert.IsTrue(WaitFor(() => Volatile.Read(ref signals) == 1));
+        Assert.IsTrue(second.TrySignalFirstInstance());
+        Assert.IsTrue(WaitFor(() => Volatile.Read(ref signals) == 2));
+    }
+
+    [TestMethod]
+    [SupportedOSPlatform("windows")]
+    public void NamedEventChannel_WithNoFirstInstance_FailsToSignal()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            Assert.Inconclusive("The named event channel needs Windows.");
+        }
+
+        using var channel = new NamedEventSecondInstanceChannel("Printman.Desktop.Show.Test." + Guid.NewGuid().ToString("N"));
+        Assert.IsFalse(channel.TrySignalFirstInstance());
+    }
+
+    [TestMethod]
+    public void SecondInstanceChannel_ForCurrentOs_MatchesTheOs()
+    {
+        using var channel = SecondInstanceChannel.CreateForCurrentOs();
+        if (OperatingSystem.IsWindows())
+        {
+            Assert.IsInstanceOfType<NamedEventSecondInstanceChannel>(channel);
+        }
+        else
+        {
+            Assert.IsInstanceOfType<UnixSocketSecondInstanceChannel>(channel);
+        }
+    }
+
     // ---- Settings window ----
 
     private static void RunSettingsWindow(Settings initial, Action<SettingsWindow, SettingsService> body)
@@ -529,6 +787,47 @@ public sealed class StartMinimizedTests
                 window2.Close();
                 Dispatcher.UIThread.RunJobs();
                 Assert.AreEqual(before, changes, "Closing with no edits does not save.");
+            }
+            finally
+            {
+                serverManager.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            }
+        }, CancellationToken.None);
+    }
+
+    [TestMethod]
+    public async Task SettingsWindow_LostFocusAfterClosing_DoesNotSaveTheValueTwice()
+    {
+        await Session.Dispatch(() =>
+        {
+            var serverManager = new DesktopServerManager();
+            var settings = new SettingsService(new Settings { WebUi = new WebUiSettings { Port = 5000, RequirePin = true, Pin = "246810" } });
+            var window = new SettingsWindow(serverManager, settings);
+            window.Show();
+            try
+            {
+                window.FindControl<TabControl>("SettingsTabs")!.SelectedIndex = 3;
+                Dispatcher.UIThread.RunJobs();
+                var port = window.FindControl<TextBox>("WebPortTextBox")!;
+                var pin = window.FindControl<TextBox>("CustomPinTextBox")!;
+                port.Text = "5051";
+                pin.Text = "13579";
+
+                var changes = 0;
+                settings.Changed += _ => changes++;
+
+                window.Close(); // OnClosing commits both values once.
+                Dispatcher.UIThread.RunJobs();
+                Assert.AreEqual(2, changes, "One save for the port and one for the PIN.");
+
+                // The focus loss that follows a close must not save the same values again.
+                port.RaiseEvent(new RoutedEventArgs(InputElement.LostFocusEvent));
+                pin.RaiseEvent(new RoutedEventArgs(InputElement.LostFocusEvent));
+                Dispatcher.UIThread.RunJobs();
+
+                Assert.AreEqual(2, changes, "LostFocus after OnClosing does not save again.");
+                Assert.AreEqual(5051, settings.Current.WebUi.Port);
+                Assert.AreEqual("13579", settings.Current.WebUi.Pin);
             }
             finally
             {

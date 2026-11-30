@@ -176,6 +176,20 @@ The labels follow the `Area_Key` style in `src/Printman.Desktop/Resources/String
 
 The one-time tray notice was dropped by the owner on 2026-11-30. A second launch shows the running window instead.
 
+### Second launch
+
+The single-instance mutex makes a second launch exit. Before it exits, it tells the running instance to show the main window. Any second launch does this, with or without `--minimized`. This keeps a hidden start reachable when Windows 11 hides a new tray icon in the overflow flyout or a Linux desktop has no tray.
+
+| OS | Channel |
+|----|---------|
+| Windows | Named event `Printman.Desktop.Show`, limited to the current user and session. The first instance waits on a background thread and posts the show to the UI thread. |
+| Linux | Unix domain socket `printman-desktop.sock` in `$XDG_RUNTIME_DIR`. Without it, use a user-only (0700) folder in the temp path. The first instance accepts on a background task. A connection is the signal. |
+| macOS | LaunchServices already sends Reopen to the running app. The Unix socket channel also runs, so a launch from the shell shows the window too. |
+
+The first instance reserves the channel in `Main`, so an early second launch is not lost. It removes a stale socket file at start and deletes its own socket on exit. It never takes over a socket that a live process owns.
+
+The Linux tray host check needs a watcher that owns `org.kde.StatusNotifierWatcher` and reports `IsStatusNotifierHostRegistered` as true. It runs off the UI thread. The window stays hidden until the check ends, and the server start does not wait for it.
+
 ## Risks
 
 - The IPP and DNS-SD surface must stay honest. A forced monochrome printer must not offer `color` or `Color=T`.
