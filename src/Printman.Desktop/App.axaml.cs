@@ -53,7 +53,9 @@ public partial class App : Avalonia.Application
                 activatable.Activated += (_, _) => Dispatcher.UIThread.Post(ShowMainWindow);
             }
 
-            StartupVisibility.Apply(
+            // Fire and forget. On Linux the tray host check runs off the UI thread and must not
+            // delay the server start below.
+            _ = StartupVisibility.ApplyAsync(
                 _mainWindow,
                 StartupOptions.Parse(desktop.Args),
                 _settingsService,
@@ -69,14 +71,10 @@ public partial class App : Avalonia.Application
 
     private async Task InitializeServerAsync()
     {
-        if (_settingsService.Current.General.AutoStartServer)
-        {
-            await _serverManager.StartAsync(_settingsService.Current);
-        }
-        else
-        {
-            await _serverManager.RefreshEnvironmentAsync();
-        }
+        await ServerStartup.InitializeAsync(
+            _settingsService,
+            current => _serverManager.StartAsync(current),
+            () => _serverManager.RefreshEnvironmentAsync());
 
         _ = CheckForUpdatesQuietlyAsync();
     }

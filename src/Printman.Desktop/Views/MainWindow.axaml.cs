@@ -30,6 +30,12 @@ public partial class MainWindow : Window
     private AboutWindow? _aboutWindow;
     private SettingsWindow? _settingsWindow;
 
+    /// <summary>The open Settings window, if any. Tests read it.</summary>
+    internal SettingsWindow? OpenSettingsWindow => _settingsWindow;
+
+    /// <summary>The open About window, if any. Tests read it.</summary>
+    internal AboutWindow? OpenAboutWindow => _aboutWindow;
+
     public MainWindow()
     {
         InitializeComponent();

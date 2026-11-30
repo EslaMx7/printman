@@ -1,4 +1,4 @@
-using Avalonia.Controls;
+using Avalonia.Threading;
 using Printman.Core.Models;
 using Printman.Services;
 
@@ -10,35 +10,51 @@ namespace Printman.Desktop.Services;
 /// </summary>
 public static class StartupVisibility
 {
-    public static bool ShouldStartHidden(
-        StartupOptions options,
-        Settings settings,
-        ITrayHostDetector trayHost,
-        bool isLinux)
-    {
-        var requested = options.Minimized || settings.General.StartMinimized;
-        if (!requested)
-        {
-            return false;
-        }
+    /// <summary>True when the CLI flag or the saved setting asks for a hidden start.</summary>
+    public static bool IsHiddenStartRequested(StartupOptions options, Settings settings) =>
+        options.Minimized || settings.General.StartMinimized;
 
-        // Only Linux needs the check. The tray area on Windows and the Dock on macOS always exist.
-        return !isLinux || trayHost.IsAvailable();
-    }
-
-    /// <summary>Shows the window unless the start is hidden. Returns true when the window stays hidden.</summary>
-    public static bool Apply(
+    /// <summary>
+    /// Shows the window unless the start is hidden. Returns true when the window stays hidden.
+    /// Windows and macOS decide at once. Linux keeps the window hidden while the D-Bus check runs
+    /// on a pool thread, then shows it when no tray host exists. The check never blocks the UI
+    /// thread, so the caller can start the server at once and await this task later or never.
+    /// </summary>
+    public static async Task<bool> ApplyAsync(
         Views.MainWindow window,
         StartupOptions options,
         SettingsService settings,
         ITrayHostDetector trayHost,
         bool? isLinux = null)
     {
-        var hidden = ShouldStartHidden(options, settings.Current, trayHost, isLinux ?? OperatingSystem.IsLinux());
-        if (!hidden)
+        if (!IsHiddenStartRequested(options, settings.Current))
         {
             window.Show();
+            return false;
         }
-        return hidden;
+
+        // The tray area on Windows and the Dock on macOS always exist. Only Linux can lack a host.
+        if (!(isLinux ?? OperatingSystem.IsLinux()))
+        {
+            return true;
+        }
+
+        bool hasTrayHost;
+        try
+        {
+            hasTrayHost = await Task.Run(trayHost.IsAvailable);
+        }
+        catch
+        {
+            hasTrayHost = false;
+        }
+
+        if (hasTrayHost)
+        {
+            return true;
+        }
+
+        await Dispatcher.UIThread.InvokeAsync(window.ShowFromTray);
+        return false;
     }
 }
