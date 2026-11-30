@@ -53,6 +53,7 @@ public static class AutomationIds
     public const string SettingsTabWebUi = "settings.tab.web-ui";
 
     // Settings window: General tab
+    public const string SettingsStartMinimized = "settings.general.start-minimized";
     public const string SettingsAutoStart = "settings.general.auto-start";
 
     // Settings window: Printing tab

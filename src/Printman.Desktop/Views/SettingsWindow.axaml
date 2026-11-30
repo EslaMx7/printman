@@ -19,6 +19,11 @@
             <TabItem AutomationProperties.AutomationId="{x:Static views:AutomationIds.SettingsTabGeneral}"
                      Header="{loc:Loc Settings_TabGeneral}">
                 <StackPanel Margin="12" Spacing="12">
+                    <CheckBox x:Name="StartMinimizedCheckBox"
+                              AutomationProperties.AutomationId="{x:Static views:AutomationIds.SettingsStartMinimized}"
+                              AutomationProperties.Name="{loc:Loc A11y_StartMinimized}"
+                              Content="{loc:Loc Option_StartMinimized}"
+                              IsCheckedChanged="OnSettingChanged" />
                     <CheckBox x:Name="AutoStartCheckBox"
                               AutomationProperties.AutomationId="{x:Static views:AutomationIds.SettingsAutoStart}"
                               AutomationProperties.Name="{loc:Loc A11y_AutoStart}"

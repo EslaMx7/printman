@@ -42,7 +42,7 @@ Not in scope for this spec. A machine policy layer for admin lock. Per-printer p
 | 5 | Print policy | Global default plus per-printer overrides keyed by printer name. The v1 UI shows the global switch only. |
 | 6 | Force black and white | Register an `IPrintService` decorator in `Program.ConfigureServices`. It reads the policy on every job (no restart). It converts `Default` and `Color` to `Monochrome`. IPP advertises only `auto, monochrome` and `color-supported=false`. DNS-SD TXT sets `Color=F`. The web UI exposes `forceMonochrome` through an auth-gated `GET /api/settings`. The color menu shows black and white, disabled, with a note. The CLI loads the same settings and warns when the policy overrides `--color`. |
 | 7 | Settings UI | One Settings window with tabs General, Printing, Sharing, Web UI, and a hidden Experimental tab (v2.5.0). The main window keeps status and quick actions. Changes save instantly. Only server-affecting settings show a "Restart sharing to apply" bar. Every control has an AutomationId and a Strings.resx key. |
-| 8 | Start minimized | General tab checkbox, default unchecked. `--minimized` CLI flag for the desktop app. macOS hides the window and keeps the Dock icon. Linux shows the window when no tray host exists (D-Bus `org.kde.StatusNotifierWatcher` missing). One-time notification "Printman is running in the tray." on first hidden start. |
+| 8 | Start minimized | General tab checkbox, default unchecked. `--minimized` CLI flag for the desktop app. macOS hides the window and keeps the Dock icon. Linux shows the window when no tray host exists (D-Bus `org.kde.StatusNotifierWatcher` missing). The one-time tray notice was dropped by the owner on 2026-11-30. A second launch shows the running window instead. |
 | 9 | Launch at login (v2.5.0) | General tab checkbox. Windows uses a HKCU Run key. macOS uses a LaunchAgent plist in `~/Library/LaunchAgents` (the app is unsigned, so no SMAppService). Linux uses an XDG autostart `.desktop` file. The checkbox reflects the real OS entry on load. |
 | 10 | Releases | v2.4.0 ships T1 to T4. v2.5.0 ships launch at login and the Experimental tab. Each release adds a CHANGELOG section. The owner pushes to `release` by hand. |
 | 11 | Roadmap | Future work, not in scope. Admin lock policy file. Per-printer policy UI. Default printer. Default copies, duplex, and paper. Theme. Notification settings. Settings import and export. |
@@ -174,6 +174,22 @@ The labels follow the `Area_Key` style in `src/Printman.Desktop/Resources/String
 | macOS | Hide the window. Keep the Dock icon. | LaunchAgent plist in `~/Library/LaunchAgents`. No SMAppService because the app is unsigned. |
 | Linux | Hide only when a tray host exists (D-Bus watcher). Otherwise show the window. | XDG autostart `.desktop` file. |
 
+The one-time tray notice was dropped by the owner on 2026-11-30. A second launch shows the running window instead.
+
+### Second launch
+
+The single-instance mutex makes a second launch exit. Before it exits, it tells the running instance to show the main window. Any second launch does this, with or without `--minimized`. This keeps a hidden start reachable when Windows 11 hides a new tray icon in the overflow flyout or a Linux desktop has no tray.
+
+| OS | Channel |
+|----|---------|
+| Windows | Named event `Printman.Desktop.Show`, limited to the current user and session. The first instance waits on a background thread and posts the show to the UI thread. |
+| Linux | Unix domain socket `printman-desktop.sock` in `$XDG_RUNTIME_DIR`. Without it, use a user-only (0700) folder in the temp path. The first instance accepts on a background task. A connection is the signal. |
+| macOS | LaunchServices already sends Reopen to the running app. The Unix socket channel also runs, so a launch from the shell shows the window too. |
+
+The first instance reserves the channel in `Main`, so an early second launch is not lost. It removes a stale socket file at start and deletes its own socket on exit. It never takes over a socket that a live process owns.
+
+The Linux tray host check needs a watcher that owns `org.kde.StatusNotifierWatcher` and reports `IsStatusNotifierHostRegistered` as true. It runs off the UI thread. The window stays hidden until the check ends, and the server start does not wait for it.
+
 ## Risks
 
 - The IPP and DNS-SD surface must stay honest. A forced monochrome printer must not offer `color` or `Color=T`.
@@ -263,15 +279,16 @@ Result: PR #26 (https://github.com/EslaMx7/printman/pull/26).
 - Dependencies: T1
 - Estimate: 4 hours
 
-- [ ] Add the General tab checkbox and the `--minimized` CLI flag
-- [ ] Hide the window on start per platform rules
-- [ ] Add the one-time tray notification
-- [ ] Add the Linux tray host check
+- [x] Add the General tab checkbox and the `--minimized` CLI flag
+- [x] Hide the window on start per platform rules
+- [x] Drop the one-time tray notice (owner decision, 2026-11-30)
+- [x] Add the Linux tray host check
+- [x] Commit a valid pending port and PIN when the Settings window closes (T2 review carry-over)
 
 Acceptance: The window hides on all three platforms. Linux falls back to a visible window with no tray host.
-Tests: platform behavior unit tests. A UI test asserts the notification string key.
+Tests: platform behavior unit tests. UI tests cover the hidden start, the second launch signal, and the tray fallback.
 
-Result: TBD.
+Result: PR #28 (https://github.com/EslaMx7/printman/pull/28).
 
 ### T4. Force black and white
 
