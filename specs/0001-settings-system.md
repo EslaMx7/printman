@@ -275,7 +275,7 @@ Result: PR #26 (https://github.com/EslaMx7/printman/pull/26).
 Acceptance: The window hides on all three platforms. Linux falls back to a visible window with no tray host.
 Tests: platform behavior unit tests. A UI test asserts the notification string key.
 
-Result: TBD.
+Result: PR #28 (https://github.com/EslaMx7/printman/pull/28).
 
 ### T4. Force black and white
 
