@@ -450,7 +450,7 @@
         <!-- Color Mode -->
         <div class="form-group" id="colorGroup">
           <label for="colorSelect">Color Mode</label>
-          <select id="colorSelect">
+          <select id="colorSelect" aria-describedby="colorPolicyNote">
             <option value="default">Default</option>
             <option value="color">Color</option>
             <option value="mono">Monochrome</option>
@@ -579,6 +579,7 @@
       currentPrinterStatus: null,
       isPrinting: false,
       forceMonochrome: false, // Print policy from /api/settings
+      userColor: 'default', // The user's own color choice. The policy never overwrites it.
       policyApplied: false,
       pin: null,
       authRequired: true,
@@ -769,6 +770,13 @@
       applyMonochromePolicy();
     }
 
+    // Show the user's own color choice, or the forced value while the policy is on.
+    function setColorChoice(value) {
+      state.userColor = value;
+      const select = document.getElementById('colorSelect');
+      if (select) select.value = state.forceMonochrome ? 'mono' : value;
+    }
+
     function applyMonochromePolicy() {
       const select = document.getElementById('colorSelect');
       const note = document.getElementById('colorPolicyNote');
@@ -782,7 +790,7 @@
         state.policyApplied = true;
       } else if (state.policyApplied) {
         select.disabled = false;
-        select.value = 'default';
+        select.value = state.userColor;
         note.style.display = 'none';
         if (monoOption) monoOption.textContent = 'Monochrome';
         state.policyApplied = false;
@@ -848,7 +856,7 @@
         copies: document.getElementById('copiesInput')?.value || '1',
         orientation: document.getElementById('orientationSelect')?.value || 'auto',
         duplex: document.getElementById('duplexSelect')?.value || 'default',
-        color: document.getElementById('colorSelect')?.value || 'default'
+        color: state.userColor || 'default'
       };
       localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
     }
@@ -915,7 +923,7 @@
         if (s.pages !== undefined) document.getElementById('pagesInput').value = s.pages;
         if (s.orientation) document.getElementById('orientationSelect').value = s.orientation;
         if (s.duplex) document.getElementById('duplexSelect').value = s.duplex;
-        if (s.color) document.getElementById('colorSelect').value = s.color;
+        if (s.color) setColorChoice(s.color);
         applyMonochromePolicy();
       } catch (err) {
         console.error('Failed to restore saved settings', err);
@@ -940,11 +948,19 @@
       document.getElementById('copiesInput').value = '1';
       document.getElementById('orientationSelect').value = 'auto';
       document.getElementById('duplexSelect').value = 'default';
-      document.getElementById('colorSelect').value = 'default';
+      setColorChoice('default');
       applyMonochromePolicy();
 
       addLog('info', 'Print settings reset to defaults');
     }
+
+    // Track the user's own color choice before the save listeners below run.
+    // A disabled menu fires no events, so the forced value never lands here.
+    ['input', 'change'].forEach(evt => {
+      document.getElementById('colorSelect')?.addEventListener(evt, (e) => {
+        if (!state.forceMonochrome) state.userColor = e.target.value;
+      });
+    });
 
     // Attach change listeners to print settings fields
     ['pagesInput', 'paperSizeSelect', 'orientationSelect', 'duplexSelect', 'colorSelect'].forEach(id => {
