@@ -42,9 +42,17 @@
     <value>Restart sharing to apply</value>
     <comment>Restart bar text</comment>
   </data>
-  <data name="Printing_Empty" xml:space="preserve">
-    <value>Printing policies appear here.</value>
-    <comment>Printing tab placeholder</comment>
+  <data name="Option_ForceMonochrome" xml:space="preserve">
+    <value>Force black and white</value>
+    <comment>Checkbox, Printing tab</comment>
+  </data>
+  <data name="Help_ForceMonochrome" xml:space="preserve">
+    <value>Print every job in black and white. This applies to the desktop, the web UI, IPP clients, and the CLI.</value>
+    <comment>Help text under the Force black and white checkbox</comment>
+  </data>
+  <data name="A11y_ForceMonochrome" xml:space="preserve">
+    <value>Force black and white: print every job in black and white</value>
+    <comment>Accessible name. Starts with the visible label (WCAG 2.5.3)</comment>
   </data>
   <data name="Status_Stopped" xml:space="preserve">
     <value>Stopped</value>

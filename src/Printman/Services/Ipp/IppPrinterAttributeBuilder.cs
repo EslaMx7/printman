@@ -10,7 +10,8 @@ public class IppPrinterAttributeBuilder(
     ISharedPrinterRegistry registry,
     IIppJobStore jobStore,
     IppDocumentFormats formats,
-    IppServerSettings settings)
+    IppServerSettings settings,
+    SettingsService policy)
 {
     public const int RasterDpi = 300;
     private const int MarginHmm = 423; // 4.23 mm: conservative hard margin (no borderless support)
@@ -26,6 +27,7 @@ public class IppPrinterAttributeBuilder(
     private readonly IIppJobStore _jobStore = jobStore;
     private readonly IppDocumentFormats _formats = formats;
     private readonly IppServerSettings _settings = settings;
+    private readonly SettingsService _policy = policy;
 
     /// <summary>Apple URF capability tokens, shared with the DNS-SD TXT record.</summary>
     public static IReadOnlyList<string> GetUrfSupported(PrinterInfo? info)
@@ -45,7 +47,8 @@ public class IppPrinterAttributeBuilder(
         var status = _registry.GetStatus(printer);
         var media = PwgMediaMapper.Map(info?.SupportedPaperSizes ?? []);
         var defaultMedia = PwgMediaMapper.PickDefault(media);
-        bool color = info?.SupportsColor ?? false;
+        // The saved print policy is read on every request, so a settings change shows at once.
+        bool color = (info?.SupportsColor ?? false) && !MonochromePolicyPrintService.IsForced(_policy);
         bool duplex = info?.CanDuplex ?? false;
 
         var g = new IppAttributeGroup(IppTag.PrinterAttributes);

@@ -1,6 +1,6 @@
 ﻿namespace Printman.Core.Models;
 
-public class PrintJobRequest
+public record class PrintJobRequest
 {
     public required string FilePath { get; init; }
     public string? TargetPrinterName { get; init; }

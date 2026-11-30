@@ -107,6 +107,7 @@ public partial class SettingsWindow : Window
             CustomPinTextBox.Text = settings.WebUi.Pin ?? "";
             StartMinimizedCheckBox.IsChecked = settings.General.StartMinimized;
             AutoStartCheckBox.IsChecked = settings.General.AutoStartServer;
+            ForceMonochromeCheckBox.IsChecked = settings.Printing.ForceMonochrome;
             UpdateControlEnabledStates();
         }
         finally
@@ -136,6 +137,7 @@ public partial class SettingsWindow : Window
         {
             s.General.StartMinimized = StartMinimizedCheckBox.IsChecked == true;
             s.General.AutoStartServer = AutoStartCheckBox.IsChecked == true;
+            s.Printing.ForceMonochrome = ForceMonochromeCheckBox.IsChecked == true;
             s.Sharing.Enabled = EnableSharingCheckBox.IsChecked == true;
             s.Sharing.ShareAllPrinters = ShareAllCheckBox.IsChecked == true;
             s.WebUi.Enabled = EnableWebUiCheckBox.IsChecked == true;
@@ -264,6 +266,11 @@ public partial class SettingsWindow : Window
         if (ReferenceEquals(sender, AutoStartCheckBox) || ReferenceEquals(sender, StartMinimizedCheckBox))
         {
             return; // Auto-start and start minimized are not server-affecting changes.
+        }
+
+        if (ReferenceEquals(sender, ForceMonochromeCheckBox) && !_settingsService.Current.Sharing.Enabled)
+        {
+            return; // The policy is read per job. Only the DNS-SD TXT record, built when sharing starts, needs a restart.
         }
 
         if (_serverManager.State == DesktopServerState.Running)

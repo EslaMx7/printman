@@ -1,6 +1,7 @@
 using Printman.Core.Abstractions;
 using Printman.Core.Models;
 using Printman.Interactive;
+using Printman.Services;
 
 namespace Printman.CLI;
 
@@ -8,12 +9,14 @@ public class CliHandler(
     IPrinterDiscoveryService printerDiscovery,
     IPrintService printService,
     Server.PrintingWebServerHost webServer,
-    IPrintQueueService queueService)
+    IPrintQueueService queueService,
+    SettingsService settings)
 {
     private readonly IPrinterDiscoveryService _printerDiscovery = printerDiscovery;
     private readonly IPrintService _printService = printService;
     private readonly Server.PrintingWebServerHost _webServer = webServer;
     private readonly IPrintQueueService _queueService = queueService;
+    private readonly SettingsService _settings = settings;
 
     public async Task<int> ExecuteAsync(ParsedArguments parsedArgs)
     {
@@ -162,6 +165,12 @@ public class CliHandler(
         else
         {
             ConsoleUi.PrintInfo($"Page selection: {request.PageRange.RawExpression}");
+        }
+
+        var policyWarning = MonochromePolicyPrintService.GetOverrideWarning(_settings, request);
+        if (policyWarning != null)
+        {
+            ConsoleUi.PrintWarning(policyWarning);
         }
 
         var progress = new Progress<string>(msg =>

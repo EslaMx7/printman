@@ -56,6 +56,9 @@ public static class AutomationIds
     public const string SettingsStartMinimized = "settings.general.start-minimized";
     public const string SettingsAutoStart = "settings.general.auto-start";
 
+    // Settings window: Printing tab
+    public const string SettingsForceMonochrome = "settings.printing.force-monochrome";
+
     // Settings window: Sharing tab
     public const string SettingsSharingEnabled = "settings.sharing.enabled";
     public const string SettingsShareAll = "settings.sharing.share-all";

@@ -36,7 +36,13 @@
             <TabItem AutomationProperties.AutomationId="{x:Static views:AutomationIds.SettingsTabPrinting}"
                      Header="{loc:Loc Settings_TabPrinting}">
                 <StackPanel Margin="12" Spacing="12">
-                    <TextBlock Text="{loc:Loc Printing_Empty}"
+                    <CheckBox x:Name="ForceMonochromeCheckBox"
+                              AutomationProperties.AutomationId="{x:Static views:AutomationIds.SettingsForceMonochrome}"
+                              AutomationProperties.Name="{loc:Loc A11y_ForceMonochrome}"
+                              Content="{loc:Loc Option_ForceMonochrome}"
+                              IsCheckedChanged="OnSettingChanged" />
+                    <TextBlock Text="{loc:Loc Help_ForceMonochrome}"
+                               Margin="28,0,0,0"
                                TextWrapping="Wrap"
                                FontSize="12.5"
                                Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />

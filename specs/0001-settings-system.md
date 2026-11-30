@@ -297,19 +297,27 @@ Result: PR #28 (https://github.com/EslaMx7/printman/pull/28).
 - Dependencies: T1
 - Estimate: 8 hours
 
-- [ ] Change `PrintJobRequest` to a record class so `request with { ... }` compiles
-- [ ] Add the `IPrintService` decorator in `Program.ConfigureServices`
-- [ ] Convert `Default` and `Color` to `Monochrome` on every job with no restart
-- [ ] Gate IPP color attributes on the policy
-- [ ] Set DNS-SD `Color=F` on the policy
-- [ ] Add auth-gated `GET /api/settings` with `forceMonochrome`
-- [ ] Disable the web color menu with the note
-- [ ] Warn in the CLI and InteractiveWizard when `--color` is overridden
+- [x] Change `PrintJobRequest` to a record class so `request with { ... }` compiles
+- [x] Add the `IPrintService` decorator in `Program.ConfigureServices`
+- [x] Convert `Default` and `Color` to `Monochrome` on every job with no restart
+- [x] Gate IPP color attributes on the policy
+- [x] Set DNS-SD `Color=F` on the policy
+- [x] Add auth-gated `GET /api/settings` with `forceMonochrome`
+- [x] Disable the web color menu with the note
+- [x] Warn in the CLI and InteractiveWizard when `--color` is overridden
+- [x] Add the Force black and white checkbox to the Printing tab
 
 Acceptance: Forced printers never offer color. Saved policy applies immediately. No restart.
 Tests: decorator, IPP attributes, DNS-SD TXT, web endpoint, CLI warning.
 
-Result: TBD.
+Notes from the build:
+
+- The decorator is `MonochromePolicyPrintService` (`src/Printman/Services/MonochromePolicyPrintService.cs`). Every `IPrintService` consumer resolves it through DI: the CLI, `InteractiveWizard`, `PrintJobPipeline` (web UI and IPP).
+- v1 resolves the global flag only. `printing.printerOverrides` is stored but not read. A later task can add a per-printer rule and must document it here.
+- The IPP printer attributes read the policy on every request. The DNS-SD TXT records are built once when sharing starts. A policy change shows in IPP at once and in Bonjour (`Color=F`) after a sharing restart. So the Force black and white checkbox shows the "Restart sharing to apply" bar while sharing runs. Job enforcement stays live.
+- `InteractiveWizard` has no color prompt, so it never asks for color and has nothing to override. Its jobs still go through the decorator.
+
+Result: PR #27 (https://github.com/EslaMx7/printman/pull/27).
 
 ### T5. v2.4.0 release prep
 
