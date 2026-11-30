@@ -1,8 +1,22 @@
 using System.Net.Sockets;
 using System.Runtime.Versioning;
 using System.Text;
+using Printman.Services.Cups;
 
 namespace Printman.Desktop.Services;
+
+/// <summary>Result of <see cref="ISecondInstanceChannel.TryOpenAsFirstInstance"/>.</summary>
+public enum ChannelOpenResult
+{
+    /// <summary>This process now owns the channel.</summary>
+    Opened,
+
+    /// <summary>A live first instance owns the channel. This process must exit.</summary>
+    LiveOwnerExists,
+
+    /// <summary>The channel cannot open here. The app runs without it.</summary>
+    Unavailable
+}
 
 /// <summary>
 /// One-way signal from a second launch to the running instance: "show your main window".
@@ -12,8 +26,12 @@ namespace Printman.Desktop.Services;
 /// </summary>
 public interface ISecondInstanceChannel : IDisposable
 {
-    /// <summary>First instance. Reserves the channel. Returns false when it cannot, or another live instance owns it.</summary>
-    bool TryOpenAsFirstInstance();
+    /// <summary>
+    /// First instance. Reserves the channel. Reports <see cref="ChannelOpenResult.LiveOwnerExists"/>
+    /// when another live instance owns it. On Unix, the connect probe that finds the owner also
+    /// shows its window, as a signal does.
+    /// </summary>
+    ChannelOpenResult TryOpenAsFirstInstance();
 
     /// <summary>First instance. Calls <paramref name="onSignal"/> on a background thread for every second launch.</summary>
     void StartAccepting(Action onSignal);
@@ -51,16 +69,16 @@ public sealed class NamedEventSecondInstanceChannel(string name = NamedEventSeco
     private Thread? _thread;
     private bool _disposed;
 
-    public bool TryOpenAsFirstInstance()
+    public ChannelOpenResult TryOpenAsFirstInstance()
     {
         try
         {
-            _event = new EventWaitHandle(false, EventResetMode.AutoReset, name, Options, out _);
-            return true;
+            _event = new EventWaitHandle(false, EventResetMode.AutoReset, name, Options, out var createdNew);
+            return createdNew ? ChannelOpenResult.Opened : ChannelOpenResult.LiveOwnerExists;
         }
         catch
         {
-            return false;
+            return ChannelOpenResult.Unavailable;
         }
     }
 
@@ -152,6 +170,7 @@ public sealed class UnixSocketSecondInstanceChannel : ISecondInstanceChannel
     private static readonly UnixFileMode UserOnlyFolder = UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute;
 
     private readonly string? _path;
+    private readonly Action? _beforeBind;
     private Socket? _listener;
     private CancellationTokenSource? _cts;
     private Task? _loop;
@@ -159,7 +178,14 @@ public sealed class UnixSocketSecondInstanceChannel : ISecondInstanceChannel
 
     /// <param name="path">The socket file. Null picks the default per-user path.</param>
     public UnixSocketSecondInstanceChannel(string? path = null)
+        : this(path, null)
     {
+    }
+
+    /// <param name="beforeBind">Test seam. Runs just before the bind, to replay a launch race.</param>
+    internal UnixSocketSecondInstanceChannel(string? path, Action? beforeBind)
+    {
+        _beforeBind = beforeBind;
         _path = path ?? DefaultPath();
         if (_path is not null && Encoding.UTF8.GetByteCount(_path) > MaxPathBytes)
         {
@@ -181,12 +207,45 @@ public sealed class UnixSocketSecondInstanceChannel : ISecondInstanceChannel
                 return Path.Combine(runtime, SocketFileName);
             }
 
-            var user = new string(Environment.UserName.Where(char.IsLetterOrDigit).ToArray());
-            var folder = Path.Combine(Path.GetTempPath(), "printman-" + (user.Length > 0 ? user : "user"));
+            return TempFallbackPath(Path.GetTempPath(), new ExternalTool());
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// The temp folder fallback. The folder name holds the user id from <c>id -u</c>. The folder
+    /// must not be a symlink. It must belong to the current user (checked with <c>stat</c>) and
+    /// must allow only that user. Returns null when any check fails.
+    /// </summary>
+    public static string? TempFallbackPath(string tempRoot, IExternalTools tools)
+    {
+        try
+        {
+            var uid = RunTool(tools, "id", ["-u"]);
+            if (uid is null || uid.Length == 0 || !uid.All(char.IsAsciiDigit))
+            {
+                return null;
+            }
+
+            var folder = Path.Combine(tempRoot, "printman-" + uid);
             Directory.CreateDirectory(folder, UserOnlyFolder);
+            if (new DirectoryInfo(folder).LinkTarget is not null)
+            {
+                return null; // A symlink could point into a folder that another user controls.
+            }
+
             if (File.GetUnixFileMode(folder) != UserOnlyFolder)
             {
-                return null; // Another user made the folder, or its permissions are too open.
+                return null; // The permissions are too open.
+            }
+
+            var statArgs = OperatingSystem.IsMacOS() ? new[] { "-f", "%u", folder } : ["-c", "%u", folder];
+            if (RunTool(tools, "stat", statArgs) != uid)
+            {
+                return null; // Another user owns the folder.
             }
 
             return Path.Combine(folder, SocketFileName);
@@ -197,38 +256,63 @@ public sealed class UnixSocketSecondInstanceChannel : ISecondInstanceChannel
         }
     }
 
-    public bool TryOpenAsFirstInstance()
+    private static string? RunTool(IExternalTools tools, string name, string[] args)
+    {
+        var exe = tools.Find(name);
+        if (exe is null)
+        {
+            return null;
+        }
+
+        var result = tools.RunAsync(exe, args, timeout: TimeSpan.FromSeconds(2)).GetAwaiter().GetResult();
+        return result.ExitCode == 0 ? result.StandardOutput.Trim() : null;
+    }
+
+    public ChannelOpenResult TryOpenAsFirstInstance()
     {
         if (_path is null)
         {
-            return false;
+            return ChannelOpenResult.Unavailable;
         }
 
         Socket? socket = null;
+        var bound = false;
         try
         {
             if (File.Exists(_path))
             {
+                // This probe connects to the live owner. The owner reads that as a show signal.
+                // That is harmless: this launch exits next, and a second launch must show the window.
                 if (TryConnect(_path, TimeSpan.FromMilliseconds(500)))
                 {
-                    return false; // A live listener owns the path. Do not take it over.
+                    return ChannelOpenResult.LiveOwnerExists; // Do not take over a live listener.
                 }
 
                 File.Delete(_path); // Stale file from a crashed run.
             }
 
+            _beforeBind?.Invoke();
             socket = new Socket(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified);
             socket.Bind(new UnixDomainSocketEndPoint(_path));
+            bound = true;
             File.SetUnixFileMode(_path, UserOnlyFile);
             socket.Listen(8);
             _listener = socket;
-            return true;
+            return ChannelOpenResult.Opened;
         }
         catch
         {
             socket?.Dispose();
-            TryDelete(_path);
-            return false;
+            if (bound)
+            {
+                TryDelete(_path); // Delete only a file this process made. After a failed bind it belongs to the race winner.
+                return ChannelOpenResult.Unavailable;
+            }
+
+            // A failed bind with a live socket at the path means another launch won the race.
+            return File.Exists(_path) && TryConnect(_path, TimeSpan.FromMilliseconds(500))
+                ? ChannelOpenResult.LiveOwnerExists
+                : ChannelOpenResult.Unavailable;
         }
     }
 

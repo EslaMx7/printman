@@ -15,6 +15,35 @@ public static class Program
     /// </summary>
     internal static ISecondInstanceChannel? SecondInstance { get; private set; }
 
+    private static readonly TimeSpan SignalRetryWindow = TimeSpan.FromSeconds(2);
+    private static readonly TimeSpan SignalRetryStep = TimeSpan.FromMilliseconds(100);
+
+    /// <summary>False when a live first instance owns the channel. This launch must exit at once.</summary>
+    internal static bool ShouldRun(ChannelOpenResult result) => result != ChannelOpenResult.LiveOwnerExists;
+
+    /// <summary>
+    /// Signals the first instance. The first instance can hold the mutex before it opens the channel,
+    /// so retry for a short time before giving up.
+    /// </summary>
+    internal static bool SignalFirstInstance(ISecondInstanceChannel channel, TimeSpan window, TimeSpan step)
+    {
+        var deadline = DateTime.UtcNow + window;
+        while (true)
+        {
+            if (channel.TrySignalFirstInstance())
+            {
+                return true;
+            }
+
+            if (DateTime.UtcNow >= deadline)
+            {
+                return false;
+            }
+
+            Thread.Sleep(step);
+        }
+    }
+
     [STAThread]
     public static void Main(string[] args)
     {
@@ -37,12 +66,19 @@ public static class Program
         if (!createdNew)
         {
             using var channel = SecondInstanceChannel.CreateForCurrentOs();
-            channel.TrySignalFirstInstance();
+            SignalFirstInstance(channel, SignalRetryWindow, SignalRetryStep);
             return;
         }
 
         SecondInstance = SecondInstanceChannel.CreateForCurrentOs();
-        SecondInstance.TryOpenAsFirstInstance();
+        if (!ShouldRun(SecondInstance.TryOpenAsFirstInstance()))
+        {
+            // On Unix, a named mutex is scoped to one session. An autostart launch and a menu launch
+            // can be in different sessions, and both then see createdNew. The channel finds the real owner.
+            SecondInstance.Dispose();
+            SecondInstance = null;
+            return;
+        }
 
         try
         {

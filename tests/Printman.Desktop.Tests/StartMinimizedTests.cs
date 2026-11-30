@@ -419,12 +419,25 @@ public sealed class StartMinimizedTests
         public int Signals { get; private set; }
         public bool Disposed { get; private set; }
 
-        public bool TryOpenAsFirstInstance() => Opened = true;
+        public ChannelOpenResult TryOpenAsFirstInstance()
+        {
+            Opened = true;
+            return ChannelOpenResult.Opened;
+        }
+
         public void StartAccepting(Action onSignal) => _onSignal = onSignal;
+
+        /// <summary>Signals before this count fail, as when the first instance has no listener yet.</summary>
+        public int OpenAfterSignals { get; init; }
 
         public bool TrySignalFirstInstance()
         {
             Signals++;
+            if (Signals < OpenAfterSignals)
+            {
+                return false;
+            }
+
             _onSignal?.Invoke();
             return _onSignal is not null;
         }
@@ -509,7 +522,7 @@ public sealed class StartMinimizedTests
             var signals = 0;
             using (var first = new UnixSocketSecondInstanceChannel(path))
             {
-                Assert.IsTrue(first.TryOpenAsFirstInstance());
+                Assert.AreEqual(ChannelOpenResult.Opened, first.TryOpenAsFirstInstance());
                 Assert.IsTrue(File.Exists(path));
                 Assert.AreEqual(UnixFileMode.UserRead | UnixFileMode.UserWrite, File.GetUnixFileMode(path), "The socket is user-only.");
 
@@ -550,15 +563,27 @@ public sealed class StartMinimizedTests
         var path = Path.Combine(dir, "s.sock");
         try
         {
-            File.WriteAllText(path, "left over from a crashed run");
+            // A real stale socket, as a crashed run leaves it. .NET unlinks the path when a bound socket
+            // closes, so move the socket node away during the close and move it back after.
+            var parked = path + ".parked";
+            using (var crashed = new System.Net.Sockets.Socket(System.Net.Sockets.AddressFamily.Unix, System.Net.Sockets.SocketType.Stream, System.Net.Sockets.ProtocolType.Unspecified))
+            {
+                crashed.Bind(new System.Net.Sockets.UnixDomainSocketEndPoint(path));
+                crashed.Listen(1);
+                File.Move(path, parked);
+            }
+
+            File.Move(parked, path);
+
+            Assert.IsTrue(File.Exists(path), "The crashed run leaves its socket file.");
             using (var first = new UnixSocketSecondInstanceChannel(path))
             {
-                Assert.IsTrue(first.TryOpenAsFirstInstance(), "A stale file does not block the start.");
+                Assert.AreEqual(ChannelOpenResult.Opened, first.TryOpenAsFirstInstance(), "A stale socket does not block the start.");
 
                 var signals = 0;
                 first.StartAccepting(() => Interlocked.Increment(ref signals));
                 using var impostor = new UnixSocketSecondInstanceChannel(path);
-                Assert.IsFalse(impostor.TryOpenAsFirstInstance(), "A live listener is never taken over.");
+                Assert.AreEqual(ChannelOpenResult.LiveOwnerExists, impostor.TryOpenAsFirstInstance(), "A live listener is never taken over.");
                 Assert.IsTrue(File.Exists(path), "The impostor leaves the live socket alone.");
 
                 using var second = new UnixSocketSecondInstanceChannel(path);
@@ -571,6 +596,123 @@ public sealed class StartMinimizedTests
         finally
         {
             Directory.Delete(dir, recursive: true);
+        }
+    }
+
+    [TestMethod]
+    [UnsupportedOSPlatform("windows")]
+    public void UnixSocketChannel_AFailedBindOnALiveSocket_KeepsTheFile_AndTheOwnerStillGetsSignals()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            Assert.Inconclusive("Windows uses the named event channel.");
+        }
+
+        var dir = ShortTempPath();
+        Directory.CreateDirectory(dir);
+        var path = Path.Combine(dir, "s.sock");
+        try
+        {
+            var signals = 0;
+            using var owner = new UnixSocketSecondInstanceChannel(path);
+
+            // Launch B passes the file check, then launch A binds, then B binds and fails with EADDRINUSE.
+            using var loser = new UnixSocketSecondInstanceChannel(path, beforeBind: () =>
+            {
+                Assert.AreEqual(ChannelOpenResult.Opened, owner.TryOpenAsFirstInstance());
+                owner.StartAccepting(() => Interlocked.Increment(ref signals));
+            });
+            Assert.AreEqual(ChannelOpenResult.LiveOwnerExists, loser.TryOpenAsFirstInstance(), "The loser sees the live owner.");
+            Assert.IsTrue(File.Exists(path), "The loser does not delete the live socket.");
+            loser.Dispose();
+            Assert.IsTrue(File.Exists(path), "Dispose of the loser does not delete it either.");
+
+            using var second = new UnixSocketSecondInstanceChannel(path);
+            Assert.IsTrue(second.TrySignalFirstInstance());
+            Assert.IsTrue(WaitFor(() => Volatile.Read(ref signals) >= 1), "The owner still gets signals.");
+        }
+        finally
+        {
+            Directory.Delete(dir, recursive: true);
+        }
+    }
+
+    [TestMethod]
+    [UnsupportedOSPlatform("windows")]
+    public void Program_ExitsAtOnce_WhenALiveOwnerHoldsTheRealChannel()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            Assert.Inconclusive("Windows uses the named event channel.");
+        }
+
+        var dir = ShortTempPath();
+        Directory.CreateDirectory(dir);
+        var path = Path.Combine(dir, "s.sock");
+        try
+        {
+            var signals = 0;
+            using var first = new UnixSocketSecondInstanceChannel(path);
+            Assert.IsTrue(Program.ShouldRun(first.TryOpenAsFirstInstance()), "The first launch runs.");
+            first.StartAccepting(() => Interlocked.Increment(ref signals));
+
+            // A launch from another session passes the mutex but finds the live owner on the channel.
+            using var other = new UnixSocketSecondInstanceChannel(path);
+            Assert.IsFalse(Program.ShouldRun(other.TryOpenAsFirstInstance()), "The duplicate launch exits.");
+            Assert.IsTrue(WaitFor(() => Volatile.Read(ref signals) >= 1), "The probe also showed the first window.");
+            Assert.IsTrue(File.Exists(path));
+        }
+        finally
+        {
+            Directory.Delete(dir, recursive: true);
+        }
+
+        Assert.IsTrue(Program.ShouldRun(ChannelOpenResult.Unavailable), "A channel that cannot open does not stop the app.");
+    }
+
+    [TestMethod]
+    public void Program_SignalFirstInstance_RetriesUntilTheFirstInstanceListens()
+    {
+        var channel = new FakeChannel { OpenAfterSignals = 3 };
+        channel.StartAccepting(() => { });
+        Assert.IsTrue(Program.SignalFirstInstance(channel, TimeSpan.FromSeconds(2), TimeSpan.FromMilliseconds(10)));
+        Assert.AreEqual(3, channel.Signals);
+
+        var dead = new FakeChannel { OpenAfterSignals = int.MaxValue };
+        dead.StartAccepting(() => { });
+        Assert.IsFalse(Program.SignalFirstInstance(dead, TimeSpan.FromMilliseconds(100), TimeSpan.FromMilliseconds(10)));
+        Assert.IsGreaterThan(1, dead.Signals);
+    }
+
+    [TestMethod]
+    [UnsupportedOSPlatform("windows")]
+    public void UnixSocketChannel_TempFallback_RejectsASymlinkedFolder_AndUsesTheUserIdName()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            Assert.Inconclusive("Windows uses the named event channel.");
+        }
+
+        var root = ShortTempPath();
+        var elsewhere = ShortTempPath();
+        Directory.CreateDirectory(root);
+        Directory.CreateDirectory(elsewhere, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        try
+        {
+            var tools = new ExternalTool();
+            var good = UnixSocketSecondInstanceChannel.TempFallbackPath(root, tools);
+            Assert.IsNotNull(good, "A fresh folder of the current user passes.");
+            var folder = Path.GetDirectoryName(good)!;
+            StringAssert.Matches(Path.GetFileName(folder), new System.Text.RegularExpressions.Regex("^printman-[0-9]+$"));
+
+            Directory.Delete(folder);
+            Directory.CreateSymbolicLink(folder, elsewhere);
+            Assert.IsNull(UnixSocketSecondInstanceChannel.TempFallbackPath(root, tools), "A symlinked folder is rejected.");
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+            Directory.Delete(elsewhere, recursive: true);
         }
     }
 
@@ -613,7 +755,7 @@ public sealed class StartMinimizedTests
         }
 
         using var channel = new UnixSocketSecondInstanceChannel("/tmp/" + new string('a', 200) + "/s.sock");
-        Assert.IsFalse(channel.TryOpenAsFirstInstance());
+        Assert.AreEqual(ChannelOpenResult.Unavailable, channel.TryOpenAsFirstInstance());
         Assert.IsFalse(channel.TrySignalFirstInstance());
     }
 
@@ -629,7 +771,7 @@ public sealed class StartMinimizedTests
         var name = "Printman.Desktop.Show.Test." + Guid.NewGuid().ToString("N");
         var signals = 0;
         using var first = new NamedEventSecondInstanceChannel(name);
-        Assert.IsTrue(first.TryOpenAsFirstInstance());
+        Assert.AreEqual(ChannelOpenResult.Opened, first.TryOpenAsFirstInstance());
 
         using var second = new NamedEventSecondInstanceChannel(name);
         Assert.IsTrue(second.TrySignalFirstInstance(), "A signal before the listener starts stays set.");
