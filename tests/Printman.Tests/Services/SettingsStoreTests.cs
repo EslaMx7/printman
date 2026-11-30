@@ -59,6 +59,28 @@ public sealed class SettingsStoreTests
     }
 
     [TestMethod]
+    public void Load_WithTheDroppedTrayNoticeKey_IgnoresIt_AndKeepsSchemaV2()
+    {
+        using var dir = new TempDirectory();
+        SettingsStore.OverrideConfigDirectory = dir.Path;
+        SettingsStore.OverrideIsMacOS = false;
+        File.WriteAllText(
+            SettingsStore.GetSettingsPath(),
+            """{"schemaVersion":2,"general":{"startMinimized":true,"launchAtLogin":false,"autoStartServer":true,"trayNoticeShown":true}}""");
+
+        var loaded = SettingsStore.Load();
+
+        Assert.IsTrue(loaded.General.StartMinimized);
+        Assert.IsTrue(loaded.General.AutoStartServer);
+        Assert.AreEqual(2, loaded.SchemaVersion);
+
+        SettingsStore.Save(loaded);
+        Assert.IsFalse(
+            File.ReadAllText(SettingsStore.GetSettingsPath()).Contains("trayNoticeShown"),
+            "The next save drops the old key.");
+    }
+
+    [TestMethod]
     public void Save_ThenLoad_RoundTrips_AndLeavesNoTempFile()
     {
         using var dir = new TempDirectory();

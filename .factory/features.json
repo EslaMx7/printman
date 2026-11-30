@@ -106,7 +106,7 @@
       "id": "F-008",
       "title": "Settings window with tabs and the restart to apply bar",
       "priority": 2,
-      "status": "in_progress",
+      "status": "verified",
       "dependsOn": [
         "F-007"
       ],
@@ -116,13 +116,13 @@
         "Restart bar shows only for server-affecting settings",
         "Every control has an AutomationId and a Strings.resx key"
       ],
-      "passes": false
+      "passes": true
     },
     {
       "id": "F-009",
       "title": "Start minimized to the tray",
       "priority": 2,
-      "status": "todo",
+      "status": "in_progress",
       "dependsOn": [
         "F-007"
       ],

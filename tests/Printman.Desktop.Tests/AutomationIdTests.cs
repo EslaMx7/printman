@@ -170,6 +170,7 @@ public sealed class AutomationIdTests
                 CollectionAssert.IsSubsetOf(
                     new[]
                     {
+                        AutomationIds.SettingsStartMinimized,
                         AutomationIds.SettingsAutoStart,
                         AutomationIds.SettingsSharingEnabled,
                         AutomationIds.SettingsShareAll,

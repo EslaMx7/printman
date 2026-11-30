@@ -30,6 +30,12 @@ public partial class MainWindow : Window
     private AboutWindow? _aboutWindow;
     private SettingsWindow? _settingsWindow;
 
+    /// <summary>The open Settings window, if any. Tests read it.</summary>
+    internal SettingsWindow? OpenSettingsWindow => _settingsWindow;
+
+    /// <summary>The open About window, if any. Tests read it.</summary>
+    internal AboutWindow? OpenAboutWindow => _aboutWindow;
+
     public MainWindow()
     {
         InitializeComponent();
@@ -65,6 +71,24 @@ public partial class MainWindow : Window
     }
 
     public void MarkQuitting() => _isQuitting = true;
+
+    /// <summary>
+    /// Shows, restores, and activates the window from the tray, the Dock, or a second launch.
+    /// </summary>
+    public void ShowFromTray()
+    {
+        if (!IsVisible)
+        {
+            Show();
+        }
+
+        if (WindowState == WindowState.Minimized)
+        {
+            WindowState = WindowState.Normal;
+        }
+
+        Activate();
+    }
 
     public void ShowNotice(string message)
     {
