@@ -282,17 +282,7 @@ public partial class App : Avalonia.Application
         about.Show();
     }
 
-    private void ShowSettingsWindow()
-    {
-        if (_mainWindow != null)
-        {
-            _mainWindow.ShowSettingsWindow();
-            return;
-        }
-
-        var settings = new SettingsWindow(_serverManager, _settingsService);
-        settings.Show();
-    }
+    private void ShowSettingsWindow() => _mainWindow?.ShowSettingsWindow();
 
     private async Task TogglePrinterFromTrayAsync(string printerName, IReadOnlyList<PrinterInfo> printers)
     {

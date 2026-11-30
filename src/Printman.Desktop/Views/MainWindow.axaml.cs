@@ -108,11 +108,15 @@ public partial class MainWindow : Window
         }
     }
 
-    /// <summary>Opens the Settings window once. Reopening activates the existing instance.</summary>
+    /// <summary>Opens the Settings window once. Reopening restores and activates the existing instance.</summary>
     public void ShowSettingsWindow()
     {
         if (_settingsWindow != null)
         {
+            if (_settingsWindow.WindowState == WindowState.Minimized)
+            {
+                _settingsWindow.WindowState = WindowState.Normal;
+            }
             _settingsWindow.Activate();
             return;
         }
@@ -123,10 +127,12 @@ public partial class MainWindow : Window
 
         if (IsVisible)
         {
+            settings.WindowStartupLocation = WindowStartupLocation.CenterOwner;
             settings.Show(this);
         }
         else
         {
+            settings.WindowStartupLocation = WindowStartupLocation.CenterScreen;
             settings.Show();
         }
     }
