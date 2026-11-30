@@ -22,6 +22,8 @@
     -->
     <Sources>
       <Exclude>
+        <!-- Source-generated code (System.Text.Json source generation, global usings, assembly info) lives under obj/. -->
+        <Source>.*[\\/]obj[\\/].*</Source>
         <Source>.*[\\/]Program\.cs$</Source>
         <Source>.*[\\/]CLI[\\/]CliHandler\.cs$</Source>
         <Source>.*[\\/]Interactive[\\/].*\.cs$</Source>

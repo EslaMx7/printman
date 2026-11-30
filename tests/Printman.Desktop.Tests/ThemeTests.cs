@@ -11,6 +11,7 @@ using Printman.Core.Models;
 using Printman.Desktop.Services;
 using Printman.Desktop.Themes;
 using Printman.Desktop.Views;
+using Printman.Services;
 
 namespace Printman.Desktop.Tests;
 
@@ -147,7 +148,7 @@ public sealed class ThemeTests
         await Session.Dispatch(() =>
         {
             var serverManager = new DesktopServerManager();
-            var window = new MainWindow(serverManager, new WebUiPresenter(), new DesktopSettings());
+            var window = new MainWindow(serverManager, new WebUiPresenter(), new SettingsService(new Settings()));
             window.Show();
             try
             {
@@ -182,7 +183,7 @@ public sealed class ThemeTests
         await Session.Dispatch(() =>
         {
             var serverManager = new DesktopServerManager();
-            var window = new MainWindow(serverManager, new WebUiPresenter(), new DesktopSettings());
+            var window = new MainWindow(serverManager, new WebUiPresenter(), new SettingsService(new Settings()));
             window.Show();
             try
             {
