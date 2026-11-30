@@ -211,7 +211,7 @@ Estimates total about 38 hours (T1 6, T2 8, T3 4, T4 8, T5 2, T6 4, T7 4, T8 2).
 - [x] Add F-007 to F-012 to `.factory/features.json`
 - [x] Add the Settings system section to the app-factory spec and design docs
 - [x] Add the compound rule to `registry/rules.yml` and pass `factory doctor`
-- [ ] Owner approves spec.md and design.md
+- [x] Owner approves spec.md and design.md
 
 Result: PR #24, merge commit pending.
 
