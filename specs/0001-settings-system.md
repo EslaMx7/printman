@@ -234,7 +234,7 @@ Result: PR #24, merge commit 04910f5.
 Acceptance: `./scripts/verify.sh` exits 0. No new NuGet packages. System.Text.Json source generation only.
 Tests: loader, migration, atomic write, quarantine, `removeBy` gate.
 
-Result: TBD.
+Result: PR #25 (https://github.com/EslaMx7/printman/pull/25).
 
 ### T2. Settings window and tab move
 
