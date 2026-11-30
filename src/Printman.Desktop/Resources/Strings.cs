@@ -15,6 +15,27 @@ public static class Strings
     /// <summary>About Printman</summary>
     public static string About_WindowTitle => Loc.Get(nameof(About_WindowTitle));
 
+    /// <summary>Printman Settings</summary>
+    public static string Settings_WindowTitle => Loc.Get(nameof(Settings_WindowTitle));
+
+    /// <summary>General</summary>
+    public static string Settings_TabGeneral => Loc.Get(nameof(Settings_TabGeneral));
+
+    /// <summary>Printing</summary>
+    public static string Settings_TabPrinting => Loc.Get(nameof(Settings_TabPrinting));
+
+    /// <summary>Sharing</summary>
+    public static string Settings_TabSharing => Loc.Get(nameof(Settings_TabSharing));
+
+    /// <summary>Web UI</summary>
+    public static string Settings_TabWebUi => Loc.Get(nameof(Settings_TabWebUi));
+
+    /// <summary>Restart sharing to apply</summary>
+    public static string Settings_RestartBarText => Loc.Get(nameof(Settings_RestartBarText));
+
+    /// <summary>No printing settings yet.</summary>
+    public static string Printing_Empty => Loc.Get(nameof(Printing_Empty));
+
     /// <summary>Stopped</summary>
     public static string Status_Stopped => Loc.Get(nameof(Status_Stopped));
 
@@ -117,6 +138,9 @@ public static class Strings
     /// <summary>Apply &amp; Restart</summary>
     public static string Action_ApplyRestart => Loc.Get(nameof(Action_ApplyRestart));
 
+    /// <summary>Open Settings</summary>
+    public static string Action_OpenSettings => Loc.Get(nameof(Action_OpenSettings));
+
     /// <summary>Open Web UI</summary>
     public static string Action_OpenWebUi => Loc.Get(nameof(Action_OpenWebUi));
 
@@ -125,9 +149,6 @@ public static class Strings
 
     /// <summary>Retry</summary>
     public static string Action_Retry => Loc.Get(nameof(Action_Retry));
-
-    /// <summary>Refresh</summary>
-    public static string Action_Refresh => Loc.Get(nameof(Action_Refresh));
 
     /// <summary>Copy URL</summary>
     public static string Action_CopyUrl => Loc.Get(nameof(Action_CopyUrl));
@@ -162,19 +183,19 @@ public static class Strings
     /// <summary>Releases</summary>
     public static string Action_Releases => Loc.Get(nameof(Action_Releases));
 
-    /// <summary>Share Printers (AirPrint / Mopria)</summary>
+    /// <summary>Enable sharing</summary>
     public static string Option_ShareAirPrint => Loc.Get(nameof(Option_ShareAirPrint));
 
-    /// <summary>Share all</summary>
+    /// <summary>Share all printers</summary>
     public static string Option_ShareAll => Loc.Get(nameof(Option_ShareAll));
 
-    /// <summary>Web UI Dashboard</summary>
+    /// <summary>Enable web UI</summary>
     public static string Option_WebUiDashboard => Loc.Get(nameof(Option_WebUiDashboard));
 
     /// <summary>Require PIN</summary>
     public static string Option_RequirePin => Loc.Get(nameof(Option_RequirePin));
 
-    /// <summary>Start automatically when Printman opens</summary>
+    /// <summary>Auto-start sharing</summary>
     public static string Option_AutoStart => Loc.Get(nameof(Option_AutoStart));
 
     /// <summary>Port:</summary>
@@ -342,6 +363,9 @@ public static class Strings
     /// <summary>Open Printman</summary>
     public static string Tray_Open => Loc.Get(nameof(Tray_Open));
 
+    /// <summary>Settings...</summary>
+    public static string Tray_Settings => Loc.Get(nameof(Tray_Settings));
+
     /// <summary>Printers</summary>
     public static string Tray_Printers => Loc.Get(nameof(Tray_Printers));
 
@@ -369,6 +393,9 @@ public static class Strings
     /// <summary>Apply changes and restart sharing</summary>
     public static string A11y_ApplyRestart => Loc.Get(nameof(A11y_ApplyRestart));
 
+    /// <summary>Open Printman settings</summary>
+    public static string A11y_OpenSettings => Loc.Get(nameof(A11y_OpenSettings));
+
     /// <summary>Open Web UI in browser</summary>
     public static string A11y_OpenWebUi => Loc.Get(nameof(A11y_OpenWebUi));
 
@@ -380,9 +407,6 @@ public static class Strings
 
     /// <summary>Share all printers</summary>
     public static string A11y_ShareAll => Loc.Get(nameof(A11y_ShareAll));
-
-    /// <summary>Refresh printer list</summary>
-    public static string A11y_RefreshPrinters => Loc.Get(nameof(A11y_RefreshPrinters));
 
     /// <summary>Enable Web UI dashboard</summary>
     public static string A11y_EnableWebUi => Loc.Get(nameof(A11y_EnableWebUi));

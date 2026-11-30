@@ -14,27 +14,17 @@ namespace Printman.Desktop.Views;
 public static class AutomationIds
 {
     // Main window: header
-    public const string MainApplyRestart = "main.apply-restart";
     public const string MainOpenWebUi = "main.open-web-ui";
     public const string MainPrimaryAction = "main.primary-action";
     public const string MainStatusBadge = "main.status-badge";
     public const string MainSubtitle = "main.subtitle";
+    public const string MainOpenSettings = "main.open-settings";
 
     // Main window: alert banner
     public const string MainAlertTitle = "main.alert.title";
     public const string MainAlertBody = "main.alert.body";
     public const string MainAlertCopy = "main.alert.copy-fix";
     public const string MainAlertRetry = "main.alert.retry";
-
-    // Main window: printer sharing and options
-    public const string MainEnableSharing = "main.enable-sharing";
-    public const string MainShareAll = "main.share-all";
-    public const string MainRefreshPrinters = "main.refresh-printers";
-    public const string MainEnableWebUi = "main.enable-web-ui";
-    public const string MainWebPort = "main.web-port";
-    public const string MainRequirePin = "main.require-pin";
-    public const string MainCustomPin = "main.custom-pin";
-    public const string MainAutoStart = "main.auto-start";
 
     // Main window: connection and shared printers
     public const string MainLanUrlSelector = "main.lan-url.selector";
@@ -56,6 +46,29 @@ public static class AutomationIds
     public const string MainFooterWebsite = "main.footer.website";
     public const string MainFooterAbout = "main.footer.about";
 
+    // Settings window: tabs
+    public const string SettingsTabGeneral = "settings.tab.general";
+    public const string SettingsTabPrinting = "settings.tab.printing";
+    public const string SettingsTabSharing = "settings.tab.sharing";
+    public const string SettingsTabWebUi = "settings.tab.web-ui";
+
+    // Settings window: General tab
+    public const string SettingsAutoStart = "settings.general.auto-start";
+
+    // Settings window: Sharing tab
+    public const string SettingsSharingEnabled = "settings.sharing.enabled";
+    public const string SettingsShareAll = "settings.sharing.share-all";
+
+    // Settings window: Web UI tab
+    public const string SettingsWebUiEnabled = "settings.web-ui.enabled";
+    public const string SettingsWebPort = "settings.web-ui.port";
+    public const string SettingsRequirePin = "settings.web-ui.require-pin";
+    public const string SettingsCustomPin = "settings.web-ui.pin";
+
+    // Settings window: restart bar
+    public const string SettingsRestartBar = "settings.restart-bar";
+    public const string SettingsApplyRestart = "settings.apply-restart";
+
     // About window
     public const string AboutVersion = "about.version";
     public const string AboutUpdateStatus = "about.update-status";
@@ -74,6 +87,7 @@ public static class AutomationIds
     // Tray menu items (NativeMenuItem has no AutomationProperties, see TrayMenuIds)
     public const string TrayStatus = "tray.status";
     public const string TrayOpen = "tray.open";
+    public const string TraySettings = "tray.settings";
     public const string TrayStartSharing = "tray.start-sharing";
     public const string TrayStopSharing = "tray.stop-sharing";
     public const string TrayPrinters = "tray.printers";
@@ -87,8 +101,8 @@ public static class AutomationIds
     public const string TrayAbout = "tray.about";
     public const string TrayQuit = "tray.quit";
 
-    /// <summary>ID for a dynamic printer checkbox in the printer list.</summary>
-    public static string PrinterCheckBox(string printerName) => $"main.printer.{Slug(printerName)}";
+    /// <summary>ID for one printer checkbox in the Settings Sharing tab.</summary>
+    public static string SettingsPrinter(string printerName) => $"settings.sharing.printer.{Slug(printerName)}";
 
     /// <summary>ID for the copy button of one shared printer card.</summary>
     public static string SharedPrinterCopy(string printerName) => $"main.shared-printer.{Slug(printerName)}.copy";

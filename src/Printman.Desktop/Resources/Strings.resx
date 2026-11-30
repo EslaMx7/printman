@@ -18,6 +18,34 @@
     <value>About Printman</value>
     <comment>About window title</comment>
   </data>
+  <data name="Settings_WindowTitle" xml:space="preserve">
+    <value>Printman Settings</value>
+    <comment>Settings window title</comment>
+  </data>
+  <data name="Settings_TabGeneral" xml:space="preserve">
+    <value>General</value>
+    <comment>Settings tab</comment>
+  </data>
+  <data name="Settings_TabPrinting" xml:space="preserve">
+    <value>Printing</value>
+    <comment>Settings tab</comment>
+  </data>
+  <data name="Settings_TabSharing" xml:space="preserve">
+    <value>Sharing</value>
+    <comment>Settings tab</comment>
+  </data>
+  <data name="Settings_TabWebUi" xml:space="preserve">
+    <value>Web UI</value>
+    <comment>Settings tab</comment>
+  </data>
+  <data name="Settings_RestartBarText" xml:space="preserve">
+    <value>Restart sharing to apply</value>
+    <comment>Restart bar text</comment>
+  </data>
+  <data name="Printing_Empty" xml:space="preserve">
+    <value>No printing settings yet.</value>
+    <comment>Printing tab placeholder</comment>
+  </data>
   <data name="Status_Stopped" xml:space="preserve">
     <value>Stopped</value>
     <comment>Status badge</comment>
@@ -152,7 +180,11 @@
   </data>
   <data name="Action_ApplyRestart" xml:space="preserve">
     <value>Apply &amp; Restart</value>
-    <comment>Header button</comment>
+    <comment>Restart bar button</comment>
+  </data>
+  <data name="Action_OpenSettings" xml:space="preserve">
+    <value>Open Settings</value>
+    <comment>Main window button</comment>
   </data>
   <data name="Action_OpenWebUi" xml:space="preserve">
     <value>Open Web UI</value>
@@ -165,10 +197,6 @@
   <data name="Action_Retry" xml:space="preserve">
     <value>Retry</value>
     <comment>Alert button</comment>
-  </data>
-  <data name="Action_Refresh" xml:space="preserve">
-    <value>Refresh</value>
-    <comment>Printer list button</comment>
   </data>
   <data name="Action_CopyUrl" xml:space="preserve">
     <value>Copy URL</value>
@@ -215,15 +243,15 @@
     <comment>About window link</comment>
   </data>
   <data name="Option_ShareAirPrint" xml:space="preserve">
-    <value>Share Printers (AirPrint / Mopria)</value>
+    <value>Enable sharing</value>
     <comment>Checkbox</comment>
   </data>
   <data name="Option_ShareAll" xml:space="preserve">
-    <value>Share all</value>
+    <value>Share all printers</value>
     <comment>Checkbox</comment>
   </data>
   <data name="Option_WebUiDashboard" xml:space="preserve">
-    <value>Web UI Dashboard</value>
+    <value>Enable web UI</value>
     <comment>Checkbox</comment>
   </data>
   <data name="Option_RequirePin" xml:space="preserve">
@@ -231,7 +259,7 @@
     <comment>Checkbox</comment>
   </data>
   <data name="Option_AutoStart" xml:space="preserve">
-    <value>Start automatically when Printman opens</value>
+    <value>Auto-start sharing</value>
     <comment>Checkbox</comment>
   </data>
   <data name="Label_Port" xml:space="preserve">
@@ -255,7 +283,7 @@
     <comment>Idle panel</comment>
   </data>
   <data name="Idle_Step1" xml:space="preserve">
-    <value>1. Select the printers to share in the printer list (or enable Web UI).</value>
+    <value>1. Open Settings to choose printers to share and turn on the Web UI.</value>
     <comment>Idle panel</comment>
   </data>
   <data name="Idle_Step2" xml:space="preserve">
@@ -454,6 +482,10 @@
     <value>Open Printman</value>
     <comment>Tray item</comment>
   </data>
+  <data name="Tray_Settings" xml:space="preserve">
+    <value>Settings...</value>
+    <comment>Tray item</comment>
+  </data>
   <data name="Tray_Printers" xml:space="preserve">
     <value>Printers</value>
     <comment>Tray item</comment>
@@ -490,6 +522,10 @@
     <value>Apply changes and restart sharing</value>
     <comment>Accessible name</comment>
   </data>
+  <data name="A11y_OpenSettings" xml:space="preserve">
+    <value>Open Printman settings</value>
+    <comment>Accessible name</comment>
+  </data>
   <data name="A11y_OpenWebUi" xml:space="preserve">
     <value>Open Web UI in browser</value>
     <comment>Accessible name</comment>
@@ -504,10 +540,6 @@
   </data>
   <data name="A11y_ShareAll" xml:space="preserve">
     <value>Share all printers</value>
-    <comment>Accessible name</comment>
-  </data>
-  <data name="A11y_RefreshPrinters" xml:space="preserve">
-    <value>Refresh printer list</value>
     <comment>Accessible name</comment>
   </data>
   <data name="A11y_EnableWebUi" xml:space="preserve">

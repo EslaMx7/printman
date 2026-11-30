@@ -143,6 +143,10 @@ public partial class App : Avalonia.Application
         openWindowItem.Click += (_, _) => ShowMainWindow();
         menu.Items.Add(openWindowItem);
 
+        var settingsItem = TrayMenuIds.Create(AutomationIds.TraySettings, Strings.Tray_Settings);
+        settingsItem.Click += (_, _) => ShowSettingsWindow();
+        menu.Items.Add(settingsItem);
+
         menu.Items.Add(new NativeMenuItemSeparator());
 
         if (state == DesktopServerState.Running)
@@ -276,6 +280,18 @@ public partial class App : Avalonia.Application
 
         var about = new AboutWindow(_webUiPresenter, _updateChecker, checkForUpdates);
         about.Show();
+    }
+
+    private void ShowSettingsWindow()
+    {
+        if (_mainWindow != null)
+        {
+            _mainWindow.ShowSettingsWindow();
+            return;
+        }
+
+        var settings = new SettingsWindow(_serverManager, _settingsService);
+        settings.Show();
     }
 
     private async Task TogglePrinterFromTrayAsync(string printerName, IReadOnlyList<PrinterInfo> printers)
