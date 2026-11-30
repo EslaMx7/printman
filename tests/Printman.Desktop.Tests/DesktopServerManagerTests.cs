@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Sockets;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Printman.Core.Abstractions;
 using Printman.Core.Models;
 using Printman.Desktop.Services;
 using Printman.Services;
@@ -23,6 +24,17 @@ public sealed class DesktopServerManagerTests
             settingsService,
             provider.GetRequiredService<SettingsService>(),
             "The provider built by the server manager must resolve the app's single SettingsService.");
+    }
+
+    [TestMethod]
+    public async Task BuildServiceProvider_WrapsThePlatformPrintServiceWithThePolicy()
+    {
+        await using var manager = new DesktopServerManager(new SettingsService(new Settings()));
+        using var provider = manager.BuildServiceProvider();
+
+        Assert.IsInstanceOfType<MonochromePolicyPrintService>(
+            provider.GetRequiredService<IPrintService>(),
+            "Every print path must go through the policy decorator. Do not register the platform service directly.");
     }
 
     [TestMethod]
