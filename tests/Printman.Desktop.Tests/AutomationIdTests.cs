@@ -8,6 +8,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Printman.Core.Models;
 using Printman.Desktop.Services;
 using Printman.Desktop.Views;
+using Printman.Services;
 
 namespace Printman.Desktop.Tests;
 
@@ -109,7 +110,7 @@ public sealed class AutomationIdTests
                 .GetSetMethod(nonPublic: true)!
                 .Invoke(serverManager, [printers]);
 
-            var window = new MainWindow(serverManager, new WebUiPresenter(), new DesktopSettings());
+            var window = new MainWindow(serverManager, new WebUiPresenter(), new SettingsService(new Settings()));
             window.Show();
             try
             {

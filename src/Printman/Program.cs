@@ -82,6 +82,9 @@ public static class Program
 
     public static void ConfigureServices(IServiceCollection services)
     {
+        // Shared settings, loaded lazily on first resolve (the CLI does not read settings yet).
+        services.AddSingleton(_ => new SettingsService(SettingsStore.Load()));
+
         // OS print system: Windows spooler + GDI+, or CUPS on Linux / macOS (chosen at build time, see Printman.csproj)
 #if WINDOWS
         services.AddSingleton<IPrinterDiscoveryService, WindowsPrinterDiscoveryService>();

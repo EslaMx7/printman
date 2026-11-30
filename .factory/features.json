@@ -91,7 +91,7 @@
       "id": "F-007",
       "title": "Settings foundation: SettingsService, schema v2, migration, atomic write, and feature flag registry",
       "priority": 1,
-      "status": "todo",
+      "status": "in_progress",
       "dependsOn": [],
       "acceptanceCriteria": [
         "SettingsService with Current, Update, and Changed lives in Core",

@@ -213,7 +213,7 @@ Estimates total about 38 hours (T1 6, T2 8, T3 4, T4 8, T5 2, T6 4, T7 4, T8 2).
 - [x] Add the compound rule to `registry/rules.yml` and pass `factory doctor`
 - [x] Owner approves spec.md and design.md
 
-Result: PR #24, merge commit pending.
+Result: PR #24, merge commit 04910f5.
 
 ### T1. Settings foundation
 
@@ -222,19 +222,19 @@ Result: PR #24, merge commit pending.
 - Dependencies: T0
 - Estimate: 6 hours
 
-- [ ] Add the sectioned `Settings` model with `schemaVersion: 2`
-- [ ] Add `SettingsService` with `Current`, `Update`, and `Changed`
-- [ ] Add config path resolution for all three OS families
-- [ ] Add one-time `desktop.json` migration that never deletes the old file
-- [ ] Add atomic write and corrupt file quarantine
-- [ ] Add the feature flag registry with `removeBy`
-- [ ] Register the service in DI and replace the four save sites
-- [ ] Unit tests pass and coverage ratchet holds
+- [x] Add the sectioned `Settings` model with `schemaVersion: 2`
+- [x] Add `SettingsService` with `Current`, `Update`, and `Changed`
+- [x] Add config path resolution for all three OS families
+- [x] Add one-time `desktop.json` migration that never deletes the old file
+- [x] Add atomic write and corrupt file quarantine
+- [x] Add the feature flag registry with `removeBy`
+- [x] Register the service in DI and replace the four save sites
+- [x] Unit tests pass and coverage ratchet holds
 
 Acceptance: `./scripts/verify.sh` exits 0. No new NuGet packages. System.Text.Json source generation only.
 Tests: loader, migration, atomic write, quarantine, `removeBy` gate.
 
-Result: TBD.
+Result: PR #25 (https://github.com/EslaMx7/printman/pull/25).
 
 ### T2. Settings window and tab move
 

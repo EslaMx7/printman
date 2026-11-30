@@ -11,6 +11,7 @@ using Printman.Desktop.Localization;
 using Printman.Desktop.Resources;
 using Printman.Desktop.Services;
 using Printman.Desktop.Themes;
+using Printman.Services;
 
 namespace Printman.Desktop.Views;
 
@@ -18,7 +19,7 @@ public partial class MainWindow : Window
 {
     private readonly DesktopServerManager _serverManager;
     private readonly WebUiPresenter _webUiPresenter;
-    private readonly DesktopSettings _settings;
+    private readonly SettingsService _settingsService;
     private readonly UpdateChecker _updateChecker;
 
     private bool _isSuppressingUiEvents;
@@ -35,22 +36,24 @@ public partial class MainWindow : Window
         Loc.FollowFlowDirection(this);
         _serverManager = null!;
         _webUiPresenter = null!;
-        _settings = new DesktopSettings();
+        _settingsService = new SettingsService(new Settings());
         _updateChecker = new UpdateChecker();
     }
 
     public MainWindow(
         DesktopServerManager serverManager,
         WebUiPresenter webUiPresenter,
-        DesktopSettings settings,
+        SettingsService settingsService,
         UpdateChecker? updateChecker = null)
     {
         InitializeComponent();
         Loc.FollowFlowDirection(this);
         _serverManager = serverManager;
         _webUiPresenter = webUiPresenter;
-        _settings = settings;
+        _settingsService = settingsService;
         _updateChecker = updateChecker ?? new UpdateChecker();
+
+        _settingsService.Changed += OnSettingsChangedFromService;
 
         LoadSettingsIntoControls();
 
@@ -67,14 +70,25 @@ public partial class MainWindow : Window
 
     public void MarkQuitting() => _isQuitting = true;
 
-    public void ReloadSettingsFromExternal()
+    private void OnSettingsChangedFromService(object? source) =>
+        Dispatcher.UIThread.Post(() => ReloadSettingsFromExternal(source));
+
+    /// <summary>
+    /// Reloads the controls after an external settings change. A change the window itself made
+    /// is skipped, so keyboard focus survives the reload. An external (tray) change clears the
+    /// pending-restart flag so the Apply and Restart bar hides.
+    /// </summary>
+    public void ReloadSettingsFromExternal(object? source = null)
     {
-        Dispatcher.UIThread.Post(() =>
+        if (ReferenceEquals(source, this))
         {
-            LoadSettingsIntoControls();
-            _hasPendingSettingsChanges = false;
-            RefreshView();
-        });
+            return;
+        }
+
+        LoadSettingsIntoControls();
+        RebuildPrintersList(_serverManager.InstalledPrinters);
+        _hasPendingSettingsChanges = false;
+        ApplyRestartButton.IsVisible = false;
     }
 
     public void ShowNotice(string message)
@@ -162,16 +176,17 @@ public partial class MainWindow : Window
 
     private void LoadSettingsIntoControls()
     {
+        var settings = _settingsService.Current;
         _isSuppressingUiEvents = true;
         try
         {
-            ShareAllCheckBox.IsChecked = _settings.ShareAllPrinters;
-            EnableSharingCheckBox.IsChecked = _settings.EnableSharing;
-            EnableWebUiCheckBox.IsChecked = _settings.EnableWebUi;
-            WebPortTextBox.Text = (_settings.WebPort > 0 ? _settings.WebPort : ServerDefaults.WebPort).ToString();
-            RequirePinCheckBox.IsChecked = _settings.RequirePin;
-            CustomPinTextBox.Text = _settings.CustomPin ?? "";
-            AutoStartCheckBox.IsChecked = _settings.AutoStartServer;
+            ShareAllCheckBox.IsChecked = settings.Sharing.ShareAllPrinters;
+            EnableSharingCheckBox.IsChecked = settings.Sharing.Enabled;
+            EnableWebUiCheckBox.IsChecked = settings.WebUi.Enabled;
+            WebPortTextBox.Text = (settings.WebUi.Port > 0 ? settings.WebUi.Port : ServerDefaults.WebPort).ToString();
+            RequirePinCheckBox.IsChecked = settings.WebUi.RequirePin;
+            CustomPinTextBox.Text = settings.WebUi.Pin ?? "";
+            AutoStartCheckBox.IsChecked = settings.General.AutoStartServer;
             UpdateOptionControlEnabledStates();
         }
         finally
@@ -195,34 +210,38 @@ public partial class MainWindow : Window
 
     private void SaveControlsToSettings()
     {
-        _settings.ShareAllPrinters = ShareAllCheckBox.IsChecked == true;
-        _settings.EnableSharing = EnableSharingCheckBox.IsChecked == true;
-        _settings.EnableWebUi = EnableWebUiCheckBox.IsChecked == true;
+        int? port = int.TryParse(WebPortTextBox.Text?.Trim(), out int parsed) && parsed is >= 1 and <= 65535
+            ? parsed
+            : null;
 
-        if (int.TryParse(WebPortTextBox.Text?.Trim(), out int port) && port is >= 1 and <= 65535)
+        _settingsService.Update(s =>
         {
-            _settings.WebPort = port;
-        }
-        else
+            s.Sharing.ShareAllPrinters = ShareAllCheckBox.IsChecked == true;
+            s.Sharing.Enabled = EnableSharingCheckBox.IsChecked == true;
+            s.WebUi.Enabled = EnableWebUiCheckBox.IsChecked == true;
+            if (port is int p)
+            {
+                s.WebUi.Port = p;
+            }
+            s.WebUi.RequirePin = RequirePinCheckBox.IsChecked == true;
+            s.WebUi.Pin = string.IsNullOrWhiteSpace(CustomPinTextBox.Text)
+                ? null
+                : CustomPinTextBox.Text.Trim();
+            s.General.AutoStartServer = AutoStartCheckBox.IsChecked == true;
+        }, this);
+
+        if (port is null)
         {
             _isSuppressingUiEvents = true;
             try
             {
-                WebPortTextBox.Text = (_settings.WebPort > 0 ? _settings.WebPort : ServerDefaults.WebPort).ToString();
+                WebPortTextBox.Text = _settingsService.Current.WebUi.Port.ToString();
             }
             finally
             {
                 _isSuppressingUiEvents = false;
             }
         }
-
-        _settings.RequirePin = RequirePinCheckBox.IsChecked == true;
-        _settings.CustomPin = string.IsNullOrWhiteSpace(CustomPinTextBox.Text)
-            ? null
-            : CustomPinTextBox.Text.Trim();
-        _settings.AutoStartServer = AutoStartCheckBox.IsChecked == true;
-
-        DesktopSettingsStore.Save(_settings);
     }
 
     private bool TryValidatePin([System.Diagnostics.CodeAnalysis.NotNullWhen(false)] out string? notice)
@@ -462,13 +481,13 @@ public partial class MainWindow : Window
             return;
         }
 
-        var selectedSet = new HashSet<string>(_settings.SelectedPrinters, StringComparer.OrdinalIgnoreCase);
+        var selectedSet = new HashSet<string>(_settingsService.Current.Sharing.SelectedPrinters, StringComparer.OrdinalIgnoreCase);
         if (selectedSet.Count == 0 && printers.FirstOrDefault(p => p.IsDefault) is { } defaultPrinter)
         {
             selectedSet.Add(defaultPrinter.Name);
         }
 
-        bool shareAll = _settings.ShareAllPrinters;
+        bool shareAll = _settingsService.Current.Sharing.ShareAllPrinters;
         var usedIds = new HashSet<string>(StringComparer.Ordinal);
         foreach (var printer in printers)
         {
@@ -488,13 +507,14 @@ public partial class MainWindow : Window
             {
                 if (_isSuppressingUiEvents) return;
 
-                _settings.SelectedPrinters = PrintersListPanel.Children
+                var selected = PrintersListPanel.Children
                     .OfType<CheckBox>()
                     .Where(box => box.IsChecked == true && box.Tag is string)
                     .Select(box => (string)box.Tag!)
                     .ToList();
 
-                DesktopSettingsStore.Save(_settings);
+                _settingsService.Update(s => s.Sharing.SelectedPrinters = selected, this);
+
                 if (_serverManager.State == DesktopServerState.Running)
                 {
                     _hasPendingSettingsChanges = true;
@@ -868,7 +888,7 @@ public partial class MainWindow : Window
         }
         else
         {
-            await _serverManager.StartAsync(_settings);
+            await _serverManager.StartAsync(_settingsService.Current);
         }
     }
 
@@ -888,7 +908,7 @@ public partial class MainWindow : Window
         ApplyRestartButton.IsVisible = false;
         try
         {
-            await _serverManager.RestartAsync(_settings);
+            await _serverManager.RestartAsync(_settingsService.Current);
         }
         finally
         {
@@ -967,7 +987,7 @@ public partial class MainWindow : Window
                 ShowNotice(pinNotice);
                 return;
             }
-            await _serverManager.StartAsync(_settings);
+            await _serverManager.StartAsync(_settingsService.Current);
         }
     }
 

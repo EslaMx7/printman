@@ -13,6 +13,7 @@ using Printman.Desktop.Controls;
 using Printman.Desktop.Services;
 using Printman.Desktop.Tests;
 using Printman.Desktop.Views;
+using Printman.Services;
 
 [assembly: AvaloniaTestApplication(typeof(TestApp))]
 
@@ -58,13 +59,13 @@ public sealed class MainWindowUiTests
     {
         _tempConfigDir = Path.Combine(Path.GetTempPath(), $"printman-ui-tests-{Guid.NewGuid():N}");
         Directory.CreateDirectory(_tempConfigDir);
-        DesktopSettingsStore.OverrideConfigDirectory = _tempConfigDir;
+        SettingsStore.OverrideConfigDirectory = _tempConfigDir;
     }
 
     [ClassCleanup]
     public static void ClassCleanup()
     {
-        DesktopSettingsStore.OverrideConfigDirectory = null;
+        SettingsStore.OverrideConfigDirectory = null;
         if (_tempConfigDir != null && Directory.Exists(_tempConfigDir))
         {
             try { Directory.Delete(_tempConfigDir, recursive: true); } catch { }
@@ -123,18 +124,14 @@ public sealed class MainWindowUiTests
                 openedUrls.Add(url);
                 return true;
             });
-            var settings = new DesktopSettings
+            var settings = new Settings
             {
-                EnableSharing = true,
-                ShareAllPrinters = true,
-                EnableWebUi = true,
-                WebPort = port1,
-                RequirePin = true,
-                CustomPin = "246810",
-                AutoStartServer = false
+                Sharing = new SharingSettings { Enabled = true, ShareAllPrinters = true },
+                WebUi = new WebUiSettings { Enabled = true, Port = port1, RequirePin = true, Pin = "246810" },
+                General = new GeneralSettings { AutoStartServer = false }
             };
 
-            var window = new MainWindow(serverManager, presenter, settings);
+            var window = new MainWindow(serverManager, presenter, new SettingsService(settings));
             window.Show();
 
             try
@@ -273,16 +270,14 @@ public sealed class MainWindowUiTests
         {
             var serverManager = new DesktopServerManager();
             var presenter = new WebUiPresenter();
-            var settings = new DesktopSettings
+            var settings = new Settings
             {
-                EnableSharing = false,
-                EnableWebUi = true,
-                WebPort = busyPort,
-                RequirePin = false,
-                AutoStartServer = false
+                Sharing = new SharingSettings { Enabled = false },
+                WebUi = new WebUiSettings { Enabled = true, Port = busyPort, RequirePin = false },
+                General = new GeneralSettings { AutoStartServer = false }
             };
 
-            var window = new MainWindow(serverManager, presenter, settings);
+            var window = new MainWindow(serverManager, presenter, new SettingsService(settings));
             window.Show();
 
             try
@@ -331,17 +326,14 @@ public sealed class MainWindowUiTests
         {
             var serverManager = new DesktopServerManager();
             var presenter = new WebUiPresenter();
-            var settings = new DesktopSettings
+            var settings = new Settings
             {
-                EnableSharing = false,
-                EnableWebUi = true,
-                WebPort = port,
-                RequirePin = true,
-                CustomPin = "12", // too short: contract is 4-8 characters
-                AutoStartServer = false
+                Sharing = new SharingSettings { Enabled = false },
+                WebUi = new WebUiSettings { Enabled = true, Port = port, RequirePin = true, Pin = "12" },
+                General = new GeneralSettings { AutoStartServer = false }
             };
 
-            var window = new MainWindow(serverManager, presenter, settings);
+            var window = new MainWindow(serverManager, presenter, new SettingsService(settings));
             window.Show();
 
             try
@@ -385,16 +377,14 @@ public sealed class MainWindowUiTests
         {
             var serverManager = new DesktopServerManager();
             var presenter = new WebUiPresenter();
-            var settings = new DesktopSettings
+            var settings = new Settings
             {
-                EnableSharing = true,
-                EnableWebUi = true,
-                WebPort = 5000,
-                RequirePin = false,
-                AutoStartServer = false
+                Sharing = new SharingSettings { Enabled = true },
+                WebUi = new WebUiSettings { Enabled = true, Port = 5000, RequirePin = false },
+                General = new GeneralSettings { AutoStartServer = false }
             };
 
-            var window = new MainWindow(serverManager, presenter, settings);
+            var window = new MainWindow(serverManager, presenter, new SettingsService(settings));
             window.Show();
 
             try
@@ -606,7 +596,7 @@ public sealed class MainWindowUiTests
                 () => "2.1.1");
 
             var serverManager = new DesktopServerManager();
-            var mainWindow = new MainWindow(serverManager, presenter, new DesktopSettings(), updateChecker);
+            var mainWindow = new MainWindow(serverManager, presenter, new SettingsService(new Settings()), updateChecker);
             var about = new AboutWindow(presenter, updateChecker);
             mainWindow.Show();
             about.Show(mainWindow);
@@ -677,7 +667,7 @@ public sealed class MainWindowUiTests
         await Session.Dispatch(() =>
         {
             var serverManager = new DesktopServerManager();
-            var window = new MainWindow(serverManager, new WebUiPresenter(), new DesktopSettings());
+            var window = new MainWindow(serverManager, new WebUiPresenter(), new SettingsService(new Settings()));
             window.Show();
 
             try
@@ -787,6 +777,51 @@ public sealed class MainWindowUiTests
     }
 
     [TestMethod]
+    public async Task ReloadSettingsFromExternal_SkipsSelfChange_AndReloadsExternalChange()
+    {
+        await Session.Dispatch(() =>
+        {
+            var serverManager = new DesktopServerManager();
+            var window = new MainWindow(serverManager, new WebUiPresenter(), new SettingsService(new Settings()));
+            window.Show();
+
+            try
+            {
+                var portBox = window.FindControl<TextBox>("WebPortTextBox")!;
+                var pendingField = typeof(MainWindow).GetField(
+                    "_hasPendingSettingsChanges",
+                    System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+                var suppressField = typeof(MainWindow).GetField(
+                    "_isSuppressingUiEvents",
+                    System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+
+                // Put a stale value in the control without triggering a save.
+                suppressField.SetValue(window, true);
+                portBox.Text = "stale";
+                suppressField.SetValue(window, false);
+
+                // A change tagged as this window must not reload the controls.
+                window.ReloadSettingsFromExternal(window);
+                Assert.AreEqual("stale", portBox.Text, "A self change must not reload the controls.");
+
+                // An external change reloads the controls and clears the pending restart flag.
+                pendingField.SetValue(window, true);
+                window.ReloadSettingsFromExternal(null);
+                Dispatcher.UIThread.RunJobs();
+                Assert.AreEqual("5000", portBox.Text, "An external change reloads the controls from settings.");
+                Assert.IsFalse((bool)pendingField.GetValue(window)!,
+                    "An external change clears the pending restart flag.");
+            }
+            finally
+            {
+                window.MarkQuitting();
+                window.Close();
+                serverManager.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            }
+        }, CancellationToken.None);
+    }
+
+    [TestMethod]
     public void QrCodeGenerator_EncodesUrlsCleanly()
     {
         var matrix = QrCodeGenerator.Encode("http://192.168.1.42:5050/?pin=246810");
@@ -796,93 +831,5 @@ public sealed class MainWindowUiTests
 
         Assert.IsNull(QrCodeGenerator.Encode(""));
         Assert.IsNull(QrCodeGenerator.Encode(new string('a', 400)));
-    }
-
-    [TestMethod]
-    public void DesktopSettingsStore_RoundTripsAndHandlesCorruptFile()
-    {
-        var originalDir = DesktopSettingsStore.OverrideConfigDirectory;
-        var tempDir = Path.Combine(Path.GetTempPath(), $"printman-settings-test-{Guid.NewGuid():N}");
-        try
-        {
-            DesktopSettingsStore.OverrideConfigDirectory = tempDir;
-
-            var loadedMissing = DesktopSettingsStore.Load();
-            Assert.IsTrue(loadedMissing.EnableSharing);
-            Assert.AreEqual(ServerDefaults.WebPort, loadedMissing.WebPort);
-
-            var saved = new DesktopSettings
-            {
-                EnableSharing = true,
-                ShareAllPrinters = false,
-                SelectedPrinters = ["Printer A", "Printer B"],
-                EnableWebUi = true,
-                WebPort = 5050,
-                RequirePin = true,
-                CustomPin = "654321",
-                AutoStartServer = true,
-                KeepCache = true
-            };
-            DesktopSettingsStore.Save(saved);
-
-            var reloaded = DesktopSettingsStore.Load();
-            CollectionAssert.AreEqual(new[] { "Printer A", "Printer B" }, reloaded.SelectedPrinters);
-            Assert.AreEqual(5050, reloaded.WebPort);
-            Assert.AreEqual("654321", reloaded.CustomPin);
-            Assert.IsTrue(reloaded.AutoStartServer);
-            Assert.IsTrue(reloaded.KeepCache);
-
-            File.WriteAllText(DesktopSettingsStore.GetConfigPath(), "{ invalid json");
-            var fallback = DesktopSettingsStore.Load();
-            Assert.AreEqual(ServerDefaults.WebPort, fallback.WebPort);
-        }
-        finally
-        {
-            DesktopSettingsStore.OverrideConfigDirectory = originalDir;
-            if (Directory.Exists(tempDir))
-            {
-                try { Directory.Delete(tempDir, recursive: true); } catch { }
-            }
-        }
-    }
-
-    [TestMethod]
-    public void DesktopSettingsStore_MigratesLegacyMacPort5000()
-    {
-        var originalDir = DesktopSettingsStore.OverrideConfigDirectory;
-        var originalMac = DesktopSettingsStore.OverrideIsMacOS;
-        var tempDir = Path.Combine(Path.GetTempPath(), $"printman-settings-migration-{Guid.NewGuid():N}");
-        try
-        {
-            DesktopSettingsStore.OverrideConfigDirectory = tempDir;
-            DesktopSettingsStore.OverrideIsMacOS = true;
-            Directory.CreateDirectory(tempDir);
-
-            // A file written by an older build keeps the old default; macOS moves it to 5050.
-            File.WriteAllText(DesktopSettingsStore.GetConfigPath(), """{"webPort":5000,"customPin":"123456"}""");
-            var migrated = DesktopSettingsStore.Load();
-            Assert.AreEqual(ServerDefaults.MacWebPort, migrated.WebPort);
-            Assert.AreEqual("123456", migrated.CustomPin);
-
-            // Any other user value is kept.
-            File.WriteAllText(DesktopSettingsStore.GetConfigPath(), """{"webPort":8080,"customPin":"123456"}""");
-            var custom = DesktopSettingsStore.Load();
-            Assert.AreEqual(8080, custom.WebPort);
-            Assert.AreEqual("123456", custom.CustomPin);
-
-            // Windows and Linux keep the legacy default.
-            DesktopSettingsStore.OverrideIsMacOS = false;
-            File.WriteAllText(DesktopSettingsStore.GetConfigPath(), """{"webPort":5000}""");
-            Assert.AreEqual(ServerDefaults.LegacyWebPort, DesktopSettingsStore.Load().WebPort);
-        }
-        finally
-        {
-            DesktopSettingsStore.OverrideConfigDirectory = originalDir;
-            DesktopSettingsStore.OverrideIsMacOS = originalMac;
-            if (Directory.Exists(tempDir))
-            {
-                try { Directory.Delete(tempDir, recursive: true); } catch { }
-            }
-        }
     }
 }
