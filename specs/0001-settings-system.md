@@ -251,7 +251,7 @@ Result: PR #24, merge commit 04910f5.
 Acceptance: `./scripts/verify.sh` exits 0. No new NuGet packages. System.Text.Json source generation only.
 Tests: loader, migration, atomic write, quarantine, `removeBy` gate.
 
-Result: PR #25 (https://github.com/EslaMx7/printman/pull/25), merge commit 2cba04f.
+Result: PR #25, merge commit 2cba04f.
 
 ### T2. Settings window and tab move
 
@@ -270,7 +270,7 @@ Result: PR #25 (https://github.com/EslaMx7/printman/pull/25), merge commit 2cba0
 Acceptance: Controls save instantly. The restart bar shows only for the server-affecting set.
 Tests: AutomationId and catalog parity tests pass. UI tests open each tab.
 
-Result: PR #26 (https://github.com/EslaMx7/printman/pull/26).
+Result: PR #26, merge commit d16cf24.
 
 ### T3. Start minimized
 
@@ -288,7 +288,7 @@ Result: PR #26 (https://github.com/EslaMx7/printman/pull/26).
 Acceptance: The window hides on all three platforms. Linux falls back to a visible window with no tray host.
 Tests: platform behavior unit tests. UI tests cover the hidden start, the second launch signal, and the tray fallback.
 
-Result: PR #28 (https://github.com/EslaMx7/printman/pull/28).
+Result: PR #28, merge commit 0fb2ee8.
 
 ### T4. Force black and white
 
@@ -317,7 +317,7 @@ Notes from the build:
 - The IPP printer attributes read the policy on every request. The DNS-SD TXT records are built once when sharing starts. A policy change shows in IPP at once and in Bonjour (`Color=F`) after a sharing restart. So the Force black and white checkbox shows the "Restart sharing to apply" bar while sharing runs. Job enforcement stays live.
 - `InteractiveWizard` has no color prompt, so it never asks for color and has nothing to override. Its jobs still go through the decorator.
 
-Result: PR #27 (https://github.com/EslaMx7/printman/pull/27).
+Result: PR #27, merge commit 161e6fc.
 
 ### T5. v2.4.0 release prep
 
@@ -326,15 +326,15 @@ Result: PR #27 (https://github.com/EslaMx7/printman/pull/27).
 - Dependencies: T2, T3, T4
 - Estimate: 2 hours plus owner
 
-- [ ] Write the `## [2.4.0]` CHANGELOG section
-- [ ] Run `./scripts/verify.sh` and confirm green
+- [x] Write the `## [2.4.0]` CHANGELOG section
+- [x] Run `./scripts/verify.sh` and confirm green
 - [ ] Owner pushes `release` and tags
 - [ ] Reply to issue #23
 
 Acceptance: Release workflow finds a `[2.4.0]` section. Owner merges by hand. Issue #23 answered.
 Tests: verify.sh and the changelog gate.
 
-Result: TBD.
+Result: PR for this close-out (docs only). Release stays open until the owner pushes `release`.
 
 ### T6. Launch at login
 

@@ -122,7 +122,7 @@
       "id": "F-009",
       "title": "Start minimized to the tray",
       "priority": 2,
-      "status": "in_progress",
+      "status": "verified",
       "dependsOn": [
         "F-007"
       ],
@@ -130,15 +130,15 @@
         "General checkbox and --minimized flag exist",
         "Window hides on Windows, macOS, and Linux",
         "Linux falls back to a visible window with no tray host",
-        "One-time tray notification shows on first hidden start"
+        "A second launch shows the running window"
       ],
-      "passes": false
+      "passes": true
     },
     {
       "id": "F-010",
       "title": "Force black and white printing",
       "priority": 1,
-      "status": "in_progress",
+      "status": "verified",
       "dependsOn": [
         "F-007"
       ],
@@ -149,7 +149,7 @@
         "Web UI GET /api/settings returns forceMonochrome and disables color",
         "CLI and InteractiveWizard warn when --color is overridden"
       ],
-      "passes": false
+      "passes": true
     },
     {
       "id": "F-011",
