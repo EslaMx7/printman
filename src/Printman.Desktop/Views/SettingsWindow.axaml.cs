@@ -266,6 +266,11 @@ public partial class SettingsWindow : Window
             return; // Auto-start is not a server-affecting change.
         }
 
+        if (ReferenceEquals(sender, ForceMonochromeCheckBox) && !_settingsService.Current.Sharing.Enabled)
+        {
+            return; // The policy is read per job. Only the DNS-SD TXT record, built when sharing starts, needs a restart.
+        }
+
         if (_serverManager.State == DesktopServerState.Running)
         {
             _hasServerAffectingChange = true;

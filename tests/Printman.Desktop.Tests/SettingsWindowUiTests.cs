@@ -201,6 +201,10 @@ public sealed class SettingsWindowUiTests
                 Assert.AreEqual("Force black and white", checkBox.Content);
                 Assert.AreEqual("settings.printing.force-monochrome",
                     Avalonia.Automation.AutomationProperties.GetAutomationId(checkBox));
+                StringAssert.Contains(
+                    Avalonia.Automation.AutomationProperties.GetName(checkBox),
+                    "Force black and white",
+                    "The accessible name must contain the visible label (WCAG 2.5.3).");
                 Assert.IsFalse(checkBox.IsChecked == true, "Force black and white defaults to off.");
 
                 // Instant save.
@@ -247,7 +251,52 @@ public sealed class SettingsWindowUiTests
     }
 
     [TestMethod]
-    public async Task PrintingTab_ForceMonochrome_ShowsRestartBarWhileRunning()
+    public async Task PrintingTab_ForceMonochrome_ShowsRestartBarWhileSharingRuns()
+    {
+        int port = GetFreeTcpPort();
+
+        await WithTempConfigAsync(() => Session.Dispatch(() =>
+        {
+            var serverManager = new DesktopServerManager();
+            var settings = new Settings
+            {
+                Sharing = new SharingSettings { Enabled = true, ShareAllPrinters = true },
+                WebUi = new WebUiSettings { Enabled = true, Port = port, RequirePin = false }
+            };
+            var settingsService = new SettingsService(settings);
+            var window = new SettingsWindow(serverManager, settingsService);
+            window.Show();
+            try
+            {
+                var restartBar = window.FindControl<Border>("RestartBar")!;
+                SelectTab(window, 1); // Printing
+
+                // While stopped, the change saves and shows no bar.
+                var checkBox = window.FindControl<CheckBox>("ForceMonochromeCheckBox")!;
+                checkBox.IsChecked = true;
+                Dispatcher.UIThread.RunJobs();
+                Assert.IsFalse(restartBar.IsVisible);
+
+                var startTask = serverManager.StartAsync(settingsService.Current);
+                WaitUntil(() => serverManager.State == DesktopServerState.Running, TimeSpan.FromSeconds(10));
+                startTask.GetAwaiter().GetResult();
+                Dispatcher.UIThread.RunJobs();
+
+                // Bonjour TXT records are built at server start, so a policy change needs a restart to show there.
+                checkBox.IsChecked = false;
+                Dispatcher.UIThread.RunJobs();
+                Assert.IsTrue(restartBar.IsVisible, "The policy toggle shows the restart bar while sharing runs.");
+            }
+            finally
+            {
+                window.Close();
+                serverManager.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            }
+        }, CancellationToken.None));
+    }
+
+    [TestMethod]
+    public async Task PrintingTab_ForceMonochrome_ShowsNoRestartBarWhenSharingIsOff()
     {
         int port = GetFreeTcpPort();
 
@@ -278,10 +327,10 @@ public sealed class SettingsWindowUiTests
                 startTask.GetAwaiter().GetResult();
                 Dispatcher.UIThread.RunJobs();
 
-                // Bonjour TXT records are built at server start, so a policy change needs a restart to show there.
+                // Without sharing there is no DNS-SD record, so the policy needs no restart.
                 checkBox.IsChecked = false;
                 Dispatcher.UIThread.RunJobs();
-                Assert.IsTrue(restartBar.IsVisible, "The policy toggle shows the restart bar while sharing runs.");
+                Assert.IsFalse(restartBar.IsVisible, "A web-UI-only server reads the policy per job, so it needs no restart.");
             }
             finally
             {
