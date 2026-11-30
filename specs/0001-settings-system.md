@@ -253,7 +253,7 @@ Result: PR #25 (https://github.com/EslaMx7/printman/pull/25), merge commit 2cba0
 Acceptance: Controls save instantly. The restart bar shows only for the server-affecting set.
 Tests: AutomationId and catalog parity tests pass. UI tests open each tab.
 
-Result: TBD.
+Result: PR #26 (https://github.com/EslaMx7/printman/pull/26).
 
 ### T3. Start minimized
 
