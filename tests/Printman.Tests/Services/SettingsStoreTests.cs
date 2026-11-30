@@ -35,7 +35,6 @@ public sealed class SettingsStoreTests
         Assert.IsFalse(s.General.StartMinimized);
         Assert.IsFalse(s.General.LaunchAtLogin);
         Assert.IsFalse(s.General.AutoStartServer);
-        Assert.IsFalse(s.General.TrayNoticeShown);
         Assert.IsFalse(s.Printing.ForceMonochrome);
         Assert.AreEqual(0, s.Printing.PrinterOverrides.Count);
         Assert.IsTrue(s.Sharing.Enabled);
@@ -60,35 +59,25 @@ public sealed class SettingsStoreTests
     }
 
     [TestMethod]
-    public void Load_WithMissingTrayNoticeKey_ReadsFalse_AndKeepsSchemaV2()
+    public void Load_WithTheDroppedTrayNoticeKey_IgnoresIt_AndKeepsSchemaV2()
     {
         using var dir = new TempDirectory();
         SettingsStore.OverrideConfigDirectory = dir.Path;
         SettingsStore.OverrideIsMacOS = false;
         File.WriteAllText(
             SettingsStore.GetSettingsPath(),
-            """{"schemaVersion":2,"general":{"startMinimized":true,"launchAtLogin":false,"autoStartServer":false}}""");
+            """{"schemaVersion":2,"general":{"startMinimized":true,"launchAtLogin":false,"autoStartServer":true,"trayNoticeShown":true}}""");
 
         var loaded = SettingsStore.Load();
 
         Assert.IsTrue(loaded.General.StartMinimized);
-        Assert.IsFalse(loaded.General.TrayNoticeShown);
+        Assert.IsTrue(loaded.General.AutoStartServer);
         Assert.AreEqual(2, loaded.SchemaVersion);
-    }
 
-    [TestMethod]
-    public void Save_ThenLoad_RoundTripsTrayNoticeShown()
-    {
-        using var dir = new TempDirectory();
-        SettingsStore.OverrideConfigDirectory = dir.Path;
-        SettingsStore.OverrideIsMacOS = false;
-
-        SettingsStore.Save(new Settings { General = new GeneralSettings { StartMinimized = true, TrayNoticeShown = true } });
-        var loaded = SettingsStore.Load();
-
-        Assert.IsTrue(loaded.General.StartMinimized);
-        Assert.IsTrue(loaded.General.TrayNoticeShown);
-        StringAssert.Contains(File.ReadAllText(SettingsStore.GetSettingsPath()), "\"trayNoticeShown\": true");
+        SettingsStore.Save(loaded);
+        Assert.IsFalse(
+            File.ReadAllText(SettingsStore.GetSettingsPath()).Contains("trayNoticeShown"),
+            "The next save drops the old key.");
     }
 
     [TestMethod]

@@ -494,14 +494,6 @@
     <value>Open Printman</value>
     <comment>Tray item</comment>
   </data>
-  <data name="Tray_NoticeTitle" xml:space="preserve">
-    <value>Printman</value>
-    <comment>Title of the one-time tray notice</comment>
-  </data>
-  <data name="Tray_NoticeMessage" xml:space="preserve">
-    <value>Printman is running in the tray.</value>
-    <comment>One-time notice after the first hidden start</comment>
-  </data>
   <data name="Tray_Settings" xml:space="preserve">
     <value>Settings...</value>
     <comment>Tray item</comment>

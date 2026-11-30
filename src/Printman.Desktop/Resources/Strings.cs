@@ -372,12 +372,6 @@ public static class Strings
     /// <summary>Open Printman</summary>
     public static string Tray_Open => Loc.Get(nameof(Tray_Open));
 
-    /// <summary>Printman</summary>
-    public static string Tray_NoticeTitle => Loc.Get(nameof(Tray_NoticeTitle));
-
-    /// <summary>Printman is running in the tray.</summary>
-    public static string Tray_NoticeMessage => Loc.Get(nameof(Tray_NoticeMessage));
-
     /// <summary>Settings...</summary>
     public static string Tray_Settings => Loc.Get(nameof(Tray_Settings));
 

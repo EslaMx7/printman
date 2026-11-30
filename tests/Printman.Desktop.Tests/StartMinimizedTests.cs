@@ -1,5 +1,4 @@
 using Avalonia.Controls;
-using Avalonia.Controls.Notifications;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -157,26 +156,6 @@ public sealed class StartMinimizedTests
         }
     }
 
-    // ---- Notice tracker ----
-
-    [TestMethod]
-    public void TrayNoticeTracker_ConsumesOnce_AndPersistsTheFlag()
-    {
-        var settings = new SettingsService(new Settings());
-        var tracker = new TrayNoticeTracker(settings);
-
-        Assert.IsFalse(tracker.TryConsume(), "Nothing is armed before a hidden start.");
-        tracker.MarkHiddenStart();
-        Assert.IsTrue(tracker.IsPending);
-        Assert.IsTrue(tracker.TryConsume());
-        Assert.IsTrue(settings.Current.General.TrayNoticeShown);
-        Assert.IsTrue(SettingsStore.Load().General.TrayNoticeShown, "The flag is saved to settings.json.");
-
-        Assert.IsFalse(tracker.TryConsume(), "The notice shows once.");
-        tracker.MarkHiddenStart();
-        Assert.IsFalse(tracker.IsPending, "A later hidden start does not arm it again.");
-    }
-
     // ---- Window behaviour ----
 
     private static MainWindow NewMainWindow(SettingsService settings) =>
@@ -194,7 +173,6 @@ public sealed class StartMinimizedTests
                 var hidden = StartupVisibility.Apply(window, new StartupOptions(false), settings, new FakeTrayHost(true), isLinux: false);
                 Assert.IsFalse(hidden);
                 Assert.IsTrue(window.IsVisible);
-                Assert.IsFalse(window.IsTrayNoticePending);
             }
             finally
             {
@@ -205,7 +183,7 @@ public sealed class StartMinimizedTests
     }
 
     [TestMethod]
-    public async Task Apply_SettingOn_HidesTheWindow_AndArmsTheNotice()
+    public async Task Apply_SettingOn_HidesTheWindow()
     {
         await Session.Dispatch(() =>
         {
@@ -216,7 +194,6 @@ public sealed class StartMinimizedTests
                 var hidden = StartupVisibility.Apply(window, new StartupOptions(false), settings, new FakeTrayHost(true), isLinux: false);
                 Assert.IsTrue(hidden);
                 Assert.IsFalse(window.IsVisible);
-                Assert.IsTrue(window.IsTrayNoticePending);
             }
             finally
             {
@@ -253,7 +230,7 @@ public sealed class StartMinimizedTests
     }
 
     [TestMethod]
-    public async Task Apply_LinuxWithoutTrayHost_ShowsTheWindow_AndArmsNoNotice()
+    public async Task Apply_LinuxWithoutTrayHost_ShowsTheWindow()
     {
         await Session.Dispatch(() =>
         {
@@ -264,71 +241,6 @@ public sealed class StartMinimizedTests
                 var hidden = StartupVisibility.Apply(window, new StartupOptions(false), settings, new FakeTrayHost(false), isLinux: true);
                 Assert.IsFalse(hidden);
                 Assert.IsTrue(window.IsVisible);
-                Assert.IsFalse(window.IsTrayNoticePending);
-            }
-            finally
-            {
-                window.MarkQuitting();
-                window.Close();
-            }
-        }, CancellationToken.None);
-    }
-
-    private static List<NotificationCard> NoticeCards(Window window) =>
-        window.GetVisualDescendants().OfType<NotificationCard>().ToList();
-
-    [TestMethod]
-    public async Task TrayNotice_ShowsOnTheFirstOpenAfterAHiddenStart_ThenNeverAgain()
-    {
-        await Session.Dispatch(() =>
-        {
-            var settings = new SettingsService(new Settings { General = new GeneralSettings { StartMinimized = true } });
-            var window = NewMainWindow(settings);
-            try
-            {
-                StartupVisibility.Apply(window, new StartupOptions(false), settings, new FakeTrayHost(true), isLinux: false);
-                Assert.IsFalse(settings.Current.General.TrayNoticeShown, "Nothing is saved while the window stays hidden.");
-
-                window.ShowFromTray();
-                Dispatcher.UIThread.RunJobs();
-                Assert.IsTrue(window.IsVisible);
-                var cards = NoticeCards(window);
-                Assert.AreEqual(1, cards.Count, "The first open shows the notice.");
-                Assert.AreEqual(Strings.Tray_NoticeMessage, cards[0].Content is Notification n ? n.Message : null);
-                Assert.AreEqual("Printman is running in the tray.", Strings.Tray_NoticeMessage);
-                Assert.IsTrue(settings.Current.General.TrayNoticeShown);
-                Assert.IsTrue(SettingsStore.Load().General.TrayNoticeShown, "The flag persists to disk.");
-
-                window.Hide();
-                window.ShowFromTray();
-                Dispatcher.UIThread.RunJobs();
-                Assert.AreEqual(1, NoticeCards(window).Count, "A second open does not add a second notice.");
-            }
-            finally
-            {
-                window.MarkQuitting();
-                window.Close();
-            }
-        }, CancellationToken.None);
-    }
-
-    [TestMethod]
-    public async Task TrayNotice_DoesNotShowWhenTheFlagIsAlreadySet()
-    {
-        await Session.Dispatch(() =>
-        {
-            var settings = new SettingsService(new Settings
-            {
-                General = new GeneralSettings { StartMinimized = true, TrayNoticeShown = true }
-            });
-            var window = NewMainWindow(settings);
-            try
-            {
-                StartupVisibility.Apply(window, new StartupOptions(false), settings, new FakeTrayHost(true), isLinux: false);
-                Assert.IsFalse(window.IsTrayNoticePending);
-                window.ShowFromTray();
-                Dispatcher.UIThread.RunJobs();
-                Assert.AreEqual(0, NoticeCards(window).Count);
             }
             finally
             {
@@ -352,7 +264,6 @@ public sealed class StartMinimizedTests
                 window.ShowFromTray();
                 Assert.IsTrue(window.IsVisible);
                 Assert.AreEqual(WindowState.Normal, window.WindowState, "A minimized window is restored.");
-                Assert.AreEqual(0, NoticeCards(window).Count);
             }
             finally
             {

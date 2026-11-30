@@ -1,7 +1,6 @@
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
-using Avalonia.Controls.Notifications;
 using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
@@ -22,8 +21,6 @@ public partial class MainWindow : Window
     private readonly WebUiPresenter _webUiPresenter;
     private readonly SettingsService _settingsService;
     private readonly UpdateChecker _updateChecker;
-    private readonly TrayNoticeTracker _trayNotice;
-    private WindowNotificationManager? _notifications;
 
     private bool _isSuppressingUiEvents;
     private bool _isQuitting;
@@ -41,7 +38,6 @@ public partial class MainWindow : Window
         _webUiPresenter = null!;
         _settingsService = new SettingsService(new Settings());
         _updateChecker = new UpdateChecker();
-        _trayNotice = new TrayNoticeTracker(_settingsService);
     }
 
     public MainWindow(
@@ -56,7 +52,6 @@ public partial class MainWindow : Window
         _webUiPresenter = webUiPresenter;
         _settingsService = settingsService;
         _updateChecker = updateChecker ?? new UpdateChecker();
-        _trayNotice = new TrayNoticeTracker(settingsService);
 
         _serverManager.StateChanged += () => Dispatcher.UIThread.Post(RefreshView);
         _serverManager.EventReceived += evt => Dispatcher.UIThread.Post(() => AppendActivityEvent(evt));
@@ -71,15 +66,8 @@ public partial class MainWindow : Window
 
     public void MarkQuitting() => _isQuitting = true;
 
-    /// <summary>True while the one-time tray notice waits for the first time the window opens.</summary>
-    public bool IsTrayNoticePending => _trayNotice.IsPending;
-
-    /// <summary>Call when the app starts with the window hidden. Arms the one-time tray notice.</summary>
-    public void MarkStartedHidden() => _trayNotice.MarkHiddenStart();
-
     /// <summary>
     /// Shows, restores, and activates the window from the tray, the Dock, or a second launch.
-    /// The first open after a hidden start also shows the one-time tray notice.
     /// </summary>
     public void ShowFromTray()
     {
@@ -94,37 +82,6 @@ public partial class MainWindow : Window
         }
 
         Activate();
-
-        if (_trayNotice.TryConsume())
-        {
-            ShowTrayNotice();
-        }
-    }
-
-    /// <summary>
-    /// Avalonia has no native tray balloon API, so the notice appears inside the window the first
-    /// time the user opens it.
-    /// </summary>
-    private void ShowTrayNotice()
-    {
-        if (_notifications is null)
-        {
-            _notifications = new WindowNotificationManager(this)
-            {
-                Position = NotificationPosition.BottomRight,
-                MaxItems = 1
-            };
-
-            // The manager collects cards in a throwaway list until its template applies. Apply it
-            // now so the first card shows (it would be lost when the window was only just opened).
-            _notifications.ApplyTemplate();
-        }
-
-        _notifications.Show(new Notification(
-            Strings.Tray_NoticeTitle,
-            Strings.Tray_NoticeMessage,
-            NotificationType.Information,
-            TimeSpan.FromSeconds(10)));
     }
 
     public void ShowNotice(string message)

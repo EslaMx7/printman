@@ -26,10 +26,7 @@ public static class StartupVisibility
         return !isLinux || trayHost.IsAvailable();
     }
 
-    /// <summary>
-    /// Shows the window unless the start is hidden. Returns true when the window stays hidden.
-    /// A hidden start arms the one-time tray notice on <paramref name="window"/>.
-    /// </summary>
+    /// <summary>Shows the window unless the start is hidden. Returns true when the window stays hidden.</summary>
     public static bool Apply(
         Views.MainWindow window,
         StartupOptions options,
@@ -38,11 +35,7 @@ public static class StartupVisibility
         bool? isLinux = null)
     {
         var hidden = ShouldStartHidden(options, settings.Current, trayHost, isLinux ?? OperatingSystem.IsLinux());
-        if (hidden)
-        {
-            window.MarkStartedHidden();
-        }
-        else
+        if (!hidden)
         {
             window.Show();
         }
