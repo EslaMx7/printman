@@ -336,8 +336,13 @@ public partial class SettingsWindow : Window
             return false;
         }
 
-        _settingsService.Update(s => s.WebUi.Port = port, this);
         PortValidationText.IsVisible = false;
+        if (port == _settingsService.Current.WebUi.Port)
+        {
+            return true; // Same value, so no second save (for example LostFocus after OnClosing).
+        }
+
+        _settingsService.Update(s => s.WebUi.Port = port, this);
         MarkServerAffectingChange(WebPortTextBox);
         return true;
     }
@@ -379,8 +384,14 @@ public partial class SettingsWindow : Window
             return false;
         }
 
-        _settingsService.Update(s => s.WebUi.Pin = NormalizePinText(), this);
         ValidationNoticeText.IsVisible = false;
+        var pin = NormalizePinText();
+        if (pin == _settingsService.Current.WebUi.Pin)
+        {
+            return true; // Same value, so no second save.
+        }
+
+        _settingsService.Update(s => s.WebUi.Pin = pin, this);
         MarkServerAffectingChange(CustomPinTextBox);
         return true;
     }
