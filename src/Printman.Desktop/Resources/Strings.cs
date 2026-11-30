@@ -39,7 +39,7 @@ public static class Strings
     /// <summary>Print every job in black and white. This applies to the desktop, the web UI, IPP clients, and the CLI.</summary>
     public static string Help_ForceMonochrome => Loc.Get(nameof(Help_ForceMonochrome));
 
-    /// <summary>Print every job in black and white</summary>
+    /// <summary>Force black and white: print every job in black and white</summary>
     public static string A11y_ForceMonochrome => Loc.Get(nameof(A11y_ForceMonochrome));
 
     /// <summary>Stopped</summary>

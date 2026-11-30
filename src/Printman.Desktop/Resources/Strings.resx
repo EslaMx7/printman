@@ -51,8 +51,8 @@
     <comment>Help text under the Force black and white checkbox</comment>
   </data>
   <data name="A11y_ForceMonochrome" xml:space="preserve">
-    <value>Print every job in black and white</value>
-    <comment>Accessible name</comment>
+    <value>Force black and white: print every job in black and white</value>
+    <comment>Accessible name. Starts with the visible label (WCAG 2.5.3)</comment>
   </data>
   <data name="Status_Stopped" xml:space="preserve">
     <value>Stopped</value>
