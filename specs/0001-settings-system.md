@@ -40,7 +40,7 @@ Not in scope for this spec. A machine policy layer for admin lock. Per-printer p
 | 3 | Store hardening | Atomic write. Write a temp file, then replace the target. Rename a corrupt file to `settings.json.corrupt-<timestamp>` and load defaults. No silent loss. Layered loader: defaults then user file, with a reserved slot for a machine policy layer (admin lock later, not v1). |
 | 4 | Settings service | Move settings code to Core (`src/Printman`) as `SettingsService` with `Current`, `Update(Action<...>)`, and a `Changed` event. The desktop UI, tray, and print policy react to `Changed`. Replace the four direct `DesktopSettingsStore.Save` call sites. Keep zero new NuGet packages. Use System.Text.Json source generation. |
 | 5 | Print policy | Global default plus per-printer overrides keyed by printer name. The v1 UI shows the global switch only. |
-| 6 | Force black and white | Register an `IPrintService` decorator in `Program.ConfigureServices`. It reads the policy on every job (no restart). It converts `Default` and `Color` to `Monochrome`. IPP advertises only `auto, monochrome` and `color-supported=false`. DNS-SD TXT sets `Color=F`. The web UI exposes `forceMonochrome` through an auth-gated `GET /api/settings`. The color menu shows black and white, disabled, with a note. The CLI loads the same settings and warns when it overrides `--color`. |
+| 6 | Force black and white | Register an `IPrintService` decorator in `Program.ConfigureServices`. It reads the policy on every job (no restart). It converts `Default` and `Color` to `Monochrome`. IPP advertises only `auto, monochrome` and `color-supported=false`. DNS-SD TXT sets `Color=F`. The web UI exposes `forceMonochrome` through an auth-gated `GET /api/settings`. The color menu shows black and white, disabled, with a note. The CLI loads the same settings and warns when the policy overrides `--color`. |
 | 7 | Settings UI | One Settings window with tabs General, Printing, Sharing, Web UI, and a hidden Experimental tab (v2.5.0). The main window keeps status and quick actions. Changes save instantly. Only server-affecting settings show a "Restart sharing to apply" bar. Every control has an AutomationId and a Strings.resx key. |
 | 8 | Start minimized | General tab checkbox, default unchecked. `--minimized` CLI flag for the desktop app. macOS hides the window and keeps the Dock icon. Linux shows the window when no tray host exists (D-Bus `org.kde.StatusNotifierWatcher` missing). One-time notification "Printman is running in the tray." on first hidden start. |
 | 9 | Launch at login (v2.5.0) | General tab checkbox. Windows uses a HKCU Run key. macOS uses a LaunchAgent plist in `~/Library/LaunchAgents` (the app is unsigned, so no SMAppService). Linux uses an XDG autostart `.desktop` file. The checkbox reflects the real OS entry on load. |
@@ -66,14 +66,14 @@ Not in scope for this spec. A machine policy layer for admin lock. Per-printer p
   "sharing": {
     "enabled": true,
     "shareAllPrinters": false,
-    "selectedPrinters": []
+    "selectedPrinters": [],
+    "keepCache": false
   },
   "webUi": {
     "enabled": true,
     "port": 5000,
     "requirePin": true,
-    "pin": "",
-    "keepCache": false
+    "pin": null
   },
   "features": {}
 }
@@ -82,6 +82,9 @@ Not in scope for this spec. A machine policy layer for admin lock. Per-printer p
 The `port` default is 5000. macOS writes 5050 for the existing AirPlay Receiver reason.
 Migration maps the nine `DesktopSettings` fields into these sections and adds the two new keys.
 The macOS port fix in `DesktopSettingsStore.Load` (`DesktopSettings.cs:78-81`) is preserved on first migration.
+
+`keepCache` is a server option (`ServerOptions.cs:19`, `DesktopServerManager.cs:179`), not a web UI option. It maps to `sharing.keepCache`. It has no UI control in v1.
+`AutoStartServer` already has a UI control today (`MainWindow.axaml:229`, the `AutoStartCheckBox`). That checkbox moves to the General tab as Auto-start sharing.
 
 ### Layering
 
@@ -121,14 +124,17 @@ public sealed class MonochromePrintService : IPrintService
 }
 ```
 
-`PrintJobRequest.ColorMode` is init-only (`PrintJobRequest.cs:12`), so the decorator copies the request.
+`PrintJobRequest` is a plain class today (`PrintJobRequest.cs:3`), so `request with { ... }` does not compile. Change it to `public record class PrintJobRequest`. No code or test relies on its reference identity or value equality. This is the least risky fix and is idiomatic for a pure DTO. Then `request with { ... }` copies the request and sets `ColorMode` to `Monochrome`.
 Register the decorator around the platform `IPrintService` in `Program.ConfigureServices` (`Program.cs:83-95`).
 The same composition runs in the desktop via `DesktopServerManager.cs:61` and `DesktopServerManager.cs:129`.
 
 ### Override precedence
 
-CLI flag beats a saved user setting. A saved user setting beats the default.
-A machine policy layer will later sit above the user file. Not in v1.
+Two kinds of settings resolve in two ways.
+
+Preferences, for example `--minimized` and `--experimental`, resolve as CLI flag, then saved user setting, then default.
+
+Policies, the `printing.*` section, resolve as future machine policy, then saved user policy, then per-job request, then default. A per-job request is the CLI `--color`, a web UI job, or IPP job attributes. A per-job request never beats an active policy.
 
 ### Force monochrome surface
 
@@ -186,6 +192,8 @@ The labels follow the `Area_Key` style in `src/Printman.Desktop/Resources/String
 
 ## Roadmap
 
+Estimates total about 38 hours (T1 6, T2 8, T3 4, T4 8, T5 2, T6 4, T7 4, T8 2). This is up from the first 17 to 23 hour guess. The window move and the policy surface are larger.
+
 - v2.4.0. T1 to T4.
 - v2.5.0. T6 to T8.
 - Later. Admin lock. Per-printer policy UI. Default printer. Copies, duplex, paper. Theme. Notifications. Import and export.
@@ -199,13 +207,13 @@ The labels follow the `Area_Key` style in `src/Printman.Desktop/Resources/String
 - Dependencies: none
 - Estimate: 1 hour
 
-- [ ] Write `specs/0001-settings-system.md` and `specs/README.md`
-- [ ] Add F-007 to F-012 to `.factory/features.json`
-- [ ] Add the Settings system section to the app-factory spec and design docs
-- [ ] Add the compound rule to `registry/rules.yml` and pass `factory doctor`
+- [x] Write `specs/0001-settings-system.md` and `specs/README.md`
+- [x] Add F-007 to F-012 to `.factory/features.json`
+- [x] Add the Settings system section to the app-factory spec and design docs
+- [x] Add the compound rule to `registry/rules.yml` and pass `factory doctor`
 - [ ] Owner approves spec.md and design.md
 
-Result: PR and merge commit TBD.
+Result: PR #24, merge commit pending.
 
 ### T1. Settings foundation
 
@@ -271,6 +279,7 @@ Result: TBD.
 - Dependencies: T1
 - Estimate: 8 hours
 
+- [ ] Change `PrintJobRequest` to a record class so `request with { ... }` compiles
 - [ ] Add the `IPrintService` decorator in `Program.ConfigureServices`
 - [ ] Convert `Default` and `Color` to `Monochrome` on every job with no restart
 - [ ] Gate IPP color attributes on the policy
@@ -360,7 +369,7 @@ Result: TBD.
 
 - [x] Add the rule and pass `factory doctor`
 
-Result: app-factory commit TBD.
+Result: app-factory commit `988fc7c`.
 
 ## How agents work this checklist
 
