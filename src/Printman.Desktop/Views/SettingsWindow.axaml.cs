@@ -106,6 +106,7 @@ public partial class SettingsWindow : Window
             RequirePinCheckBox.IsChecked = settings.WebUi.RequirePin;
             CustomPinTextBox.Text = settings.WebUi.Pin ?? "";
             AutoStartCheckBox.IsChecked = settings.General.AutoStartServer;
+            ForceMonochromeCheckBox.IsChecked = settings.Printing.ForceMonochrome;
             UpdateControlEnabledStates();
         }
         finally
@@ -134,6 +135,7 @@ public partial class SettingsWindow : Window
         _settingsService.Update(s =>
         {
             s.General.AutoStartServer = AutoStartCheckBox.IsChecked == true;
+            s.Printing.ForceMonochrome = ForceMonochromeCheckBox.IsChecked == true;
             s.Sharing.Enabled = EnableSharingCheckBox.IsChecked == true;
             s.Sharing.ShareAllPrinters = ShareAllCheckBox.IsChecked == true;
             s.WebUi.Enabled = EnableWebUiCheckBox.IsChecked == true;

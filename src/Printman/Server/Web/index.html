@@ -219,6 +219,7 @@
     .form-group { display: flex; flex-direction: column; gap: 6px; }
     .form-group.full-width { grid-column: 1 / -1; }
     label { font-size: 0.8rem; font-weight: 600; color: var(--muted-foreground); }
+    .field-note { font-size: 0.78rem; color: var(--muted-foreground); margin-top: 6px; }
     select, input { background: var(--background); border: 1px solid var(--input); color: var(--foreground); padding: 10px 12px; border-radius: calc(var(--radius) - 2px); font-size: 0.9rem; outline: none; width: 100%; transition: border-color 0.15s, box-shadow 0.15s; }
     select:focus, input:focus { border-color: var(--ring); box-shadow: 0 0 0 2px var(--border); }
 
@@ -454,6 +455,7 @@
             <option value="color">Color</option>
             <option value="mono">Monochrome</option>
           </select>
+          <div id="colorPolicyNote" class="field-note" style="display:none;">Black and white printing is on in Printman settings.</div>
         </div>
       </div>
 
@@ -576,6 +578,8 @@
       spoolerJobs: [],
       currentPrinterStatus: null,
       isPrinting: false,
+      forceMonochrome: false, // Print policy from /api/settings
+      policyApplied: false,
       pin: null,
       authRequired: true,
       activeTab: 'queue'
@@ -746,10 +750,49 @@
 
         updatePrinterCapabilities();
         applySavedSettings();
+        await loadPolicy();
       } catch (err) {
         addLog('error', 'Failed to load printers from server: ' + err.message);
       }
     }
+
+    // Print policy: when Printman settings force black and white, the color menu is fixed and disabled.
+    async function loadPolicy() {
+      try {
+        const res = await fetch('/api/settings', { headers: getHeaders() });
+        if (!res.ok) return;
+        const policy = await res.json();
+        state.forceMonochrome = policy.forceMonochrome === true;
+      } catch (err) {
+        console.error('Failed to load print policy', err);
+      }
+      applyMonochromePolicy();
+    }
+
+    function applyMonochromePolicy() {
+      const select = document.getElementById('colorSelect');
+      const note = document.getElementById('colorPolicyNote');
+      if (!select || !note) return;
+      const monoOption = select.querySelector('option[value="mono"]');
+      if (state.forceMonochrome) {
+        select.value = 'mono';
+        select.disabled = true;
+        note.style.display = 'block';
+        if (monoOption) monoOption.textContent = 'Black and white';
+        state.policyApplied = true;
+      } else if (state.policyApplied) {
+        select.disabled = false;
+        select.value = 'default';
+        note.style.display = 'none';
+        if (monoOption) monoOption.textContent = 'Monochrome';
+        state.policyApplied = false;
+      }
+    }
+
+    // Policy can change while the page is open, so check again when the tab returns to view.
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && state.printers && state.printers.length) loadPolicy();
+    });
 
     printerSelect.addEventListener('change', () => {
       updatePrinterCapabilities();
@@ -780,6 +823,7 @@
       document.getElementById('duplexGroup').style.opacity = printer.canDuplex ? '1' : '0.4';
       // Color visibility
       document.getElementById('colorGroup').style.opacity = printer.supportsColor ? '1' : '0.4';
+      applyMonochromePolicy();
 
       fetchQueue();
     }
@@ -872,6 +916,7 @@
         if (s.orientation) document.getElementById('orientationSelect').value = s.orientation;
         if (s.duplex) document.getElementById('duplexSelect').value = s.duplex;
         if (s.color) document.getElementById('colorSelect').value = s.color;
+        applyMonochromePolicy();
       } catch (err) {
         console.error('Failed to restore saved settings', err);
       }
@@ -896,6 +941,7 @@
       document.getElementById('orientationSelect').value = 'auto';
       document.getElementById('duplexSelect').value = 'default';
       document.getElementById('colorSelect').value = 'default';
+      applyMonochromePolicy();
 
       addLog('info', 'Print settings reset to defaults');
     }

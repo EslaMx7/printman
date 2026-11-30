@@ -83,6 +83,7 @@ printman/
 │       │   ├── FileCacheService.cs               # SHA-256 disk cache & LRU quota manager (Unix: $XDG_CACHE_HOME/printman)
 │       │   ├── PrintEventHub.cs                  # SSE subscription & channel broadcast
 │       │   ├── PrintJobPipeline.cs               # Serialized queue worker (web + IPP jobs)
+│       │   ├── MonochromePolicyPrintService.cs   # IPrintService decorator: Force black and white policy, read live per job
 │       │   ├── PipelineJobTracker.cs             # In-flight pipeline jobs, shared by both queue services
 │       │   ├── PrinterMatcher.cs                 # Fuzzy printer name matching, shared by both discovery services
 │       │   ├── SharedPrinterRegistry.cs          # Resolves --share names, slugs, stable UUIDs

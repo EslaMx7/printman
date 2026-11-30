@@ -1,4 +1,5 @@
 using Printman.Core.Models;
+using Printman.Services;
 using Printman.Services.Ipp;
 using Printman.Tests.Fakes;
 using Printman.Tests.Support;
@@ -18,8 +19,10 @@ public sealed class IppPrinterAttributeBuilderTests
         FakeSharedPrinterRegistry registry,
         IppDocumentFormats? formats = null,
         IppServerSettings? settings = null,
-        IppJobStore? jobs = null) =>
-        new(registry, jobs ?? new IppJobStore(), formats ?? Formats(".pdf"), settings ?? new IppServerSettings());
+        IppJobStore? jobs = null,
+        SettingsService? policy = null) =>
+        new(registry, jobs ?? new IppJobStore(), formats ?? Formats(".pdf"), settings ?? new IppServerSettings(),
+            policy ?? new SettingsService(new Settings()));
 
     private static SharedPrinter Printer(string systemName = "Fake Printer") =>
         IppTestMessages.Printer("fake-printer", systemName);
@@ -30,8 +33,9 @@ public sealed class IppPrinterAttributeBuilderTests
         IppDocumentFormats? formats = null,
         IppServerSettings? settings = null,
         IppJobStore? jobs = null,
-        SharedPrinter? printer = null) =>
-        Builder(registry, formats, settings, jobs)
+        SharedPrinter? printer = null,
+        SettingsService? policy = null) =>
+        Builder(registry, formats, settings, jobs, policy)
             .Build(printer ?? Printer(), PrinterUri, WebUri, requested);
 
     private static string?[] Strings(IppAttributeGroup group, string name) =>
@@ -238,6 +242,22 @@ public sealed class IppPrinterAttributeBuilderTests
         Assert.AreEqual("auto", modes[0]);
         Assert.AreEqual("monochrome", modes[1]);
         Assert.AreEqual(color ? 3 : 2, modes.Length);
+    }
+
+    [TestMethod]
+    public void Build_ColorPrinterWithForcedMonochrome_AdvertisesNoColor()
+    {
+        var printer = Printer();
+        var registry = new FakeSharedPrinterRegistry();
+        registry.Capabilities[printer.SystemName] = TestData.Printer(supportsColor: true, canDuplex: true);
+        var policy = new SettingsService(new Settings { Printing = new PrintingSettings { ForceMonochrome = true } });
+
+        var g = Build(registry, printer: printer, policy: policy);
+
+        Assert.IsFalse(g.Get("color-supported")!.First!.AsBool());
+        Assert.AreEqual("monochrome", g.Get("print-color-mode-default")!.First!.AsString());
+        CollectionAssert.AreEqual(new[] { "auto", "monochrome" }, Strings(g, "print-color-mode-supported"));
+        Assert.AreEqual(3, g.Get("sides-supported")!.Values.Count, "The policy changes color only.");
     }
 
     [TestMethod]

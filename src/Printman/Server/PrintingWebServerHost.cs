@@ -29,7 +29,8 @@ public class PrintingWebServerHost(
     IppServerSettings ippSettings,
     IDnsSdServiceFactory dnsSdServices,
     IServiceAdvertiser advertiser,
-    IFirewallInspector firewall)
+    IFirewallInspector firewall,
+    SettingsService settings)
 {
     private readonly IPrinterDiscoveryService _printerDiscovery = printerDiscovery;
     private readonly IDocumentRendererResolver _rendererResolver = rendererResolver;
@@ -43,6 +44,7 @@ public class PrintingWebServerHost(
     private readonly IDnsSdServiceFactory _dnsSdServices = dnsSdServices;
     private readonly IServiceAdvertiser _advertiser = advertiser;
     private readonly IFirewallInspector _firewall = firewall;
+    private readonly SettingsService _settings = settings;
 
     public Task<int> RunAsync(int port, string bindAddress, CancellationToken ct) =>
         RunAsync(new ServerOptions { Port = port, BindAddress = bindAddress }, ct);
@@ -451,6 +453,10 @@ public class PrintingWebServerHost(
 
             return Results.BadRequest(new { success = false, error = "Invalid pairing PIN." });
         });
+
+        // Print policy for the web UI (auth-gated by the /api/* middleware). Read live on every call.
+        app.MapGet("/api/settings", () =>
+            Results.Ok(new { forceMonochrome = MonochromePolicyPrintService.IsForced(_settings) }));
 
         // 3. Printers Listing
         app.MapGet("/api/printers", () =>

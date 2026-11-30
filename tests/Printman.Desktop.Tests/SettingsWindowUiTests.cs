@@ -168,6 +168,129 @@ public sealed class SettingsWindowUiTests
         }, CancellationToken.None);
     }
 
+    /// <summary>Runs a test body with settings saves redirected to a throwaway folder.</summary>
+    private static async Task WithTempConfigAsync(Func<Task> body)
+    {
+        var dir = Path.Combine(Path.GetTempPath(), $"printman-settings-ui-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(dir);
+        SettingsStore.OverrideConfigDirectory = dir;
+        try
+        {
+            await body();
+        }
+        finally
+        {
+            SettingsStore.OverrideConfigDirectory = null;
+            try { Directory.Delete(dir, recursive: true); } catch { }
+        }
+    }
+
+    [TestMethod]
+    public async Task PrintingTab_ForceMonochrome_LoadsSavesAndReloadsOnExternalChange()
+    {
+        await WithTempConfigAsync(() => Session.Dispatch(() =>
+        {
+            var serverManager = new DesktopServerManager();
+            var settingsService = new SettingsService(new Settings());
+            var window = new SettingsWindow(serverManager, settingsService);
+            window.Show();
+            try
+            {
+                SelectTab(window, 1); // Printing
+                var checkBox = window.FindControl<CheckBox>("ForceMonochromeCheckBox")!;
+                Assert.AreEqual("Force black and white", checkBox.Content);
+                Assert.AreEqual("settings.printing.force-monochrome",
+                    Avalonia.Automation.AutomationProperties.GetAutomationId(checkBox));
+                Assert.IsFalse(checkBox.IsChecked == true, "Force black and white defaults to off.");
+
+                // Instant save.
+                checkBox.IsChecked = true;
+                Dispatcher.UIThread.RunJobs();
+                Assert.IsTrue(settingsService.Current.Printing.ForceMonochrome);
+
+                // External change reloads the control.
+                settingsService.Update(s => s.Printing.ForceMonochrome = false);
+                Dispatcher.UIThread.RunJobs();
+                Assert.IsFalse(checkBox.IsChecked == true, "An external change reloads the checkbox.");
+                settingsService.Update(s => s.Printing.ForceMonochrome = true);
+                Dispatcher.UIThread.RunJobs();
+                Assert.IsTrue(checkBox.IsChecked == true);
+            }
+            finally
+            {
+                window.Close();
+                serverManager.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            }
+        }, CancellationToken.None));
+    }
+
+    [TestMethod]
+    public async Task PrintingTab_ForceMonochrome_LoadsSavedOnValue()
+    {
+        await WithTempConfigAsync(() => Session.Dispatch(() =>
+        {
+            var serverManager = new DesktopServerManager();
+            var settings = new Settings { Printing = new PrintingSettings { ForceMonochrome = true } };
+            var window = new SettingsWindow(serverManager, new SettingsService(settings));
+            window.Show();
+            try
+            {
+                SelectTab(window, 1); // Printing
+                Assert.IsTrue(window.FindControl<CheckBox>("ForceMonochromeCheckBox")!.IsChecked == true);
+            }
+            finally
+            {
+                window.Close();
+                serverManager.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            }
+        }, CancellationToken.None));
+    }
+
+    [TestMethod]
+    public async Task PrintingTab_ForceMonochrome_ShowsRestartBarWhileRunning()
+    {
+        int port = GetFreeTcpPort();
+
+        await WithTempConfigAsync(() => Session.Dispatch(() =>
+        {
+            var serverManager = new DesktopServerManager();
+            var settings = new Settings
+            {
+                Sharing = new SharingSettings { Enabled = false },
+                WebUi = new WebUiSettings { Enabled = true, Port = port, RequirePin = false }
+            };
+            var settingsService = new SettingsService(settings);
+            var window = new SettingsWindow(serverManager, settingsService);
+            window.Show();
+            try
+            {
+                var restartBar = window.FindControl<Border>("RestartBar")!;
+                SelectTab(window, 1); // Printing
+
+                // While stopped, the change saves and shows no bar.
+                var checkBox = window.FindControl<CheckBox>("ForceMonochromeCheckBox")!;
+                checkBox.IsChecked = true;
+                Dispatcher.UIThread.RunJobs();
+                Assert.IsFalse(restartBar.IsVisible);
+
+                var startTask = serverManager.StartAsync(settingsService.Current);
+                WaitUntil(() => serverManager.State == DesktopServerState.Running, TimeSpan.FromSeconds(10));
+                startTask.GetAwaiter().GetResult();
+                Dispatcher.UIThread.RunJobs();
+
+                // Bonjour TXT records are built at server start, so a policy change needs a restart to show there.
+                checkBox.IsChecked = false;
+                Dispatcher.UIThread.RunJobs();
+                Assert.IsTrue(restartBar.IsVisible, "The policy toggle shows the restart bar while sharing runs.");
+            }
+            finally
+            {
+                window.Close();
+                serverManager.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            }
+        }, CancellationToken.None));
+    }
+
     [TestMethod]
     public async Task SettingsWindow_RestartBar_ShowsForServerAffectingChanges_AndHidesAfterApply()
     {

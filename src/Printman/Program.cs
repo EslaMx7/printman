@@ -85,17 +85,21 @@ public static class Program
         // Shared settings, loaded lazily on first resolve (the CLI does not read settings yet).
         services.AddSingleton(_ => new SettingsService(SettingsStore.Load()));
 
-        // OS print system: Windows spooler + GDI+, or CUPS on Linux / macOS (chosen at build time, see Printman.csproj)
+        // OS print system (every IPrintService is wrapped by the print policy decorator): Windows spooler + GDI+, or CUPS on Linux / macOS (chosen at build time, see Printman.csproj)
 #if WINDOWS
         services.AddSingleton<IPrinterDiscoveryService, WindowsPrinterDiscoveryService>();
-        services.AddTransient<IPrintService, WindowsPrintService>();
+        services.AddTransient<WindowsPrintService>();
+        services.AddTransient<IPrintService>(sp => new MonochromePolicyPrintService(
+            sp.GetRequiredService<WindowsPrintService>(), sp.GetRequiredService<SettingsService>()));
         services.AddSingleton<IPrintQueueService, WindowsPrintQueueService>();
         services.AddSingleton<IFirewallInspector, WindowsFirewallInspector>();
 #else
         services.AddSingleton<CupsClient>();
         services.AddSingleton<IExternalTools, ExternalTool>();
         services.AddSingleton<IPrinterDiscoveryService, CupsPrinterDiscoveryService>();
-        services.AddTransient<IPrintService, CupsPrintService>();
+        services.AddTransient<CupsPrintService>();
+        services.AddTransient<IPrintService>(sp => new MonochromePolicyPrintService(
+            sp.GetRequiredService<CupsPrintService>(), sp.GetRequiredService<SettingsService>()));
         services.AddSingleton<IPrintQueueService, CupsPrintQueueService>();
         services.AddSingleton<IFirewallInspector, NoFirewallInspector>();
 #endif

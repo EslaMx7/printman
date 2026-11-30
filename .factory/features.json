@@ -138,7 +138,7 @@
       "id": "F-010",
       "title": "Force black and white printing",
       "priority": 1,
-      "status": "todo",
+      "status": "in_progress",
       "dependsOn": [
         "F-007"
       ],

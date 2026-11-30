@@ -1537,7 +1537,7 @@ public sealed class IppRequestHandlerTests
             Cache = cache ?? new FileCacheService(_cacheDir.Path);
             Formats = new IppDocumentFormats(
                 new IDocumentRenderer[] { new FakeDocumentRenderer(extensions ?? DefaultRendererExtensions) });
-            AttributeBuilder = new IppPrinterAttributeBuilder(Registry, Store, Formats, Settings);
+            AttributeBuilder = new IppPrinterAttributeBuilder(Registry, Store, Formats, Settings, new SettingsService(new Core.Models.Settings()));
             Handler = new IppRequestHandler(Registry, Store, AttributeBuilder, Formats, Cache, Pipeline, Events, Settings);
 
             Registry.SharedPrinters.Add(IppTestMessages.Printer());

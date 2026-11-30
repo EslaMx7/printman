@@ -33,8 +33,14 @@ public static class Strings
     /// <summary>Restart sharing to apply</summary>
     public static string Settings_RestartBarText => Loc.Get(nameof(Settings_RestartBarText));
 
-    /// <summary>Printing policies appear here.</summary>
-    public static string Printing_Empty => Loc.Get(nameof(Printing_Empty));
+    /// <summary>Force black and white</summary>
+    public static string Option_ForceMonochrome => Loc.Get(nameof(Option_ForceMonochrome));
+
+    /// <summary>Print every job in black and white. This applies to the desktop, the web UI, IPP clients, and the CLI.</summary>
+    public static string Help_ForceMonochrome => Loc.Get(nameof(Help_ForceMonochrome));
+
+    /// <summary>Print every job in black and white</summary>
+    public static string A11y_ForceMonochrome => Loc.Get(nameof(A11y_ForceMonochrome));
 
     /// <summary>Stopped</summary>
     public static string Status_Stopped => Loc.Get(nameof(Status_Stopped));
