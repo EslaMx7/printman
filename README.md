@@ -93,11 +93,53 @@ Grab the latest standalone release from [**GitHub Releases**](https://github.com
   - **Arch Linux:** `sudo pacman -S cups cups-filters && sudo systemctl enable --now cups`
   - **Alpine Linux:** `sudo apk add cups cups-filters && sudo rc-service cupsd start`
   - Add your printer in desktop settings or `http://localhost:631`, mark the binary executable (`chmod +x ./printman-desktop` or `chmod +x ./printman`), and launch it. If a firewall is active, allow IPP and mDNS: `sudo ufw allow 8631/tcp && sudo ufw allow 5353/udp` (plus `5000/tcp` if using the Web UI, or `5050/tcp` on macOS).
-- **macOS:** Ensure your printer works in System Settings, then open `Printman.app` from the `.dmg` (or run `./printman share` in Terminal). If macOS Gatekeeper flags the unsigned app or binary on first launch:
-  - Desktop App: `xattr -cr /Applications/Printman.app`
-  - CLI Binary: `xattr -d com.apple.quarantine ./printman`
+- **macOS:** Ensure your printer works in System Settings, then follow [**Open Printman on macOS (Unsigned App)**](#-open-printman-on-macos-unsigned-app) below.
 
 </details>
+
+### 🍎 Open Printman on macOS (Unsigned App)
+
+Printman is not signed with an Apple Developer ID and Apple has not notarized it. macOS Gatekeeper blocks it on first launch. You may see **"Printman is damaged and can't be opened"** or **"Apple cannot check it for malicious software"**. The app is not broken. macOS adds a quarantine flag to every file you download from the internet. Do the steps below once.
+
+**Before you start:** Download only from [GitHub Releases](https://github.com/EslaMx7/printman/releases/latest). Check the file against `checksums.txt` (`shasum -a 256 printman-v*-osx-arm64.dmg`).
+
+**Option A: Terminal (works for the "damaged" message)**
+
+1. Open the `.dmg` and drag **Printman.app** into **Applications**.
+2. Open **Terminal** and run:
+
+   ```bash
+   xattr -cr /Applications/Printman.app
+   ```
+
+3. Open Printman from Applications or Launchpad.
+
+> `xattr -cr` clears all extended attributes of the app, including the quarantine flag. To remove only the quarantine flag, run `xattr -dr com.apple.quarantine /Applications/Printman.app`. Both commands work. Run them on the copy in **Applications**, not on the `.dmg`.
+
+**Option B: System Settings (no Terminal)**
+
+1. Try to open Printman. Click **Done** (or **OK**) on the warning.
+2. Open **System Settings → Privacy & Security**.
+3. Scroll to **Security**. Click **Open Anyway** next to the Printman message.
+4. Click **Open** in the next prompt and enter your Mac password if asked.
+
+macOS now saves Printman as an exception. Later launches work with a double-click. The **Open Anyway** button only shows for about one hour after the blocked launch. If it is missing, try to open the app again, or use Option A. Apple documents this flow in [Safely open apps on your Mac](https://support.apple.com/en-us/102445).
+
+**CLI binary (`printman`)**
+
+```bash
+tar -xzf printman-v*-osx-arm64.tar.gz
+xattr -d com.apple.quarantine ./printman
+chmod +x ./printman
+./printman share --all
+```
+
+**Troubleshooting**
+
+- *Still blocked after `xattr`:* Check that the path is correct (`ls /Applications/Printman.app`). Then run `xattr -l /Applications/Printman.app`. The output must not list `com.apple.quarantine`.
+- *"Operation not permitted":* Give Terminal **Full Disk Access** in **System Settings → Privacy & Security**, or run the command with `sudo`.
+- *Mac managed by your company:* An administrator can block the override. Ask your IT team.
+- *Only run these commands for software you trust.* They turn off a macOS safety check for that one app.
 
 ---
 
@@ -113,7 +155,7 @@ Printing sensitive documents (bills, IDs, school records) requires trust. Here i
 - **Auto-Cleanup by Default:** Uploaded or IPP-cached print files are automatically deleted as soon as printing completes (unless `--keep-cache` / Keep Cache is explicitly enabled).
 - **First-Run OS Warnings (Unsigned Binaries):** Printman is free open-source software without expensive corporate code-signing certificates, so your OS may warn you on first launch:
   - **Windows SmartScreen:** Click **More info** → **Run anyway**.
-  - **macOS Gatekeeper:** Run `xattr -cr /Applications/Printman.app` (or `xattr -d com.apple.quarantine ./printman` for CLI).
+  - **macOS Gatekeeper:** See [Open Printman on macOS](#-open-printman-on-macos-unsigned-app). In short: `xattr -cr /Applications/Printman.app`.
   - You can verify every download against the SHA-256 `checksums.txt` published with every release.
 
 ---
