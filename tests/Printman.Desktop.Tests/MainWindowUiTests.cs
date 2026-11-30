@@ -4,6 +4,7 @@ using System.Text;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
+using Avalonia.Input;
 using Avalonia.LogicalTree;
 using Avalonia.Media;
 using Avalonia.Threading;
@@ -231,6 +232,8 @@ public sealed class MainWindowUiTests
                 var applyRestartBtn = settingsWindow.FindControl<Button>("ApplyRestartButton")!;
 
                 portBox.Text = port2.ToString();
+                Dispatcher.UIThread.RunJobs();
+                portBox.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(InputElement.LostFocusEvent));
                 Dispatcher.UIThread.RunJobs();
                 Assert.IsTrue(restartBar.IsVisible);
 

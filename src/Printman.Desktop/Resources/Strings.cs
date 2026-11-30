@@ -33,7 +33,7 @@ public static class Strings
     /// <summary>Restart sharing to apply</summary>
     public static string Settings_RestartBarText => Loc.Get(nameof(Settings_RestartBarText));
 
-    /// <summary>No printing settings yet.</summary>
+    /// <summary>Printing policies appear here.</summary>
     public static string Printing_Empty => Loc.Get(nameof(Printing_Empty));
 
     /// <summary>Stopped</summary>
@@ -132,10 +132,13 @@ public static class Strings
     /// <summary>Custom PIN must be 4-8 characters. Use 4-8 characters, or clear the field to auto-generate a 6-digit PIN.</summary>
     public static string Alert_CustomPinInvalid => Loc.Get(nameof(Alert_CustomPinInvalid));
 
+    /// <summary>Port must be a number from 1 to 65535.</summary>
+    public static string Alert_PortInvalid => Loc.Get(nameof(Alert_PortInvalid));
+
     /// <summary>Could not open system browser for {0}.</summary>
     public static string Alert_OpenBrowserFailed => Loc.Get(nameof(Alert_OpenBrowserFailed));
 
-    /// <summary>Apply &amp; Restart</summary>
+    /// <summary>Apply</summary>
     public static string Action_ApplyRestart => Loc.Get(nameof(Action_ApplyRestart));
 
     /// <summary>Open Settings</summary>
@@ -149,6 +152,9 @@ public static class Strings
 
     /// <summary>Retry</summary>
     public static string Action_Retry => Loc.Get(nameof(Action_Retry));
+
+    /// <summary>Refresh</summary>
+    public static string Action_Refresh => Loc.Get(nameof(Action_Refresh));
 
     /// <summary>Copy URL</summary>
     public static string Action_CopyUrl => Loc.Get(nameof(Action_CopyUrl));
@@ -407,6 +413,9 @@ public static class Strings
 
     /// <summary>Share all printers</summary>
     public static string A11y_ShareAll => Loc.Get(nameof(A11y_ShareAll));
+
+    /// <summary>Refresh printer list</summary>
+    public static string A11y_RefreshPrinters => Loc.Get(nameof(A11y_RefreshPrinters));
 
     /// <summary>Enable Web UI dashboard</summary>
     public static string A11y_EnableWebUi => Loc.Get(nameof(A11y_EnableWebUi));

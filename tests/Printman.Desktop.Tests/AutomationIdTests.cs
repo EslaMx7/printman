@@ -173,6 +173,7 @@ public sealed class AutomationIdTests
                         AutomationIds.SettingsAutoStart,
                         AutomationIds.SettingsSharingEnabled,
                         AutomationIds.SettingsShareAll,
+                        AutomationIds.SettingsRefresh,
                         AutomationIds.SettingsWebUiEnabled,
                         AutomationIds.SettingsWebPort,
                         AutomationIds.SettingsRequirePin,

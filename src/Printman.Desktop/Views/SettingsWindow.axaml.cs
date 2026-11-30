@@ -1,5 +1,6 @@
 using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Threading;
@@ -14,11 +15,18 @@ namespace Printman.Desktop.Views;
 
 public partial class SettingsWindow : Window
 {
+    private const int MinPort = 1;
+    private const int MaxPort = 65535;
+
     private readonly DesktopServerManager _serverManager;
     private readonly SettingsService _settingsService;
 
     private bool _isSuppressingUiEvents;
     private bool _hasServerAffectingChange;
+    private bool _closed;
+    private bool _printersListBuilt;
+    private IReadOnlyList<string> _lastPrinterNames = [];
+    private readonly Dictionary<string, CheckBox> _printerCheckBoxes = new(StringComparer.OrdinalIgnoreCase);
 
     public SettingsWindow()
     {
@@ -39,6 +47,7 @@ public partial class SettingsWindow : Window
         _serverManager.StateChanged += OnServerStateChanged;
         Closed += (_, _) =>
         {
+            _closed = true;
             _settingsService.Changed -= OnSettingsChanged;
             _serverManager.StateChanged -= OnServerStateChanged;
         };
@@ -49,11 +58,20 @@ public partial class SettingsWindow : Window
     }
 
     private void OnSettingsChanged(object? source) =>
-        Dispatcher.UIThread.Post(() => ReloadSettingsFromExternal(source));
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (_closed) return;
+            ReloadSettingsFromExternal(source);
+        });
 
     private void OnServerStateChanged() =>
         Dispatcher.UIThread.Post(() =>
         {
+            if (_closed) return;
+            if (_serverManager.State != DesktopServerState.Running)
+            {
+                _hasServerAffectingChange = false;
+            }
             RebuildPrintersList();
             UpdateRestartBar();
         });
@@ -94,6 +112,8 @@ public partial class SettingsWindow : Window
         {
             _isSuppressingUiEvents = false;
         }
+        UpdatePortValidation();
+        UpdatePinValidation();
     }
 
     private void UpdateControlEnabledStates()
@@ -111,48 +131,30 @@ public partial class SettingsWindow : Window
 
     private void SaveControlsToSettings()
     {
-        int? port = int.TryParse(WebPortTextBox.Text?.Trim(), out int parsed) && parsed is >= 1 and <= 65535
-            ? parsed
-            : null;
-
         _settingsService.Update(s =>
         {
             s.General.AutoStartServer = AutoStartCheckBox.IsChecked == true;
             s.Sharing.Enabled = EnableSharingCheckBox.IsChecked == true;
             s.Sharing.ShareAllPrinters = ShareAllCheckBox.IsChecked == true;
             s.WebUi.Enabled = EnableWebUiCheckBox.IsChecked == true;
-            if (port is int p)
-            {
-                s.WebUi.Port = p;
-            }
             s.WebUi.RequirePin = RequirePinCheckBox.IsChecked == true;
-            s.WebUi.Pin = string.IsNullOrWhiteSpace(CustomPinTextBox.Text)
-                ? null
-                : CustomPinTextBox.Text.Trim();
         }, this);
-
-        if (port is null)
-        {
-            _isSuppressingUiEvents = true;
-            try
-            {
-                WebPortTextBox.Text = _settingsService.Current.WebUi.Port.ToString();
-            }
-            finally
-            {
-                _isSuppressingUiEvents = false;
-            }
-        }
-
-        if (TryValidatePin(out _))
-        {
-            ValidationNoticeText.IsVisible = false;
-        }
     }
 
     private void RebuildPrintersList()
     {
         var printers = _serverManager.InstalledPrinters;
+        var names = printers.Select(p => p.Name).ToList();
+
+        if (_printersListBuilt && names.SequenceEqual(_lastPrinterNames, StringComparer.OrdinalIgnoreCase))
+        {
+            UpdatePrinterCheckStates();
+            return;
+        }
+
+        _printersListBuilt = true;
+        _lastPrinterNames = names;
+        _printerCheckBoxes.Clear();
         PrintersListPanel.Children.Clear();
 
         if (printers.Count == 0)
@@ -192,6 +194,36 @@ public partial class SettingsWindow : Window
 
             cb.IsCheckedChanged += (_, _) => OnPrinterCheckChanged(cb);
             PrintersListPanel.Children.Add(cb);
+            _printerCheckBoxes[name] = cb;
+        }
+    }
+
+    /// <summary>Refreshes only check states so focus stays on the current control.</summary>
+    private void UpdatePrinterCheckStates()
+    {
+        var selectedSet = new HashSet<string>(_settingsService.Current.Sharing.SelectedPrinters, StringComparer.OrdinalIgnoreCase);
+        if (selectedSet.Count == 0)
+        {
+            var defaultPrinter = _serverManager.InstalledPrinters.FirstOrDefault(p => p.IsDefault);
+            if (defaultPrinter != null)
+            {
+                selectedSet.Add(defaultPrinter.Name);
+            }
+        }
+
+        bool shareAll = _settingsService.Current.Sharing.ShareAllPrinters;
+        _isSuppressingUiEvents = true;
+        try
+        {
+            foreach (var (name, cb) in _printerCheckBoxes)
+            {
+                cb.IsChecked = shareAll || selectedSet.Contains(name);
+                cb.IsEnabled = !shareAll;
+            }
+        }
+        finally
+        {
+            _isSuppressingUiEvents = false;
         }
     }
 
@@ -248,31 +280,78 @@ public partial class SettingsWindow : Window
         {
             RebuildPrintersList();
         }
+        UpdatePortValidation();
+        UpdatePinValidation();
         MarkServerAffectingChange(sender);
     }
 
-    private void OnTextSettingChanged(object? sender, TextChangedEventArgs e)
+    private void OnPortTextChanged(object? sender, TextChangedEventArgs e)
     {
         if (_isSuppressingUiEvents) return;
-        if (ReferenceEquals(sender, WebPortTextBox) &&
-            !(int.TryParse(WebPortTextBox.Text?.Trim(), out int port) && port is >= 1 and <= 65535))
-        {
-            return;
-        }
-        SaveControlsToSettings();
-        MarkServerAffectingChange(sender);
+        UpdatePortValidation();
     }
 
-    private bool TryValidatePin([System.Diagnostics.CodeAnalysis.NotNullWhen(false)] out string? notice)
+    private void OnPinTextChanged(object? sender, TextChangedEventArgs e)
+    {
+        if (_isSuppressingUiEvents) return;
+        UpdatePinValidation();
+    }
+
+    private void OnPortLostFocus(object? sender, RoutedEventArgs e)
+    {
+        if (!_isSuppressingUiEvents) CommitPort();
+    }
+
+    private void OnPinLostFocus(object? sender, RoutedEventArgs e)
+    {
+        if (!_isSuppressingUiEvents) CommitPin();
+    }
+
+    private void OnTextKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Enter || _isSuppressingUiEvents) return;
+        if (ReferenceEquals(sender, WebPortTextBox))
+        {
+            CommitPort();
+        }
+        else if (ReferenceEquals(sender, CustomPinTextBox))
+        {
+            CommitPin();
+        }
+    }
+
+    private bool TryParsePort(out int port) =>
+        int.TryParse(WebPortTextBox.Text?.Trim(), out port) && port is >= MinPort and <= MaxPort;
+
+    private void UpdatePortValidation() =>
+        PortValidationText.IsVisible = !TryParsePort(out _);
+
+    private bool CommitPort()
+    {
+        if (!TryParsePort(out int port))
+        {
+            UpdatePortValidation();
+            return false;
+        }
+
+        _settingsService.Update(s => s.WebUi.Port = port, this);
+        PortValidationText.IsVisible = false;
+        MarkServerAffectingChange(WebPortTextBox);
+        return true;
+    }
+
+    private string? NormalizePinText() =>
+        string.IsNullOrWhiteSpace(CustomPinTextBox.Text) ? null : CustomPinTextBox.Text.Trim();
+
+    private bool TryValidatePinText([System.Diagnostics.CodeAnalysis.NotNullWhen(false)] out string? notice)
     {
         notice = null;
-        var web = _settingsService.Current.WebUi;
-        if (!web.RequirePin)
+        if (RequirePinCheckBox.IsChecked != true)
         {
             return true;
         }
 
-        var raw = web.Pin;
+        var raw = NormalizePinText();
         if (string.IsNullOrWhiteSpace(raw))
         {
             return true; // auto-generated 6-digit PIN
@@ -287,14 +366,45 @@ public partial class SettingsWindow : Window
         return false;
     }
 
+    private void UpdatePinValidation() =>
+        ValidationNoticeText.IsVisible = !TryValidatePinText(out _);
+
+    private bool CommitPin()
+    {
+        if (!TryValidatePinText(out _))
+        {
+            UpdatePinValidation();
+            return false;
+        }
+
+        _settingsService.Update(s => s.WebUi.Pin = NormalizePinText(), this);
+        ValidationNoticeText.IsVisible = false;
+        MarkServerAffectingChange(CustomPinTextBox);
+        return true;
+    }
+
+    private async void OnRefreshPrintersClick(object? sender, RoutedEventArgs e)
+    {
+        RefreshPrintersButton.IsEnabled = false;
+        try
+        {
+            await _serverManager.RefreshEnvironmentAsync();
+        }
+        finally
+        {
+            RefreshPrintersButton.IsEnabled = true;
+        }
+    }
+
     private async void OnApplyRestartClick(object? sender, RoutedEventArgs e)
     {
         ApplyRestartButton.IsEnabled = false;
         SaveControlsToSettings();
 
-        if (!TryValidatePin(out _))
+        bool portOk = CommitPort();
+        bool pinOk = CommitPin();
+        if (!portOk || !pinOk)
         {
-            ValidationNoticeText.IsVisible = true;
             ApplyRestartButton.IsEnabled = true;
             return;
         }

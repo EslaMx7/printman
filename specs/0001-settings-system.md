@@ -154,6 +154,7 @@ Policies, the `printing.*` section, resolve as future machine policy, then saved
 | Sharing | CheckBox | Enable sharing | on | `settings.sharing.enabled` | `sharing.enabled` |
 | Sharing | CheckBox | Share all printers | off | `settings.sharing.share-all` | `sharing.shareAllPrinters` |
 | Sharing | CheckBox (each) | Printer name | off | `settings.sharing.printer.<slug>` | `sharing.selectedPrinters` |
+| Sharing | Button | Refresh printers | n/a | `settings.sharing.refresh` | n/a |
 | Web UI | CheckBox | Enable web UI | on | `settings.web-ui.enabled` | `webUi.enabled` |
 | Web UI | TextBox | Port | 5000 (5050 macOS) | `settings.web-ui.port` | `webUi.port` |
 | Web UI | CheckBox | Require PIN | on | `settings.web-ui.require-pin` | `webUi.requirePin` |

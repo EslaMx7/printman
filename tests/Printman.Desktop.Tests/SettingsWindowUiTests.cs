@@ -3,6 +3,7 @@ using System.Net.Sockets;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -221,6 +222,271 @@ public sealed class SettingsWindowUiTests
     }
 
     [TestMethod]
+    public async Task SettingsWindow_RestartBar_HidesAfterStopAndStart()
+    {
+        int port = GetFreeTcpPort();
+
+        await Session.Dispatch(() =>
+        {
+            var serverManager = new DesktopServerManager();
+            var settings = new Settings
+            {
+                Sharing = new SharingSettings { Enabled = false },
+                WebUi = new WebUiSettings { Enabled = true, Port = port, RequirePin = false },
+                General = new GeneralSettings { AutoStartServer = false }
+            };
+            var settingsService = new SettingsService(settings);
+            var window = new SettingsWindow(serverManager, settingsService);
+            window.Show();
+
+            try
+            {
+                var startTask = serverManager.StartAsync(settingsService.Current);
+                WaitUntil(() => serverManager.State == DesktopServerState.Running, TimeSpan.FromSeconds(10));
+                startTask.GetAwaiter().GetResult();
+                Dispatcher.UIThread.RunJobs();
+
+                var restartBar = window.FindControl<Border>("RestartBar")!;
+                SelectTab(window, 3);
+                window.FindControl<CheckBox>("RequirePinCheckBox")!.IsChecked = true;
+                Dispatcher.UIThread.RunJobs();
+                Assert.IsTrue(restartBar.IsVisible, "A server-affecting change shows the bar while running.");
+
+                var stopTask = serverManager.StopAsync();
+                WaitUntil(() => serverManager.State == DesktopServerState.Stopped && !restartBar.IsVisible, TimeSpan.FromSeconds(10));
+                stopTask.GetAwaiter().GetResult();
+                Dispatcher.UIThread.RunJobs();
+
+                var restartTask = serverManager.StartAsync(settingsService.Current);
+                WaitUntil(() => serverManager.State == DesktopServerState.Running && !restartBar.IsVisible, TimeSpan.FromSeconds(10));
+                restartTask.GetAwaiter().GetResult();
+                Dispatcher.UIThread.RunJobs();
+
+                Assert.IsFalse(restartBar.IsVisible, "The bar must stay hidden after stop then start.");
+            }
+            finally
+            {
+                window.Close();
+                serverManager.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            }
+        }, CancellationToken.None);
+    }
+
+    [TestMethod]
+    public async Task SettingsWindow_ExternalUpdateWhileRunning_HidesRestartBar()
+    {
+        int port = GetFreeTcpPort();
+
+        await Session.Dispatch(() =>
+        {
+            var serverManager = new DesktopServerManager();
+            var settings = new Settings
+            {
+                Sharing = new SharingSettings { Enabled = false },
+                WebUi = new WebUiSettings { Enabled = true, Port = port, RequirePin = false },
+                General = new GeneralSettings { AutoStartServer = false }
+            };
+            var settingsService = new SettingsService(settings);
+            var window = new SettingsWindow(serverManager, settingsService);
+            window.Show();
+
+            try
+            {
+                var startTask = serverManager.StartAsync(settingsService.Current);
+                WaitUntil(() => serverManager.State == DesktopServerState.Running, TimeSpan.FromSeconds(10));
+                startTask.GetAwaiter().GetResult();
+                Dispatcher.UIThread.RunJobs();
+
+                var restartBar = window.FindControl<Border>("RestartBar")!;
+                SelectTab(window, 3);
+                var requirePin = window.FindControl<CheckBox>("RequirePinCheckBox")!;
+                requirePin.IsChecked = true;
+                Dispatcher.UIThread.RunJobs();
+                Assert.IsTrue(restartBar.IsVisible);
+
+                // A tray-like external change has no source and clears the pending bar.
+                settingsService.Update(s => s.WebUi.RequirePin = false);
+                WaitUntil(() => !restartBar.IsVisible, TimeSpan.FromSeconds(5));
+                Assert.IsFalse(requirePin.IsChecked == true, "The external change reloads the control.");
+            }
+            finally
+            {
+                window.Close();
+                serverManager.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            }
+        }, CancellationToken.None);
+    }
+
+    [TestMethod]
+    public async Task SettingsWindow_PortSavesOnlyOnCommit_AndRejectsInvalid()
+    {
+        await Session.Dispatch(() =>
+        {
+            var serverManager = new DesktopServerManager();
+            var settingsService = new SettingsService(new Settings());
+            var window = new SettingsWindow(serverManager, settingsService);
+            window.Show();
+
+            try
+            {
+                SelectTab(window, 3);
+                var portBox = window.FindControl<TextBox>("WebPortTextBox")!;
+                var portError = window.FindControl<TextBlock>("PortValidationText")!;
+                Assert.AreEqual("5000", portBox.Text);
+                Assert.IsFalse(portError.IsVisible);
+
+                // A half-typed value must not save on a keystroke.
+                portBox.Text = "50";
+                Dispatcher.UIThread.RunJobs();
+                Assert.AreEqual(5000, settingsService.Current.WebUi.Port, "A keystroke must not save the port.");
+                Assert.IsFalse(portError.IsVisible, "50 is in range so no inline error shows.");
+
+                // An out-of-range value shows an inline error and does not save on commit.
+                portBox.Text = "70000";
+                Dispatcher.UIThread.RunJobs();
+                Assert.IsTrue(portError.IsVisible, "An out-of-range port shows an inline error.");
+                portBox.RaiseEvent(new RoutedEventArgs(InputElement.LostFocusEvent));
+                Dispatcher.UIThread.RunJobs();
+                Assert.AreEqual(5000, settingsService.Current.WebUi.Port, "An invalid port must not save.");
+                Assert.IsTrue(portError.IsVisible, "An invalid port keeps the inline error visible.");
+
+                // A valid value saves only on commit.
+                portBox.Text = "5050";
+                Dispatcher.UIThread.RunJobs();
+                Assert.AreEqual(5000, settingsService.Current.WebUi.Port, "A keystroke must not save the port.");
+                Assert.IsFalse(portError.IsVisible);
+                portBox.RaiseEvent(new RoutedEventArgs(InputElement.LostFocusEvent));
+                Dispatcher.UIThread.RunJobs();
+                Assert.AreEqual(5050, settingsService.Current.WebUi.Port, "A valid port saves on commit.");
+                Assert.IsFalse(portError.IsVisible);
+            }
+            finally
+            {
+                window.Close();
+                serverManager.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            }
+        }, CancellationToken.None);
+    }
+
+    [TestMethod]
+    public async Task SettingsWindow_ShortPin_ShowsNoticeAndDoesNotSave()
+    {
+        await Session.Dispatch(() =>
+        {
+            var serverManager = new DesktopServerManager();
+            var settings = new Settings
+            {
+                WebUi = new WebUiSettings { Enabled = true, RequirePin = true, Pin = "246810" }
+            };
+            var settingsService = new SettingsService(settings);
+            var window = new SettingsWindow(serverManager, settingsService);
+            window.Show();
+
+            try
+            {
+                SelectTab(window, 3);
+                var pinBox = window.FindControl<TextBox>("CustomPinTextBox")!;
+                var notice = window.FindControl<TextBlock>("ValidationNoticeText")!;
+                Assert.AreEqual("246810", pinBox.Text);
+                Assert.IsFalse(notice.IsVisible);
+
+                // A short PIN shows the notice at once and does not save on commit.
+                pinBox.Text = "12";
+                Dispatcher.UIThread.RunJobs();
+                Assert.IsTrue(notice.IsVisible, "A short PIN shows the notice at once.");
+                pinBox.RaiseEvent(new RoutedEventArgs(InputElement.LostFocusEvent));
+                Dispatcher.UIThread.RunJobs();
+                Assert.AreEqual("246810", settingsService.Current.WebUi.Pin, "A short PIN must not save.");
+                Assert.IsTrue(notice.IsVisible);
+
+                // A valid PIN saves only on commit.
+                pinBox.Text = "987654";
+                Dispatcher.UIThread.RunJobs();
+                Assert.IsFalse(notice.IsVisible);
+                pinBox.RaiseEvent(new RoutedEventArgs(InputElement.LostFocusEvent));
+                Dispatcher.UIThread.RunJobs();
+                Assert.AreEqual("987654", settingsService.Current.WebUi.Pin, "A valid PIN saves on commit.");
+                Assert.IsFalse(notice.IsVisible);
+            }
+            finally
+            {
+                window.Close();
+                serverManager.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            }
+        }, CancellationToken.None);
+    }
+
+    [TestMethod]
+    public async Task SettingsWindow_PrinterCheckboxChange_SavesSelection()
+    {
+        await Session.Dispatch(() =>
+        {
+            var serverManager = new DesktopServerManager();
+            var printers = new List<PrinterInfo>
+            {
+                new() { Name = "Brother HL-L2320D", IsDefault = true },
+                new() { Name = "HP LaserJet Pro" }
+            };
+            typeof(DesktopServerManager)
+                .GetProperty(nameof(DesktopServerManager.InstalledPrinters))!
+                .GetSetMethod(nonPublic: true)!
+                .Invoke(serverManager, [printers]);
+
+            var settings = new Settings
+            {
+                Sharing = new SharingSettings { Enabled = true, SelectedPrinters = ["Brother HL-L2320D"] }
+            };
+            var settingsService = new SettingsService(settings);
+            var window = new SettingsWindow(serverManager, settingsService);
+            window.Show();
+
+            try
+            {
+                SelectTab(window, 2); // Sharing
+                var checkBoxes = window.FindControl<StackPanel>("PrintersListPanel")!
+                    .Children.OfType<CheckBox>().ToList();
+                Assert.AreEqual(2, checkBoxes.Count);
+
+                var hp = checkBoxes.Single(cb => (string)cb.Tag! == "HP LaserJet Pro");
+                Assert.IsFalse(hp.IsChecked == true, "The second printer starts unselected.");
+
+                hp.IsChecked = true;
+                Dispatcher.UIThread.RunJobs();
+                CollectionAssert.Contains(settingsService.Current.Sharing.SelectedPrinters, "HP LaserJet Pro");
+            }
+            finally
+            {
+                window.Close();
+                serverManager.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            }
+        }, CancellationToken.None);
+    }
+
+    [TestMethod]
+    public async Task SettingsWindow_PostedReloadAfterClose_DoesNotTouchControls()
+    {
+        await Session.Dispatch(() =>
+        {
+            var serverManager = new DesktopServerManager();
+            var settingsService = new SettingsService(new Settings());
+            var window = new SettingsWindow(serverManager, settingsService);
+            window.Show();
+
+            var portBox = window.FindControl<TextBox>("WebPortTextBox")!;
+            Assert.AreEqual("5000", portBox.Text);
+
+            // An update while open queues a control reload, then the window closes first.
+            settingsService.Update(s => s.WebUi.Port = 5050);
+            window.Close();
+            Dispatcher.UIThread.RunJobs();
+            Dispatcher.UIThread.RunJobs();
+
+            Assert.AreEqual("5000", portBox.Text, "A queued reload must not touch a closed window's controls.");
+            serverManager.DisposeAsync().AsTask().GetAwaiter().GetResult();
+        }, CancellationToken.None);
+    }
+
+    [TestMethod]
     public async Task MainWindow_OpenSettingsButton_OpensSingleInstance()
     {
         await Session.Dispatch(() =>
@@ -232,18 +498,26 @@ public sealed class SettingsWindowUiTests
             try
             {
                 var openBtn = window.FindControl<Button>("OpenSettingsButton")!;
-                var field = typeof(MainWindow).GetField(
-                    "_settingsWindow",
-                    System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+
+                static SettingsWindow VisibleSettings(MainWindow owner) =>
+                    owner.OwnedWindows.OfType<SettingsWindow>().Single(w => w.IsVisible);
 
                 openBtn.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 Dispatcher.UIThread.RunJobs();
-                var first = field.GetValue(window);
+                var first = VisibleSettings(window);
                 Assert.IsNotNull(first, "Open Settings opens the Settings window.");
 
                 openBtn.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 Dispatcher.UIThread.RunJobs();
-                Assert.AreSame(first, field.GetValue(window), "Reopening activates the existing Settings window.");
+                Assert.AreSame(first, VisibleSettings(window), "Reopening activates the existing Settings window.");
+
+                first.Close();
+                Dispatcher.UIThread.RunJobs();
+                Assert.IsFalse(first.IsVisible, "Closing the Settings window hides it.");
+
+                openBtn.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Dispatcher.UIThread.RunJobs();
+                Assert.AreNotSame(first, VisibleSettings(window), "Opening after close creates a new Settings window.");
             }
             finally
             {

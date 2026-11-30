@@ -58,6 +58,7 @@ public static class AutomationIds
     // Settings window: Sharing tab
     public const string SettingsSharingEnabled = "settings.sharing.enabled";
     public const string SettingsShareAll = "settings.sharing.share-all";
+    public const string SettingsRefresh = "settings.sharing.refresh";
 
     // Settings window: Web UI tab
     public const string SettingsWebUiEnabled = "settings.web-ui.enabled";

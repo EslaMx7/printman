@@ -41,7 +41,7 @@
             <!-- Sharing -->
             <TabItem AutomationProperties.AutomationId="{x:Static views:AutomationIds.SettingsTabSharing}"
                      Header="{loc:Loc Settings_TabSharing}">
-                <Grid RowDefinitions="Auto,Auto,*" Margin="12" RowSpacing="12">
+                <Grid RowDefinitions="Auto,Auto,*,Auto" Margin="12" RowSpacing="12">
                     <CheckBox x:Name="EnableSharingCheckBox"
                               AutomationProperties.AutomationId="{x:Static views:AutomationIds.SettingsSharingEnabled}"
                               AutomationProperties.Name="{loc:Loc A11y_EnableSharing}"
@@ -65,6 +65,14 @@
                             <StackPanel x:Name="PrintersListPanel" Spacing="6" />
                         </ScrollViewer>
                     </Border>
+                    <Button x:Name="RefreshPrintersButton"
+                            AutomationProperties.AutomationId="{x:Static views:AutomationIds.SettingsRefresh}"
+                            AutomationProperties.Name="{loc:Loc A11y_RefreshPrinters}"
+                            Grid.Row="3"
+                            HorizontalAlignment="Left"
+                            Content="{loc:Loc Action_Refresh}"
+                            Padding="10,4"
+                            Click="OnRefreshPrintersClick" />
                 </Grid>
             </TabItem>
 
@@ -91,8 +99,16 @@
                                  Grid.Column="1"
                                  MaxWidth="160"
                                  HorizontalAlignment="Left"
-                                 TextChanged="OnTextSettingChanged" />
+                                 TextChanged="OnPortTextChanged"
+                                 LostFocus="OnPortLostFocus"
+                                 KeyDown="OnTextKeyDown" />
                     </Grid>
+                    <TextBlock x:Name="PortValidationText"
+                               IsVisible="False"
+                               Text="{loc:Loc Alert_PortInvalid}"
+                               TextWrapping="Wrap"
+                               FontSize="11.5"
+                               Foreground="{DynamicResource AlertErrorForegroundBrush}" />
                     <CheckBox x:Name="RequirePinCheckBox"
                               AutomationProperties.AutomationId="{x:Static views:AutomationIds.SettingsRequirePin}"
                               AutomationProperties.Name="{loc:Loc Option_RequirePin}"
@@ -113,8 +129,16 @@
                                  HorizontalAlignment="Left"
                                  PlaceholderText="{loc:Loc Placeholder_AutoPin}"
                                  MaxLength="8"
-                                 TextChanged="OnTextSettingChanged" />
+                                 TextChanged="OnPinTextChanged"
+                                 LostFocus="OnPinLostFocus"
+                                 KeyDown="OnTextKeyDown" />
                     </Grid>
+                    <TextBlock x:Name="ValidationNoticeText"
+                               IsVisible="False"
+                               Text="{loc:Loc Alert_CustomPinInvalid}"
+                               TextWrapping="Wrap"
+                               FontSize="11.5"
+                               Foreground="{DynamicResource AlertErrorForegroundBrush}" />
                 </StackPanel>
             </TabItem>
         </TabControl>
@@ -143,12 +167,6 @@
                             Padding="12,6"
                             Click="OnApplyRestartClick" />
                 </Grid>
-                <TextBlock x:Name="ValidationNoticeText"
-                           IsVisible="False"
-                           Text="{loc:Loc Alert_CustomPinInvalid}"
-                           TextWrapping="Wrap"
-                           FontSize="11.5"
-                           Foreground="{DynamicResource AlertErrorForegroundBrush}" />
             </StackPanel>
         </Border>
 

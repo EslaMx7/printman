@@ -43,7 +43,7 @@
     <comment>Restart bar text</comment>
   </data>
   <data name="Printing_Empty" xml:space="preserve">
-    <value>No printing settings yet.</value>
+    <value>Printing policies appear here.</value>
     <comment>Printing tab placeholder</comment>
   </data>
   <data name="Status_Stopped" xml:space="preserve">
@@ -174,12 +174,16 @@
     <value>Custom PIN must be 4-8 characters. Use 4-8 characters, or clear the field to auto-generate a 6-digit PIN.</value>
     <comment>Validation notice</comment>
   </data>
+  <data name="Alert_PortInvalid" xml:space="preserve">
+    <value>Port must be a number from 1 to 65535.</value>
+    <comment>Validation notice</comment>
+  </data>
   <data name="Alert_OpenBrowserFailed" xml:space="preserve">
     <value>Could not open system browser for {0}.</value>
     <comment>Notice. {0} URL</comment>
   </data>
   <data name="Action_ApplyRestart" xml:space="preserve">
-    <value>Apply &amp; Restart</value>
+    <value>Apply</value>
     <comment>Restart bar button</comment>
   </data>
   <data name="Action_OpenSettings" xml:space="preserve">
@@ -197,6 +201,10 @@
   <data name="Action_Retry" xml:space="preserve">
     <value>Retry</value>
     <comment>Alert button</comment>
+  </data>
+  <data name="Action_Refresh" xml:space="preserve">
+    <value>Refresh</value>
+    <comment>Printer list button</comment>
   </data>
   <data name="Action_CopyUrl" xml:space="preserve">
     <value>Copy URL</value>
@@ -540,6 +548,10 @@
   </data>
   <data name="A11y_ShareAll" xml:space="preserve">
     <value>Share all printers</value>
+    <comment>Accessible name</comment>
+  </data>
+  <data name="A11y_RefreshPrinters" xml:space="preserve">
+    <value>Refresh printer list</value>
     <comment>Accessible name</comment>
   </data>
   <data name="A11y_EnableWebUi" xml:space="preserve">
