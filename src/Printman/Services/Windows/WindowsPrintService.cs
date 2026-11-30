@@ -97,9 +97,14 @@ public class WindowsPrintService(
             }
 
             // Set Color Mode
-            if (printer.SupportsColor && request.ColorMode != PrintColorMode.Default)
+            // Monochrome is always sent, because some color printers misreport SupportsColor.
+            if (request.ColorMode == PrintColorMode.Monochrome)
             {
-                printDoc.DefaultPageSettings.Color = request.ColorMode == PrintColorMode.Color;
+                printDoc.DefaultPageSettings.Color = false;
+            }
+            else if (printer.SupportsColor && request.ColorMode == PrintColorMode.Color)
+            {
+                printDoc.DefaultPageSettings.Color = true;
             }
 
             // Set Paper Size

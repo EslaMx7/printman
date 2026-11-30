@@ -139,14 +139,14 @@ public sealed class CupsPrintService(
             };
         }
 
-        string? colorMode = printer.SupportsColor
-            ? request.ColorMode switch
-            {
-                PrintColorMode.Color => "color",
-                PrintColorMode.Monochrome => "monochrome",
-                _ => null
-            }
-            : null;
+        // Monochrome is always sent, because some color printers misreport SupportsColor.
+        // Color needs a printer that reports color support.
+        string? colorMode = request.ColorMode switch
+        {
+            PrintColorMode.Monochrome => "monochrome",
+            PrintColorMode.Color when printer.SupportsColor => "color",
+            _ => null
+        };
 
         // Pre-laid-out pages (IPP jobs) keep the client's layout; otherwise fit or keep the natural size
         string? scaling = request.FullPage ? null : request.FitToPage ? "fit" : "none";
