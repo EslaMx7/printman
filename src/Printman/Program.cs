@@ -82,7 +82,8 @@ public static class Program
 
     public static void ConfigureServices(IServiceCollection services)
     {
-        // Shared settings, loaded lazily on first resolve (the CLI does not read settings yet).
+        // Shared settings, loaded lazily on first resolve. The CLI loads the settings file for every command,
+        // because CliHandler needs it for the print policy.
         services.AddSingleton(_ => new SettingsService(SettingsStore.Load()));
 
         // OS print system (every IPrintService is wrapped by the print policy decorator): Windows spooler + GDI+, or CUPS on Linux / macOS (chosen at build time, see Printman.csproj)
