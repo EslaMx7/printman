@@ -234,7 +234,7 @@ Result: PR #24, merge commit 04910f5.
 Acceptance: `./scripts/verify.sh` exits 0. No new NuGet packages. System.Text.Json source generation only.
 Tests: loader, migration, atomic write, quarantine, `removeBy` gate.
 
-Result: PR #25 (https://github.com/EslaMx7/printman/pull/25).
+Result: PR #25 (https://github.com/EslaMx7/printman/pull/25), merge commit 2cba04f.
 
 ### T2. Settings window and tab move
 
@@ -243,12 +243,12 @@ Result: PR #25 (https://github.com/EslaMx7/printman/pull/25).
 - Dependencies: T1
 - Estimate: 8 hours
 
-- [ ] Add the Settings window with General, Printing, Sharing, and Web UI tabs
-- [ ] Move existing controls into the new tabs and update AutomationIds
-- [ ] Add instant save on every change
-- [ ] Add the "Restart sharing to apply" bar for server-affecting settings only
-- [ ] Add `Strings.resx` keys and follow the Loc patterns
-- [ ] Main window shows an Open Settings button and status plus quick actions
+- [x] Add the Settings window with General, Printing, Sharing, and Web UI tabs
+- [x] Move existing controls into the new tabs and update AutomationIds
+- [x] Add instant save on every change
+- [x] Add the "Restart sharing to apply" bar for server-affecting settings only
+- [x] Add `Strings.resx` keys and follow the Loc patterns
+- [x] Main window shows an Open Settings button and status plus quick actions
 
 Acceptance: Controls save instantly. The restart bar shows only for the server-affecting set.
 Tests: AutomationId and catalog parity tests pass. UI tests open each tab.
