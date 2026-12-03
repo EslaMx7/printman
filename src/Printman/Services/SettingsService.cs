@@ -345,6 +345,39 @@ public sealed class SettingsService
         Changed?.Invoke(source);
     }
 
+    /// <summary>
+    /// Retires the old "Share all printers" flag once. When the flag is on and the installed printer
+    /// list is known, the explicit selection becomes every installed printer and the flag turns off.
+    /// Returns true when it changed the settings. An empty list changes nothing, so the flag waits
+    /// until Printman knows the printers. The file format stays the same.
+    /// </summary>
+    public bool MigrateShareAll(IReadOnlyCollection<string> installedPrinterNames, object? source = null)
+    {
+        ArgumentNullException.ThrowIfNull(installedPrinterNames);
+        if (installedPrinterNames.Count == 0)
+        {
+            return false;
+        }
+
+        bool migrate;
+        lock (_sync)
+        {
+            migrate = _current.Sharing.ShareAllPrinters;
+        }
+        if (!migrate)
+        {
+            return false;
+        }
+
+        var names = installedPrinterNames.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        Update(s =>
+        {
+            s.Sharing.SelectedPrinters = names;
+            s.Sharing.ShareAllPrinters = false;
+        }, source);
+        return true;
+    }
+
     public bool IsEnabled(string id)
     {
         lock (_sync)
