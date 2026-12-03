@@ -33,6 +33,12 @@
             <SolidColorBrush x:Key="AlertErrorBorderBrush" Color="#B91C1C" />
             <SolidColorBrush x:Key="AlertErrorForegroundBrush" Color="#7F1D1D" />
 
+            <!-- Print lanes: accent text and fill on its tint -->
+            <SolidColorBrush x:Key="LaneNativeAccentBrush" Color="#1F5FD1" />
+            <SolidColorBrush x:Key="LaneNativeTintBrush" Color="#EAF1FF" />
+            <SolidColorBrush x:Key="LaneWebAccentBrush" Color="#127A4C" />
+            <SolidColorBrush x:Key="LaneWebTintBrush" Color="#E7F6EE" />
+
             <!-- QR code -->
             <SolidColorBrush x:Key="QrBackgroundBrush" Color="#FFFFFF" />
             <SolidColorBrush x:Key="QrForegroundBrush" Color="#000000" />
@@ -57,6 +63,11 @@
             <SolidColorBrush x:Key="AlertErrorBackgroundBrush" Color="#7F1D1D" />
             <SolidColorBrush x:Key="AlertErrorBorderBrush" Color="#EF4444" />
             <SolidColorBrush x:Key="AlertErrorForegroundBrush" Color="#FFFFFF" />
+
+            <SolidColorBrush x:Key="LaneNativeAccentBrush" Color="#6C9CFF" />
+            <SolidColorBrush x:Key="LaneNativeTintBrush" Color="#1D2A45" />
+            <SolidColorBrush x:Key="LaneWebAccentBrush" Color="#4FCF93" />
+            <SolidColorBrush x:Key="LaneWebTintBrush" Color="#183528" />
 
             <SolidColorBrush x:Key="QrBackgroundBrush" Color="#FFFFFF" />
             <SolidColorBrush x:Key="QrForegroundBrush" Color="#000000" />
