@@ -359,30 +359,38 @@ public sealed class StartMinimizedTests
     });
 
     [TestMethod]
-    public Task TraySettingsAndAbout_WhenTheMainWindowWasNeverShown_OpenWithoutAnOwner() => WithWindow(StartMinimizedOn(), async (window, settings) =>
+    public Task TraySettings_WhenTheMainWindowWasNeverShown_ShowsTheWindowOnTheSettingsSection() => WithWindow(StartMinimizedOn(), async (window, settings) =>
     {
         await StartupVisibility.ApplyAsync(window, new StartupOptions(false), settings, new FakeTrayHost(true), isLinux: false);
         Assert.IsFalse(window.IsVisible);
 
-        window.ShowSettingsWindow();
+        window.ShowSettings(); // The same call the tray Settings item makes.
+
+        Assert.IsTrue(window.IsVisible, "Tray Settings shows the hidden main window.");
+        Assert.IsTrue(window.IsSettingsOpen, "The window opens on the Settings section.");
+
+        window.HideSettings();
+        Assert.IsFalse(window.IsSettingsOpen);
+    });
+
+    [TestMethod]
+    public Task TrayAbout_WhenTheMainWindowWasNeverShown_OpensWithoutAnOwner() => WithWindow(StartMinimizedOn(), async (window, settings) =>
+    {
+        await StartupVisibility.ApplyAsync(window, new StartupOptions(false), settings, new FakeTrayHost(true), isLinux: false);
+        Assert.IsFalse(window.IsVisible);
+
         window.ShowAboutWindow();
 
-        var settingsWindow = window.OpenSettingsWindow;
         var aboutWindow = window.OpenAboutWindow;
         try
         {
-            Assert.IsNotNull(settingsWindow, "Tray Settings opens while the main window is hidden.");
-            Assert.IsTrue(settingsWindow.IsVisible);
-            Assert.AreEqual(WindowStartupLocation.CenterScreen, settingsWindow.WindowStartupLocation);
-            Assert.IsNull(settingsWindow.Owner, "A hidden window cannot own a child.");
             Assert.IsNotNull(aboutWindow, "Tray About opens while the main window is hidden.");
             Assert.IsTrue(aboutWindow.IsVisible);
             Assert.IsNull(aboutWindow.Owner);
-            Assert.IsFalse(window.IsVisible, "Opening them does not show the main window.");
+            Assert.IsFalse(window.IsVisible, "Opening it does not show the main window.");
         }
         finally
         {
-            settingsWindow?.Close();
             aboutWindow?.Close();
         }
     });
@@ -809,13 +817,13 @@ public sealed class StartMinimizedTests
         }
     }
 
-    // ---- Settings window ----
+    // ---- Settings panel ----
 
-    private static void RunSettingsWindow(Settings initial, Action<SettingsWindow, SettingsService> body)
+    private static void RunSettingsPanel(Settings initial, Action<SettingsPanelHost, SettingsService> body)
     {
         var serverManager = new DesktopServerManager();
         var settings = new SettingsService(initial);
-        var window = new SettingsWindow(serverManager, settings);
+        var window = new SettingsPanelHost(serverManager, settings);
         window.Show();
         try
         {
@@ -829,11 +837,11 @@ public sealed class StartMinimizedTests
     }
 
     [TestMethod]
-    public async Task SettingsWindow_StartMinimizedCheckbox_LoadsSavesAndReloadsOnExternalChange()
+    public async Task SettingsPanel_StartMinimizedCheckbox_LoadsSavesAndReloadsOnExternalChange()
     {
         await Session.Dispatch(() =>
         {
-            RunSettingsWindow(new Settings { General = new GeneralSettings { StartMinimized = true } }, (window, settings) =>
+            RunSettingsPanel(new Settings { General = new GeneralSettings { StartMinimized = true } }, (window, settings) =>
             {
                 var box = window.FindControl<CheckBox>("StartMinimizedCheckBox")!;
                 Assert.IsTrue(box.IsChecked == true, "The checkbox loads the saved value.");
@@ -853,11 +861,11 @@ public sealed class StartMinimizedTests
     }
 
     [TestMethod]
-    public async Task SettingsWindow_StartMinimizedChange_DoesNotShowTheRestartBar()
+    public async Task SettingsPanel_StartMinimizedChange_DoesNotShowTheRestartBar()
     {
         await Session.Dispatch(() =>
         {
-            RunSettingsWindow(new Settings(), (window, _) =>
+            RunSettingsPanel(new Settings(), (window, _) =>
             {
                 window.FindControl<CheckBox>("StartMinimizedCheckBox")!.IsChecked = true;
                 Dispatcher.UIThread.RunJobs();
@@ -867,18 +875,16 @@ public sealed class StartMinimizedTests
     }
 
     [TestMethod]
-    public async Task SettingsWindow_ClosingCommitsAValidPendingPortAndPin()
+    public async Task SettingsPanel_ClosingCommitsAValidPendingPortAndPin()
     {
         await Session.Dispatch(() =>
         {
             var serverManager = new DesktopServerManager();
             var settings = new SettingsService(new Settings { WebUi = new WebUiSettings { Port = 5000, RequirePin = true, Pin = "246810" } });
-            var window = new SettingsWindow(serverManager, settings);
+            var window = new SettingsPanelHost(serverManager, settings);
             window.Show();
             try
             {
-                window.FindControl<TabControl>("SettingsTabs")!.SelectedIndex = 3;
-                Dispatcher.UIThread.RunJobs();
                 window.FindControl<TextBox>("WebPortTextBox")!.Text = "5051";
                 window.FindControl<TextBox>("CustomPinTextBox")!.Text = "13579";
                 Dispatcher.UIThread.RunJobs();
@@ -898,7 +904,7 @@ public sealed class StartMinimizedTests
     }
 
     [TestMethod]
-    public async Task SettingsWindow_ClosingDropsInvalidPendingValues_AndSkipsUnchangedOnes()
+    public async Task SettingsPanel_ClosingDropsInvalidPendingValues_AndSkipsUnchangedOnes()
     {
         await Session.Dispatch(() =>
         {
@@ -906,12 +912,10 @@ public sealed class StartMinimizedTests
             var settings = new SettingsService(new Settings { WebUi = new WebUiSettings { Port = 5000, RequirePin = true, Pin = "246810" } });
             var changes = 0;
             settings.Changed += _ => changes++;
-            var window = new SettingsWindow(serverManager, settings);
+            var window = new SettingsPanelHost(serverManager, settings);
             window.Show();
             try
             {
-                window.FindControl<TabControl>("SettingsTabs")!.SelectedIndex = 3;
-                Dispatcher.UIThread.RunJobs();
                 window.FindControl<TextBox>("WebPortTextBox")!.Text = "70000";
                 window.FindControl<TextBox>("CustomPinTextBox")!.Text = "12";
                 Dispatcher.UIThread.RunJobs();
@@ -923,7 +927,7 @@ public sealed class StartMinimizedTests
                 Assert.AreEqual("246810", settings.Current.WebUi.Pin, "A short PIN is not saved.");
 
                 // Untouched controls cause no write at all.
-                var window2 = new SettingsWindow(serverManager, settings);
+                var window2 = new SettingsPanelHost(serverManager, settings);
                 window2.Show();
                 var before = changes;
                 window2.Close();
@@ -938,18 +942,16 @@ public sealed class StartMinimizedTests
     }
 
     [TestMethod]
-    public async Task SettingsWindow_LostFocusAfterClosing_DoesNotSaveTheValueTwice()
+    public async Task SettingsPanel_LostFocusAfterClosing_DoesNotSaveTheValueTwice()
     {
         await Session.Dispatch(() =>
         {
             var serverManager = new DesktopServerManager();
             var settings = new SettingsService(new Settings { WebUi = new WebUiSettings { Port = 5000, RequirePin = true, Pin = "246810" } });
-            var window = new SettingsWindow(serverManager, settings);
+            var window = new SettingsPanelHost(serverManager, settings);
             window.Show();
             try
             {
-                window.FindControl<TabControl>("SettingsTabs")!.SelectedIndex = 3;
-                Dispatcher.UIThread.RunJobs();
                 var port = window.FindControl<TextBox>("WebPortTextBox")!;
                 var pin = window.FindControl<TextBox>("CustomPinTextBox")!;
                 port.Text = "5051";

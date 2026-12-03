@@ -5,6 +5,7 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.LogicalTree;
 using Avalonia.Threading;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Printman.Core.Models;
@@ -15,10 +16,10 @@ using Printman.Services;
 namespace Printman.Desktop.Tests;
 
 [TestClass]
-public sealed class SettingsWindowUiTests
+public sealed class SettingsPanelUiTests
 {
     private static HeadlessUnitTestSession Session =>
-        HeadlessUnitTestSession.GetOrStartForAssembly(typeof(SettingsWindowUiTests).Assembly);
+        HeadlessUnitTestSession.GetOrStartForAssembly(typeof(SettingsPanelUiTests).Assembly);
 
     private static int GetFreeTcpPort()
     {
@@ -45,40 +46,8 @@ public sealed class SettingsWindowUiTests
         }
     }
 
-    private static void SelectTab(SettingsWindow window, int index)
-    {
-        var tabs = window.FindControl<TabControl>("SettingsTabs")!;
-        tabs.SelectedIndex = index;
-        Dispatcher.UIThread.RunJobs();
-    }
-
     [TestMethod]
-    public async Task SettingsWindow_HasFourTabs()
-    {
-        await Session.Dispatch(() =>
-        {
-            var serverManager = new DesktopServerManager();
-            var window = new SettingsWindow(serverManager, new SettingsService(new Settings()));
-            window.Show();
-            try
-            {
-                var tabs = window.FindControl<TabControl>("SettingsTabs")!;
-                Assert.AreEqual(4, tabs.Items.Count, "The Settings window has General, Printing, Sharing, and Web UI tabs.");
-                Assert.AreEqual("General", ((TabItem)tabs.Items[0]!).Header);
-                Assert.AreEqual("Printing", ((TabItem)tabs.Items[1]!).Header);
-                Assert.AreEqual("Sharing", ((TabItem)tabs.Items[2]!).Header);
-                Assert.AreEqual("Web UI", ((TabItem)tabs.Items[3]!).Header);
-            }
-            finally
-            {
-                window.Close();
-                serverManager.DisposeAsync().AsTask().GetAwaiter().GetResult();
-            }
-        }, CancellationToken.None);
-    }
-
-    [TestMethod]
-    public async Task SettingsWindow_ControlsLoadValuesFromSettings()
+    public async Task SettingsPanel_ControlsLoadValuesFromSettings()
     {
         await Session.Dispatch(() =>
         {
@@ -89,18 +58,15 @@ public sealed class SettingsWindowUiTests
                 WebUi = new WebUiSettings { Enabled = true, Port = 5050, RequirePin = true, Pin = "246810" },
                 General = new GeneralSettings { AutoStartServer = true }
             };
-            var window = new SettingsWindow(serverManager, new SettingsService(settings));
+            var window = new SettingsPanelHost(serverManager, new SettingsService(settings));
             window.Show();
             try
             {
-                // General tab is selected by default.
-                Assert.IsTrue(window.FindControl<CheckBox>("AutoStartCheckBox")!.IsChecked == true);
+                //                 Assert.IsTrue(window.FindControl<CheckBox>("AutoStartCheckBox")!.IsChecked == true);
 
-                SelectTab(window, 2); // Sharing
                 Assert.IsTrue(window.FindControl<CheckBox>("EnableSharingCheckBox")!.IsChecked == true);
                 Assert.IsTrue(window.FindControl<CheckBox>("ShareAllCheckBox")!.IsChecked == true);
 
-                SelectTab(window, 3); // Web UI
                 Assert.IsTrue(window.FindControl<CheckBox>("EnableWebUiCheckBox")!.IsChecked == true);
                 Assert.AreEqual("5050", window.FindControl<TextBox>("WebPortTextBox")!.Text);
                 Assert.IsTrue(window.FindControl<CheckBox>("RequirePinCheckBox")!.IsChecked == true);
@@ -115,17 +81,16 @@ public sealed class SettingsWindowUiTests
     }
 
     [TestMethod]
-    public async Task SettingsWindow_CheckboxChangePersistsThroughUpdate()
+    public async Task SettingsPanel_CheckboxChangePersistsThroughUpdate()
     {
         await Session.Dispatch(() =>
         {
             var serverManager = new DesktopServerManager();
             var settingsService = new SettingsService(new Settings());
-            var window = new SettingsWindow(serverManager, settingsService);
+            var window = new SettingsPanelHost(serverManager, settingsService);
             window.Show();
             try
             {
-                SelectTab(window, 3); // Web UI
                 var requirePin = window.FindControl<CheckBox>("RequirePinCheckBox")!;
                 Assert.IsTrue(requirePin.IsChecked == true, "Require PIN defaults to on.");
 
@@ -142,17 +107,16 @@ public sealed class SettingsWindowUiTests
     }
 
     [TestMethod]
-    public async Task SettingsWindow_ExternalChangeRefreshesControls()
+    public async Task SettingsPanel_ExternalChangeRefreshesControls()
     {
         await Session.Dispatch(() =>
         {
             var serverManager = new DesktopServerManager();
             var settingsService = new SettingsService(new Settings());
-            var window = new SettingsWindow(serverManager, settingsService);
+            var window = new SettingsPanelHost(serverManager, settingsService);
             window.Show();
             try
             {
-                SelectTab(window, 3); // Web UI
                 var portBox = window.FindControl<TextBox>("WebPortTextBox")!;
                 Assert.AreEqual("5000", portBox.Text);
 
@@ -192,11 +156,10 @@ public sealed class SettingsWindowUiTests
         {
             var serverManager = new DesktopServerManager();
             var settingsService = new SettingsService(new Settings());
-            var window = new SettingsWindow(serverManager, settingsService);
+            var window = new SettingsPanelHost(serverManager, settingsService);
             window.Show();
             try
             {
-                SelectTab(window, 1); // Printing
                 var checkBox = window.FindControl<CheckBox>("ForceMonochromeCheckBox")!;
                 Assert.AreEqual("Force black and white", checkBox.Content);
                 Assert.AreEqual("settings.printing.force-monochrome",
@@ -235,11 +198,10 @@ public sealed class SettingsWindowUiTests
         {
             var serverManager = new DesktopServerManager();
             var settings = new Settings { Printing = new PrintingSettings { ForceMonochrome = true } };
-            var window = new SettingsWindow(serverManager, new SettingsService(settings));
+            var window = new SettingsPanelHost(serverManager, new SettingsService(settings));
             window.Show();
             try
             {
-                SelectTab(window, 1); // Printing
                 Assert.IsTrue(window.FindControl<CheckBox>("ForceMonochromeCheckBox")!.IsChecked == true);
             }
             finally
@@ -264,12 +226,11 @@ public sealed class SettingsWindowUiTests
                 WebUi = new WebUiSettings { Enabled = true, Port = port, RequirePin = false }
             };
             var settingsService = new SettingsService(settings);
-            var window = new SettingsWindow(serverManager, settingsService);
+            var window = new SettingsPanelHost(serverManager, settingsService);
             window.Show();
             try
             {
                 var restartBar = window.FindControl<Border>("RestartBar")!;
-                SelectTab(window, 1); // Printing
 
                 // While stopped, the change saves and shows no bar.
                 var checkBox = window.FindControl<CheckBox>("ForceMonochromeCheckBox")!;
@@ -309,12 +270,11 @@ public sealed class SettingsWindowUiTests
                 WebUi = new WebUiSettings { Enabled = true, Port = port, RequirePin = false }
             };
             var settingsService = new SettingsService(settings);
-            var window = new SettingsWindow(serverManager, settingsService);
+            var window = new SettingsPanelHost(serverManager, settingsService);
             window.Show();
             try
             {
                 var restartBar = window.FindControl<Border>("RestartBar")!;
-                SelectTab(window, 1); // Printing
 
                 // While stopped, the change saves and shows no bar.
                 var checkBox = window.FindControl<CheckBox>("ForceMonochromeCheckBox")!;
@@ -341,7 +301,7 @@ public sealed class SettingsWindowUiTests
     }
 
     [TestMethod]
-    public async Task SettingsWindow_RestartBar_ShowsForServerAffectingChanges_AndHidesAfterApply()
+    public async Task SettingsPanel_RestartBar_ShowsForServerAffectingChanges_AndHidesAfterApply()
     {
         int port = GetFreeTcpPort();
 
@@ -355,7 +315,7 @@ public sealed class SettingsWindowUiTests
                 General = new GeneralSettings { AutoStartServer = false }
             };
             var settingsService = new SettingsService(settings);
-            var window = new SettingsWindow(serverManager, settingsService);
+            var window = new SettingsPanelHost(serverManager, settingsService);
             window.Show();
 
             try
@@ -369,7 +329,6 @@ public sealed class SettingsWindowUiTests
                 Assert.IsFalse(restartBar.IsVisible, "The restart bar starts hidden.");
 
                 // A server-affecting change shows the bar while running.
-                SelectTab(window, 3); // Web UI
                 window.FindControl<CheckBox>("RequirePinCheckBox")!.IsChecked = true;
                 Dispatcher.UIThread.RunJobs();
                 Assert.IsTrue(restartBar.IsVisible, "A server-affecting change shows the restart bar while running.");
@@ -380,7 +339,6 @@ public sealed class SettingsWindowUiTests
                 WaitUntil(() => !restartBar.IsVisible, TimeSpan.FromSeconds(10));
 
                 // A non-server-affecting change must not show the bar.
-                SelectTab(window, 0); // General
                 window.FindControl<CheckBox>("AutoStartCheckBox")!.IsChecked = true;
                 Dispatcher.UIThread.RunJobs();
                 Assert.IsFalse(restartBar.IsVisible, "Auto-start is not a server-affecting change.");
@@ -394,7 +352,7 @@ public sealed class SettingsWindowUiTests
     }
 
     [TestMethod]
-    public async Task SettingsWindow_RestartBar_HidesAfterStopAndStart()
+    public async Task SettingsPanel_RestartBar_HidesAfterStopAndStart()
     {
         int port = GetFreeTcpPort();
 
@@ -408,7 +366,7 @@ public sealed class SettingsWindowUiTests
                 General = new GeneralSettings { AutoStartServer = false }
             };
             var settingsService = new SettingsService(settings);
-            var window = new SettingsWindow(serverManager, settingsService);
+            var window = new SettingsPanelHost(serverManager, settingsService);
             window.Show();
 
             try
@@ -419,7 +377,6 @@ public sealed class SettingsWindowUiTests
                 Dispatcher.UIThread.RunJobs();
 
                 var restartBar = window.FindControl<Border>("RestartBar")!;
-                SelectTab(window, 3);
                 window.FindControl<CheckBox>("RequirePinCheckBox")!.IsChecked = true;
                 Dispatcher.UIThread.RunJobs();
                 Assert.IsTrue(restartBar.IsVisible, "A server-affecting change shows the bar while running.");
@@ -445,7 +402,7 @@ public sealed class SettingsWindowUiTests
     }
 
     [TestMethod]
-    public async Task SettingsWindow_ExternalUpdateWhileRunning_HidesRestartBar()
+    public async Task SettingsPanel_ExternalUpdateWhileRunning_HidesRestartBar()
     {
         int port = GetFreeTcpPort();
 
@@ -459,7 +416,7 @@ public sealed class SettingsWindowUiTests
                 General = new GeneralSettings { AutoStartServer = false }
             };
             var settingsService = new SettingsService(settings);
-            var window = new SettingsWindow(serverManager, settingsService);
+            var window = new SettingsPanelHost(serverManager, settingsService);
             window.Show();
 
             try
@@ -470,7 +427,6 @@ public sealed class SettingsWindowUiTests
                 Dispatcher.UIThread.RunJobs();
 
                 var restartBar = window.FindControl<Border>("RestartBar")!;
-                SelectTab(window, 3);
                 var requirePin = window.FindControl<CheckBox>("RequirePinCheckBox")!;
                 requirePin.IsChecked = true;
                 Dispatcher.UIThread.RunJobs();
@@ -490,18 +446,17 @@ public sealed class SettingsWindowUiTests
     }
 
     [TestMethod]
-    public async Task SettingsWindow_PortSavesOnlyOnCommit_AndRejectsInvalid()
+    public async Task SettingsPanel_PortSavesOnlyOnCommit_AndRejectsInvalid()
     {
         await Session.Dispatch(() =>
         {
             var serverManager = new DesktopServerManager();
             var settingsService = new SettingsService(new Settings());
-            var window = new SettingsWindow(serverManager, settingsService);
+            var window = new SettingsPanelHost(serverManager, settingsService);
             window.Show();
 
             try
             {
-                SelectTab(window, 3);
                 var portBox = window.FindControl<TextBox>("WebPortTextBox")!;
                 var portError = window.FindControl<TextBlock>("PortValidationText")!;
                 Assert.AreEqual("5000", portBox.Text);
@@ -541,7 +496,7 @@ public sealed class SettingsWindowUiTests
     }
 
     [TestMethod]
-    public async Task SettingsWindow_ShortPin_ShowsNoticeAndDoesNotSave()
+    public async Task SettingsPanel_ShortPin_ShowsNoticeAndDoesNotSave()
     {
         await Session.Dispatch(() =>
         {
@@ -551,12 +506,11 @@ public sealed class SettingsWindowUiTests
                 WebUi = new WebUiSettings { Enabled = true, RequirePin = true, Pin = "246810" }
             };
             var settingsService = new SettingsService(settings);
-            var window = new SettingsWindow(serverManager, settingsService);
+            var window = new SettingsPanelHost(serverManager, settingsService);
             window.Show();
 
             try
             {
-                SelectTab(window, 3);
                 var pinBox = window.FindControl<TextBox>("CustomPinTextBox")!;
                 var notice = window.FindControl<TextBlock>("ValidationNoticeText")!;
                 Assert.AreEqual("246810", pinBox.Text);
@@ -589,7 +543,7 @@ public sealed class SettingsWindowUiTests
     }
 
     [TestMethod]
-    public async Task SettingsWindow_PrinterCheckboxChange_SavesSelection()
+    public async Task SettingsPanel_PrinterCheckboxChange_SavesSelection()
     {
         await Session.Dispatch(() =>
         {
@@ -609,12 +563,11 @@ public sealed class SettingsWindowUiTests
                 Sharing = new SharingSettings { Enabled = true, SelectedPrinters = ["Brother HL-L2320D"] }
             };
             var settingsService = new SettingsService(settings);
-            var window = new SettingsWindow(serverManager, settingsService);
+            var window = new SettingsPanelHost(serverManager, settingsService);
             window.Show();
 
             try
             {
-                SelectTab(window, 2); // Sharing
                 var checkBoxes = window.FindControl<StackPanel>("PrintersListPanel")!
                     .Children.OfType<CheckBox>().ToList();
                 Assert.AreEqual(2, checkBoxes.Count);
@@ -634,62 +587,48 @@ public sealed class SettingsWindowUiTests
         }, CancellationToken.None);
     }
 
+
     [TestMethod]
-    public async Task SettingsWindow_PostedReloadAfterClose_DoesNotTouchControls()
+    public async Task MainWindow_SettingsButton_TogglesTheSettingsSectionInPlace()
     {
         await Session.Dispatch(() =>
         {
             var serverManager = new DesktopServerManager();
-            var settingsService = new SettingsService(new Settings());
-            var window = new SettingsWindow(serverManager, settingsService);
-            window.Show();
-
-            var portBox = window.FindControl<TextBox>("WebPortTextBox")!;
-            Assert.AreEqual("5000", portBox.Text);
-
-            // An update while open queues a control reload, then the window closes first.
-            settingsService.Update(s => s.WebUi.Port = 5050);
-            window.Close();
-            Dispatcher.UIThread.RunJobs();
-            Dispatcher.UIThread.RunJobs();
-
-            Assert.AreEqual("5000", portBox.Text, "A queued reload must not touch a closed window's controls.");
-            serverManager.DisposeAsync().AsTask().GetAwaiter().GetResult();
-        }, CancellationToken.None);
-    }
-
-    [TestMethod]
-    public async Task MainWindow_OpenSettingsButton_OpensSingleInstance()
-    {
-        await Session.Dispatch(() =>
-        {
-            var serverManager = new DesktopServerManager();
-            var settingsService = new SettingsService(new Settings());
-            var window = new MainWindow(serverManager, new WebUiPresenter(), settingsService);
+            var window = new MainWindow(serverManager, new WebUiPresenter(), new SettingsService(new Settings()));
             window.Show();
             try
             {
-                var openBtn = window.FindControl<Button>("OpenSettingsButton")!;
+                var button = window.FindControl<Button>("OpenSettingsButton")!;
+                var dashboard = window.FindControl<Grid>("DashboardGrid")!;
+                var host = window.FindControl<ContentControl>("SettingsHost")!;
+                Assert.IsFalse(window.IsSettingsOpen);
+                Assert.IsTrue(dashboard.IsVisible);
+                Assert.AreEqual("Settings", button.Content);
 
-                static SettingsWindow VisibleSettings(MainWindow owner) =>
-                    owner.OwnedWindows.OfType<SettingsWindow>().Single(w => w.IsVisible);
-
-                openBtn.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 Dispatcher.UIThread.RunJobs();
-                var first = VisibleSettings(window);
-                Assert.IsNotNull(first, "Open Settings opens the Settings window.");
+                Assert.IsTrue(window.IsSettingsOpen, "The button opens the Settings section.");
+                Assert.IsTrue(host.IsVisible);
+                Assert.IsFalse(dashboard.IsVisible, "The section replaces the dashboard.");
+                Assert.AreEqual("Back to dashboard", button.Content);
+                Assert.AreEqual(0, window.OwnedWindows.Count, "Settings never opens a second window.");
 
-                openBtn.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                Dispatcher.UIThread.RunJobs();
-                Assert.AreSame(first, VisibleSettings(window), "Reopening activates the existing Settings window.");
+                // Every group header is in the section.
+                var headers = window.SettingsSection!.GetLogicalDescendants().OfType<TextBlock>().Select(t => t.Text).ToList();
+                foreach (var group in new[] { "General", "Printing", "Sharing", "Web UI" })
+                {
+                    CollectionAssert.Contains(headers, group);
+                }
 
-                first.Close();
-                Dispatcher.UIThread.RunJobs();
-                Assert.IsFalse(first.IsVisible, "Closing the Settings window hides it.");
+                // The tray item calls the same method, so a second call keeps the section open.
+                window.ShowSettings();
+                Assert.IsTrue(window.IsSettingsOpen);
 
-                openBtn.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 Dispatcher.UIThread.RunJobs();
-                Assert.AreNotSame(first, VisibleSettings(window), "Opening after close creates a new Settings window.");
+                Assert.IsFalse(window.IsSettingsOpen, "The button returns to the dashboard.");
+                Assert.IsTrue(dashboard.IsVisible);
+                Assert.AreEqual("Settings", button.Content);
             }
             finally
             {

@@ -118,7 +118,7 @@
         </Border>
 
         <!-- Main Content: Connection Info, Shared Printers & Activity -->
-        <Grid Grid.Row="2" RowDefinitions="*,Auto" RowSpacing="12">
+        <Grid x:Name="DashboardGrid" Grid.Row="2" RowDefinitions="*,Auto" RowSpacing="12">
 
                 <Grid Grid.Row="0">
                     <!-- Idle State Instructions -->
@@ -353,6 +353,13 @@
                     </Grid>
                 </Border>
             </Grid>
+
+        <!-- Settings section: replaces the dashboard while open. The code-behind creates the panel. -->
+        <ContentControl x:Name="SettingsHost"
+                        Grid.Row="2"
+                        IsVisible="False"
+                        HorizontalContentAlignment="Stretch"
+                        VerticalContentAlignment="Stretch" />
 
         <!-- Footer Bar -->
         <Border Grid.Row="3"

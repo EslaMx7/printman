@@ -11,17 +11,17 @@ A rendered version of this file is available at [printman.eslamx.com/changelog](
 ## [2.4.0] - 2026-11-30
 
 ### Added
-- Printman Desktop: a Settings window with General, Printing, Sharing, and Web UI tabs. The "Restart sharing to apply" bar shows only for changes that need it (#23).
-- Printman Desktop: start minimized to the tray. Turn it on in the General tab or pass the `--minimized` flag for one launch. On Linux, the window stays visible when the desktop has no tray (#23).
+- Printman Desktop: a Settings section in the main window with General, Printing, Sharing, and Web UI groups. It opens from the Settings button in the footer or from the tray, and it never opens a second window. The "Restart sharing to apply" bar shows only for changes that need it (#23).
+- Printman Desktop: start minimized to the tray. Turn it on in the General group or pass the `--minimized` flag for one launch. On Linux, the window stays visible when the desktop has no tray (#23).
 - Printman Desktop: a second launch now shows the window of the running app instead of doing nothing.
-- Force black and white printing. One switch in the Printing tab makes every job print in black and white from the desktop app, the web UI, IPP clients (AirPrint and Mopria), and the CLI. IPP clients and Bonjour no longer advertise color. The web UI color menu shows black and white and is disabled. The CLI warns when the policy overrides `--color` (#23).
+- Force black and white printing. One switch in the Printing group makes every job print in black and white from the desktop app, the web UI, IPP clients (AirPrint and Mopria), and the CLI. IPP clients and Bonjour no longer advertise color. The web UI color menu shows black and white and is disabled. The CLI warns when the policy overrides `--color` (#23).
 - Web UI: `GET /api/settings` returns the print policy (`forceMonochrome`). It needs the PIN when the PIN is on.
-- Printman Desktop: a "Refresh printers" button in the Sharing tab.
+- Printman Desktop: a "Refresh printers" button in the Sharing group.
 - Printman Desktop and web UI: the activity log is selectable and has Copy and Clear buttons.
 
 ### Changed
 - Settings now live in `settings.json` with a versioned schema. Printman Desktop migrates `desktop.json` once and never changes it, so older versions keep working (#23).
-- Settings save instantly. The main window now shows status, sharing, URLs, the PIN, and the activity log. Sharing and web UI options moved to the Settings window.
+- Settings save instantly. The main window now shows status, sharing, URLs, the PIN, and the activity log. Sharing and web UI options moved to the Settings section of the main window.
 - Port and PIN save when you leave the box or press Enter. Wrong values show an inline error.
 - Default web UI port is now `5050` on macOS, because Control Center's AirPlay Receiver always listens on `5000`. Windows and Linux keep `5000`. When Printman migrates `desktop.json` for the first time, a saved macOS port of `5000` becomes `5050`. After that, the port you choose is never changed. If you want `5000` on macOS, turn off AirPlay Receiver first.
 

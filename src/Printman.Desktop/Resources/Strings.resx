@@ -18,25 +18,25 @@
     <value>About Printman</value>
     <comment>About window title</comment>
   </data>
-  <data name="Settings_WindowTitle" xml:space="preserve">
-    <value>Printman Settings</value>
-    <comment>Settings window title</comment>
+  <data name="Settings_SectionTitle" xml:space="preserve">
+    <value>Settings</value>
+    <comment>Settings section title in the main window</comment>
   </data>
-  <data name="Settings_TabGeneral" xml:space="preserve">
+  <data name="Settings_GroupGeneral" xml:space="preserve">
     <value>General</value>
-    <comment>Settings tab</comment>
+    <comment>Settings group header</comment>
   </data>
-  <data name="Settings_TabPrinting" xml:space="preserve">
+  <data name="Settings_GroupPrinting" xml:space="preserve">
     <value>Printing</value>
-    <comment>Settings tab</comment>
+    <comment>Settings group header</comment>
   </data>
-  <data name="Settings_TabSharing" xml:space="preserve">
+  <data name="Settings_GroupSharing" xml:space="preserve">
     <value>Sharing</value>
-    <comment>Settings tab</comment>
+    <comment>Settings group header</comment>
   </data>
-  <data name="Settings_TabWebUi" xml:space="preserve">
+  <data name="Settings_GroupWebUi" xml:space="preserve">
     <value>Web UI</value>
-    <comment>Settings tab</comment>
+    <comment>Settings group header</comment>
   </data>
   <data name="Settings_RestartBarText" xml:space="preserve">
     <value>Restart sharing to apply</value>
@@ -195,8 +195,12 @@
     <comment>Restart bar button</comment>
   </data>
   <data name="Action_OpenSettings" xml:space="preserve">
-    <value>Open Settings</value>
+    <value>Settings</value>
     <comment>Main window button</comment>
+  </data>
+  <data name="Action_CloseSettings" xml:space="preserve">
+    <value>Back to dashboard</value>
+    <comment>Main window button that leaves the Settings section</comment>
   </data>
   <data name="Action_OpenWebUi" xml:space="preserve">
     <value>Open Web UI</value>
@@ -544,6 +548,10 @@
   </data>
   <data name="A11y_OpenSettings" xml:space="preserve">
     <value>Open Printman settings</value>
+    <comment>Accessible name</comment>
+  </data>
+  <data name="A11y_CloseSettings" xml:space="preserve">
+    <value>Close settings and show the dashboard</value>
     <comment>Accessible name</comment>
   </data>
   <data name="A11y_OpenWebUi" xml:space="preserve">

@@ -28,10 +28,13 @@ public partial class MainWindow : Window
     private string? _activeWebUrl;
     private ServerRuntimeInfo? _activeRuntimeInfo;
     private AboutWindow? _aboutWindow;
-    private SettingsWindow? _settingsWindow;
+    private readonly SettingsPanel? _settingsPanel;
 
-    /// <summary>The open Settings window, if any. Tests read it.</summary>
-    internal SettingsWindow? OpenSettingsWindow => _settingsWindow;
+    /// <summary>The Settings section. Tests read it.</summary>
+    internal SettingsPanel? SettingsSection => _settingsPanel;
+
+    /// <summary>True while the Settings section replaces the dashboard.</summary>
+    internal bool IsSettingsOpen => SettingsHost.IsVisible;
 
     /// <summary>The open About window, if any. Tests read it.</summary>
     internal AboutWindow? OpenAboutWindow => _aboutWindow;
@@ -58,6 +61,8 @@ public partial class MainWindow : Window
         _webUiPresenter = webUiPresenter;
         _settingsService = settingsService;
         _updateChecker = updateChecker ?? new UpdateChecker();
+        _settingsPanel = new SettingsPanel(serverManager, settingsService);
+        SettingsHost.Content = _settingsPanel;
 
         _serverManager.StateChanged += () => Dispatcher.UIThread.Post(RefreshView);
         _serverManager.EventReceived += evt => Dispatcher.UIThread.Post(() => AppendActivityEvent(evt));
@@ -132,37 +137,46 @@ public partial class MainWindow : Window
         }
     }
 
-    /// <summary>Opens the Settings window once. Reopening restores and activates the existing instance.</summary>
-    public void ShowSettingsWindow()
+    /// <summary>Shows the Settings section in place of the dashboard and brings this window to the front.</summary>
+    public void ShowSettings()
     {
-        if (_settingsWindow != null)
+        if (_settingsPanel is null)
         {
-            if (_settingsWindow.WindowState == WindowState.Minimized)
-            {
-                _settingsWindow.WindowState = WindowState.Normal;
-            }
-            _settingsWindow.Activate();
             return;
         }
 
-        var settings = new SettingsWindow(_serverManager, _settingsService);
-        settings.Closed += (_, _) => _settingsWindow = null;
-        _settingsWindow = settings;
+        SetSettingsOpen(true);
+        ShowFromTray();
+    }
 
-        if (IsVisible)
+    /// <summary>Returns to the dashboard. A typed port or PIN is saved first.</summary>
+    public void HideSettings() => SetSettingsOpen(false);
+
+    private void SetSettingsOpen(bool open)
+    {
+        if (!open)
         {
-            settings.WindowStartupLocation = WindowStartupLocation.CenterOwner;
-            settings.Show(this);
+            _settingsPanel?.CommitPendingText();
         }
-        else
-        {
-            settings.WindowStartupLocation = WindowStartupLocation.CenterScreen;
-            settings.Show();
-        }
+
+        SettingsHost.IsVisible = open;
+        DashboardGrid.IsVisible = !open;
+        UpdateSettingsButton();
+    }
+
+    private void UpdateSettingsButton()
+    {
+        var open = IsSettingsOpen;
+        var label = open ? Strings.Action_CloseSettings : Strings.Action_OpenSettings;
+        var name = open ? Strings.A11y_CloseSettings : Strings.A11y_OpenSettings;
+        OpenSettingsButton.Content = label;
+        AutomationProperties.SetName(OpenSettingsButton, name);
     }
 
     protected override void OnClosing(WindowClosingEventArgs e)
     {
+        _settingsPanel?.CommitPendingText();
+
         if (!_isQuitting)
         {
             e.Cancel = true;
@@ -172,7 +186,6 @@ public partial class MainWindow : Window
 
         _updateChecker.Completed -= OnUpdateCheckCompleted;
         _aboutWindow?.Close();
-        _settingsWindow?.Close();
         base.OnClosing(e);
     }
 
@@ -181,6 +194,7 @@ public partial class MainWindow : Window
         Dispatcher.UIThread.Post(() =>
         {
             ApplyFooterUpdateState(_updateChecker.LastResult);
+            UpdateSettingsButton();
             RefreshView();
         });
 
@@ -835,8 +849,17 @@ public partial class MainWindow : Window
     private void OnAboutClick(object? sender, RoutedEventArgs e) =>
         ShowAboutWindow();
 
-    private void OnOpenSettingsClick(object? sender, RoutedEventArgs e) =>
-        ShowSettingsWindow();
+    private void OnOpenSettingsClick(object? sender, RoutedEventArgs e)
+    {
+        if (IsSettingsOpen)
+        {
+            HideSettings();
+        }
+        else
+        {
+            ShowSettings();
+        }
+    }
 
     private async Task CopyTextAsync(string text)
     {
