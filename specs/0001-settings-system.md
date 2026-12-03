@@ -301,7 +301,7 @@ Acceptance: Settings show on launch with no click. No second window opens. Every
 - [x] Header chips (Native live, ready, or off. Browser live, ready, or off). Start Sharing is disabled with a hint when both lanes are off
 - [x] Remove "Share all printers" and migrate the flag once (`SettingsService.MigrateShareAll`)
 - [x] Lane accent colors (native blue, browser green) in `Themes/AppTheme.axaml` for Light and Dark with a contrast test
-- [x] Default window 1300 by 780, minimum 1120 by 760. The page scrolls only in a smaller window
+- [x] Default window 1300 by 780, minimum 1120 by 760 (T2e raised both). The page scrolls only in a smaller window
 
 Acceptance: Both lanes show on launch. The web switch greys out the QR, address, port, and PIN together. A saved "Share all" file ticks every installed printer once.
 Tests: lane UI tests, web switch test, migration tests (Core and desktop), theme tests, AutomationId tests. `ScreenshotTests` renders PNGs when `PRINTMAN_SHOTS_DIR` is set.
@@ -324,6 +324,20 @@ Tests: lane UI tests, web switch test, migration tests (Core and desktop), theme
 
 Acceptance: The layout holds at 1300 by 780, 1120 by 760, and 1300 by 1100 (screenshots). A hidden start never shows the window.
 Tests: layout tests (50/50, General at the bottom, fixed Activity height), icon and AutomationId tests, printer alignment test, minimize-to-tray tests (UI and Core), start-minimized regression tests (`StartMinimizedTests`).
+
+### T2e. Final polish (round 5)
+
+- Goal: Fit the window on real screens and finish the lane layout.
+- Branch: `feat/main-window-final-polish`
+- Dependencies: T2d
+
+- [x] Default window 1380 by 940, minimum 1200 by 900. No scroll at both sizes (tests). The page still scrolls below the minimum
+- [x] Startup clamp: `WindowSizing.Fit` (pure, tested) limits the size to the screen working area minus 24 pixels, lowers the minimum when the screen is small, and centers the window. `MainWindow.OnOpened` applies it once
+- [x] Browser lane: title "Browser Printing". A 200 pixel QR code centered on top. One centered row with Port, Require PIN, the PIN box, and the PIN status. The address row is last
+- [x] Live Activity Copy and Clear are icon buttons with tooltips "Copy activity" and "Clear activity". AutomationIds `main.activity.copy` and `main.activity.clear` stay
+
+Acceptance: At 1380 by 940 and 1200 by 900 the footer shows with no scroll. On a 1366 by 728 working area the window opens at 1342 by 704.
+Tests: `WindowSizingTests`, size and layout tests in `MainWindowSettingsUiTests`, activity icon test.
 
 ### T3. Start minimized
 

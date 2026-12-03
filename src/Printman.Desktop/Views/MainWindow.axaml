@@ -7,10 +7,10 @@
         x:Class="Printman.Desktop.Views.MainWindow"
         Title="{loc:Loc Main_WindowTitle}"
         Icon="avares://printman-desktop/Assets/app-icon.png"
-        Width="1300"
-        Height="780"
-        MinWidth="1120"
-        MinHeight="760"
+        Width="1380"
+        Height="940"
+        MinWidth="1200"
+        MinHeight="900"
         WindowStartupLocation="CenterScreen">
 
     <Window.Styles>
@@ -314,106 +314,106 @@
                         </Grid>
 
                         <!-- One switch above turns everything below on or off together. -->
-                        <StackPanel x:Name="WebBody" Spacing="12">
+                        <StackPanel x:Name="WebBody" Spacing="16">
 
-                            <!-- Row 1: QR code, then all settings in one row. The settings change the address, so they come first. -->
-                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
-                                <Border x:Name="QrFrame"
-                                        Grid.Column="0"
-                                        Padding="5"
-                                        CornerRadius="6"
-                                        VerticalAlignment="Top"
-                                        Background="{DynamicResource QrBackgroundBrush}">
-                                    <controls:QrCodeControl x:Name="LanQrCode"
-                                                            FlowDirection="LeftToRight"
-                                                            QrBackground="{DynamicResource QrBackgroundBrush}"
-                                                            QrForeground="{DynamicResource QrForegroundBrush}"
-                                                            Width="104"
-                                                            Height="104" />
-                                </Border>
+                            <!-- Row 1: a large QR code, centered. -->
+                            <Border x:Name="QrFrame"
+                                    HorizontalAlignment="Center"
+                                    Padding="6"
+                                    CornerRadius="8"
+                                    Background="{DynamicResource QrBackgroundBrush}">
+                                <controls:QrCodeControl x:Name="LanQrCode"
+                                                        FlowDirection="LeftToRight"
+                                                        QrBackground="{DynamicResource QrBackgroundBrush}"
+                                                        QrForeground="{DynamicResource QrForegroundBrush}"
+                                                        Width="200"
+                                                        Height="200" />
+                            </Border>
 
-                                <StackPanel Grid.Column="1" Spacing="8" VerticalAlignment="Center">
-                                    <WrapPanel Orientation="Horizontal">
-                                        <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,18,4">
-                                            <TextBlock Text="{loc:Loc Label_Port}"
-                                                       VerticalAlignment="Center"
-                                                       FontSize="12"
-                                                       Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
-                                            <TextBox x:Name="WebPortTextBox"
-                                                     FlowDirection="LeftToRight"
-                                                     AutomationProperties.AutomationId="{x:Static views:AutomationIds.SettingsWebPort}"
-                                                     AutomationProperties.Name="{loc:Loc A11y_WebPort}"
-                                                     Width="84"
-                                                     TextChanged="OnPortTextChanged"
-                                                     LostFocus="OnPortLostFocus"
-                                                     KeyDown="OnTextKeyDown" />
-                                        </StackPanel>
-                                        <CheckBox x:Name="RequirePinCheckBox"
-                                                  AutomationProperties.AutomationId="{x:Static views:AutomationIds.SettingsRequirePin}"
-                                                  AutomationProperties.Name="{loc:Loc Option_RequirePin}"
-                                                  Content="{loc:Loc Option_RequirePin}"
-                                                  Margin="0,0,10,4"
-                                                  IsCheckedChanged="OnSettingChanged" />
-                                        <TextBox x:Name="CustomPinTextBox"
-                                                 FlowDirection="LeftToRight"
-                                                 AutomationProperties.AutomationId="{x:Static views:AutomationIds.SettingsCustomPin}"
-                                                 AutomationProperties.Name="{loc:Loc A11y_CustomPin}"
-                                                 Width="116"
-                                                 Margin="0,0,0,4"
-                                                 PlaceholderText="{loc:Loc Placeholder_AutoPin}"
-                                                 MaxLength="8"
-                                                 TextChanged="OnPinTextChanged"
-                                                 LostFocus="OnPinLostFocus"
-                                                 KeyDown="OnTextKeyDown" />
-                                    </WrapPanel>
-                                    <TextBlock x:Name="PortValidationText"
-                                               IsVisible="False"
-                                               Text="{loc:Loc Alert_PortInvalid}"
-                                               TextWrapping="Wrap"
-                                               FontSize="11.5"
-                                               Foreground="{DynamicResource AlertErrorForegroundBrush}" />
-                                    <TextBlock x:Name="ValidationNoticeText"
-                                               IsVisible="False"
-                                               Text="{loc:Loc Alert_CustomPinInvalid}"
-                                               TextWrapping="Wrap"
-                                               FontSize="11.5"
-                                               Foreground="{DynamicResource AlertErrorForegroundBrush}" />
-
-                                    <!-- Quiet PIN status. Not a button. -->
-                                    <StackPanel x:Name="PinDisplayBadge" Orientation="Horizontal" Spacing="6" Height="32">
-                                        <Path x:Name="PinLockIcon"
-                                              Classes="icon"
-                                              Stroke="{DynamicResource SystemControlForegroundBaseMediumBrush}"
-                                              Data="{StaticResource IconLock}" />
-                                        <Path x:Name="PinOpenIcon"
-                                              Classes="icon"
-                                              IsVisible="False"
-                                              Stroke="{DynamicResource SystemControlForegroundBaseMediumBrush}"
-                                              Data="{StaticResource IconLockOpen}" />
-                                        <TextBlock x:Name="PinLabelText"
+                            <!-- Row 2: Port, Require PIN, PIN input, and the PIN status in one centered row. The settings change the address, so they come before it. -->
+                            <StackPanel Spacing="4" HorizontalAlignment="Center">
+                                <WrapPanel Orientation="Horizontal" HorizontalAlignment="Center" ItemSpacing="0" LineSpacing="2">
+                                    <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,18,0">
+                                        <TextBlock Text="{loc:Loc Label_Port}"
                                                    VerticalAlignment="Center"
-                                                   FontSize="12.5"
+                                                   FontSize="12"
                                                    Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
-                                        <TextBlock x:Name="PinDisplayText"
-                                                   FlowDirection="LeftToRight"
-                                                   AutomationProperties.AutomationId="{x:Static views:AutomationIds.MainPinDisplay}"
-                                                   VerticalAlignment="Center"
-                                                   FontFamily="Consolas,Menlo,monospace"
-                                                   FontWeight="SemiBold"
-                                                   FontSize="12.5" />
-                                        <Button x:Name="CopyPinButton"
-                                                Classes="iconButton"
-                                                AutomationProperties.AutomationId="{x:Static views:AutomationIds.MainCopyPin}"
-                                                AutomationProperties.Name="{loc:Loc Action_CopyPin}"
-                                                ToolTip.Tip="{loc:Loc Action_CopyPin}"
-                                                Click="OnCopyPinClick">
-                                            <Path x:Name="CopyPinIcon" Classes="icon" Data="{StaticResource IconCopy}" />
-                                        </Button>
+                                        <TextBox x:Name="WebPortTextBox"
+                                                 FlowDirection="LeftToRight"
+                                                 AutomationProperties.AutomationId="{x:Static views:AutomationIds.SettingsWebPort}"
+                                                 AutomationProperties.Name="{loc:Loc A11y_WebPort}"
+                                                 Width="84"
+                                                 TextChanged="OnPortTextChanged"
+                                                 LostFocus="OnPortLostFocus"
+                                                 KeyDown="OnTextKeyDown" />
                                     </StackPanel>
-                                </StackPanel>
-                            </Grid>
+                                    <CheckBox x:Name="RequirePinCheckBox"
+                                              AutomationProperties.AutomationId="{x:Static views:AutomationIds.SettingsRequirePin}"
+                                              AutomationProperties.Name="{loc:Loc Option_RequirePin}"
+                                              Content="{loc:Loc Option_RequirePin}"
+                                              Margin="0,0,10,0"
+                                              IsCheckedChanged="OnSettingChanged" />
+                                    <TextBox x:Name="CustomPinTextBox"
+                                             FlowDirection="LeftToRight"
+                                             AutomationProperties.AutomationId="{x:Static views:AutomationIds.SettingsCustomPin}"
+                                             AutomationProperties.Name="{loc:Loc A11y_CustomPin}"
+                                             Width="116"
+                                             Margin="0,0,18,0"
+                                             PlaceholderText="{loc:Loc Placeholder_AutoPin}"
+                                             MaxLength="8"
+                                             TextChanged="OnPinTextChanged"
+                                             LostFocus="OnPinLostFocus"
+                                             KeyDown="OnTextKeyDown" />
 
-                            <!-- Row 2: the address, with copy and open buttons. -->
+                                <!-- Quiet PIN status. Not a button. -->
+                                <StackPanel x:Name="PinDisplayBadge" Orientation="Horizontal" Spacing="6" Height="32" VerticalAlignment="Center">
+                                    <Path x:Name="PinLockIcon"
+                                          Classes="icon"
+                                          Stroke="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                                          Data="{StaticResource IconLock}" />
+                                    <Path x:Name="PinOpenIcon"
+                                          Classes="icon"
+                                          IsVisible="False"
+                                          Stroke="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                                          Data="{StaticResource IconLockOpen}" />
+                                    <TextBlock x:Name="PinLabelText"
+                                               VerticalAlignment="Center"
+                                               FontSize="12.5"
+                                               Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
+                                    <TextBlock x:Name="PinDisplayText"
+                                               FlowDirection="LeftToRight"
+                                               AutomationProperties.AutomationId="{x:Static views:AutomationIds.MainPinDisplay}"
+                                               VerticalAlignment="Center"
+                                               FontFamily="Consolas,Menlo,monospace"
+                                               FontWeight="SemiBold"
+                                               FontSize="12.5" />
+                                    <Button x:Name="CopyPinButton"
+                                            Classes="iconButton"
+                                            AutomationProperties.AutomationId="{x:Static views:AutomationIds.MainCopyPin}"
+                                            AutomationProperties.Name="{loc:Loc Action_CopyPin}"
+                                            ToolTip.Tip="{loc:Loc Action_CopyPin}"
+                                            Click="OnCopyPinClick">
+                                        <Path x:Name="CopyPinIcon" Classes="icon" Data="{StaticResource IconCopy}" />
+                                    </Button>
+                                </StackPanel>
+
+                                </WrapPanel>
+                                <TextBlock x:Name="PortValidationText"
+                                           IsVisible="False"
+                                           Text="{loc:Loc Alert_PortInvalid}"
+                                           TextWrapping="Wrap"
+                                           FontSize="11.5"
+                                           Foreground="{DynamicResource AlertErrorForegroundBrush}" />
+                                <TextBlock x:Name="ValidationNoticeText"
+                                           IsVisible="False"
+                                           Text="{loc:Loc Alert_CustomPinInvalid}"
+                                           TextWrapping="Wrap"
+                                           FontSize="11.5"
+                                           Foreground="{DynamicResource AlertErrorForegroundBrush}" />
+
+                            </StackPanel>
+
+                            <!-- Row 3: the address, with copy and open buttons. -->
                             <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="2">
                                 <ComboBox x:Name="LanUrlSelector"
                                           Grid.Column="0"
@@ -471,7 +471,7 @@
                 Margin="0,12,0,0"
                 Padding="12,8,12,10"
                 CornerRadius="10"
-                Height="150"
+                Height="170"
                 Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}"
                 BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
                 BorderThickness="1">
@@ -485,26 +485,26 @@
                                Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
                     <StackPanel Grid.Column="1"
                                 Orientation="Horizontal"
-                                Spacing="6"
+                                Spacing="2"
                                 VerticalAlignment="Center">
                         <Button x:Name="ActivityCopyButton"
+                                Classes="iconButton"
                                 AutomationProperties.AutomationId="{x:Static views:AutomationIds.MainActivityCopy}"
                                 AutomationProperties.Name="{loc:Loc A11y_ActivityCopy}"
-                                Content="{loc:Loc Activity_Copy}"
-                                FontSize="10.5"
-                                Padding="8,1"
-                                MinHeight="20"
+                                ToolTip.Tip="{loc:Loc Activity_Copy}"
                                 IsEnabled="False"
-                                Click="OnActivityCopyClick" />
+                                Click="OnActivityCopyClick">
+                            <Path x:Name="ActivityCopyIcon" Classes="icon" Data="{StaticResource IconCopy}" />
+                        </Button>
                         <Button x:Name="ActivityClearButton"
+                                Classes="iconButton"
                                 AutomationProperties.AutomationId="{x:Static views:AutomationIds.MainActivityClear}"
                                 AutomationProperties.Name="{loc:Loc A11y_ActivityClear}"
-                                Content="{loc:Loc Activity_Clear}"
-                                FontSize="10.5"
-                                Padding="8,1"
-                                MinHeight="20"
+                                ToolTip.Tip="{loc:Loc Activity_Clear}"
                                 IsEnabled="False"
-                                Click="OnActivityClearClick" />
+                                Click="OnActivityClearClick">
+                            <Path Classes="icon" Data="{StaticResource IconTrash}" />
+                        </Button>
                     </StackPanel>
                 </Grid>
                 <Grid Grid.Row="1">

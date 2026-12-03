@@ -150,8 +150,8 @@ public sealed class MainWindowUiTests
             try
             {
                 Assert.AreEqual(AppMetadata.WindowTitle, window.Title);
-                Assert.AreEqual(1300, window.Width);
-                Assert.AreEqual(780, window.Height);
+                Assert.AreEqual(1380, window.Width);
+                Assert.AreEqual(940, window.Height);
                 AssertNoDisallowedPunctuation(window.Title, "MainWindow.Title");
 
                 bool hasQuitButton = window.GetLogicalDescendants()
@@ -213,10 +213,10 @@ public sealed class MainWindowUiTests
                 CollectionAssert.Contains(openedUrls, serverManager.RuntimeInfo?.LocalUrl);
 
                 // Verify QR control measures and arranges cleanly with the generated matrix
-                qrControl.Measure(new Size(104, 104));
-                qrControl.Arrange(new Rect(0, 0, 104, 104));
-                Assert.AreEqual(104, qrControl.Bounds.Width);
-                Assert.AreEqual(104, qrControl.Bounds.Height);
+                qrControl.Measure(new Size(200, 200));
+                qrControl.Arrange(new Rect(0, 0, 200, 200));
+                Assert.AreEqual(200, qrControl.Bounds.Width);
+                Assert.AreEqual(200, qrControl.Bounds.Height);
 
                 // Confirm live Web UI endpoint responds
                 using var http = new HttpClient();

@@ -142,6 +142,36 @@ public partial class MainWindow : Window
         }
     }
 
+    private bool _sizeFitted;
+
+    /// <summary>Clamps the default size to the screen working area once, then centers the window.</summary>
+    protected override void OnOpened(EventArgs e)
+    {
+        base.OnOpened(e);
+        if (_sizeFitted)
+        {
+            return;
+        }
+        _sizeFitted = true;
+
+        var screen = Screens?.ScreenFromWindow(this) ?? Screens?.Primary;
+        if (screen is null || screen.Scaling <= 0)
+        {
+            return;
+        }
+
+        var work = screen.WorkingArea;
+        var scale = screen.Scaling;
+        var fit = WindowSizing.Fit(
+            Width, Height, MinWidth, MinHeight,
+            work.X / scale, work.Y / scale, work.Width / scale, work.Height / scale);
+        MinWidth = fit.MinWidth;
+        MinHeight = fit.MinHeight;
+        Width = fit.Width;
+        Height = fit.Height;
+        Position = new PixelPoint((int)Math.Round(fit.X * scale), (int)Math.Round(fit.Y * scale));
+    }
+
     protected override void OnClosing(WindowClosingEventArgs e)
     {
         CommitPendingText();
@@ -616,19 +646,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        await CopyTextAsync(string.Join(Environment.NewLine, lines));
-
-        if (sender is not Button button)
-        {
-            return;
-        }
-        var copied = Strings.Activity_Copied;
-        button.Content = copied;
-        await Task.Delay(1200);
-        if (ReferenceEquals(button.Content, copied))
-        {
-            button.Content = Strings.Activity_Copy;
-        }
+        await CopyWithFeedbackAsync(ActivityCopyButton, string.Join(Environment.NewLine, lines));
     }
 
     private void OnActivityClearClick(object? sender, RoutedEventArgs e)
