@@ -329,7 +329,12 @@ public sealed class LocalizationTests
         await Session.Dispatch(() =>
         {
             var serverManager = new DesktopServerManager();
-            var window = new MainWindow(serverManager, new WebUiPresenter(), new SettingsService(new Settings()));
+            typeof(DesktopServerManager)
+                .GetProperty(nameof(DesktopServerManager.InstalledPrinters))!
+                .GetSetMethod(nonPublic: true)!
+                .Invoke(serverManager, [new List<PrinterInfo> { new() { Name = "Brother HL-L2320D" } }]);
+            var window = new MainWindow(serverManager, new WebUiPresenter(),
+                new SettingsService(new Settings { Sharing = new SharingSettings { Enabled = true, SelectedPrinters = ["Brother HL-L2320D"] } }));
             window.FlowDirection = FlowDirection.RightToLeft;
             window.Show();
             try
@@ -379,8 +384,8 @@ public sealed class LocalizationTests
                     Assert.AreEqual(FlowDirection.LeftToRight, window.FindControl<Control>(name)!.FlowDirection, $"{name} shows Latin data and must stay LTR.");
                 }
 
-                var urlBlocks = window.FindControl<StackPanel>("SharedPrintersLinksPanel")!
-                    .GetVisualDescendants().OfType<SelectableTextBlock>().ToList();
+                var urlBlocks = window.FindControl<StackPanel>("PrintersListPanel")!
+                    .GetVisualDescendants().OfType<SelectableTextBlock>().Where(b => b.IsVisible && !string.IsNullOrEmpty(b.Text)).ToList();
                 Assert.IsGreaterThan(0, urlBlocks.Count);
                 foreach (var block in urlBlocks)
                 {

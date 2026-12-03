@@ -99,8 +99,14 @@ public sealed class AutomationIdTests
         await Session.Dispatch(() =>
         {
             var serverManager = new DesktopServerManager();
+            var shared = new[] { "Brother HL-L2320D", "HP LaserJet Pro", "HP LaserJet-Pro" };
+            typeof(DesktopServerManager)
+                .GetProperty(nameof(DesktopServerManager.InstalledPrinters))!
+                .GetSetMethod(nonPublic: true)!
+                .Invoke(serverManager, [shared.Select(n => new PrinterInfo { Name = n }).ToList()]);
 
-            var window = new MainWindow(serverManager, new WebUiPresenter(), new SettingsService(new Settings()));
+            var window = new MainWindow(serverManager, new WebUiPresenter(),
+                new SettingsService(new Settings { Sharing = new SharingSettings { Enabled = true, SelectedPrinters = shared.ToList() } }));
             window.Show();
             try
             {
@@ -131,7 +137,7 @@ public sealed class AutomationIdTests
     }
 
     [TestMethod]
-    public async Task SettingsPanel_EveryInteractiveControl_HasUniqueAutomationIdAndName()
+    public async Task Settings_EveryInteractiveControl_HasUniqueAutomationIdAndName()
     {
         await Session.Dispatch(() =>
         {
@@ -147,7 +153,7 @@ public sealed class AutomationIdTests
                 .GetSetMethod(nonPublic: true)!
                 .Invoke(serverManager, [printers]);
 
-            var window = new SettingsPanelHost(serverManager, new SettingsService(new Settings()));
+            var window = new MainWindow(serverManager, new WebUiPresenter(), new SettingsService(new Settings()));
             window.Show();
             try
             {
@@ -165,7 +171,6 @@ public sealed class AutomationIdTests
                         AutomationIds.SettingsStartMinimized,
                         AutomationIds.SettingsAutoStart,
                         AutomationIds.SettingsSharingEnabled,
-                        AutomationIds.SettingsShareAll,
                         AutomationIds.SettingsRefresh,
                         AutomationIds.SettingsWebUiEnabled,
                         AutomationIds.SettingsWebPort,
@@ -244,7 +249,7 @@ public sealed class AutomationIdTests
             foreach (var expected in new[]
                      {
                          AutomationIds.TrayOpen, AutomationIds.TrayStartSharing, AutomationIds.TrayStopSharing,
-                         AutomationIds.TrayPrinters, AutomationIds.TrayShareAll, AutomationIds.TrayRefreshPrinters,
+                         AutomationIds.TrayPrinters, AutomationIds.TrayRefreshPrinters,
                          AutomationIds.TrayOpenWebUi, AutomationIds.TrayCopyUrl, AutomationIds.TrayCopyPin,
                          AutomationIds.TrayCheckUpdates, AutomationIds.TrayAbout, AutomationIds.TrayQuit,
                          AutomationIds.TrayPrinter("HP LaserJet Pro") + "-2"

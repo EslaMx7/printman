@@ -22,17 +22,11 @@ public partial class MainWindow : Window
     private readonly SettingsService _settingsService;
     private readonly UpdateChecker _updateChecker;
 
-    private bool _isSuppressingUiEvents;
     private bool _isQuitting;
     private string? _alertCopyCommand;
     private string? _activeWebUrl;
     private ServerRuntimeInfo? _activeRuntimeInfo;
     private AboutWindow? _aboutWindow;
-    private readonly SettingsPanel? _settingsPanel;
-
-    /// <summary>The settings panel beside the dashboard. Tests read it.</summary>
-    internal SettingsPanel? SettingsSection => _settingsPanel;
-
     /// <summary>The open About window, if any. Tests read it.</summary>
     internal AboutWindow? OpenAboutWindow => _aboutWindow;
 
@@ -58,8 +52,6 @@ public partial class MainWindow : Window
         _webUiPresenter = webUiPresenter;
         _settingsService = settingsService;
         _updateChecker = updateChecker ?? new UpdateChecker();
-        _settingsPanel = new SettingsPanel(serverManager, settingsService);
-        SettingsHost.Content = _settingsPanel;
 
         _serverManager.StateChanged += () => Dispatcher.UIThread.Post(RefreshView);
         _serverManager.EventReceived += evt => Dispatcher.UIThread.Post(() => AppendActivityEvent(evt));
@@ -69,6 +61,7 @@ public partial class MainWindow : Window
         Closed += (_, _) => Loc.CultureChanged -= OnCultureChanged;
 
         ApplyFooterUpdateState(_updateChecker.LastResult);
+        InitializeSettingsSection();
         RefreshView();
     }
 
@@ -110,6 +103,7 @@ public partial class MainWindow : Window
         _activeRuntimeInfo = info;
         UpdateConnectionPanels(DesktopServerState.Running, info);
         UpdateFooterStatus(DesktopServerState.Running, info);
+        UpdateLaneVisuals();
     }
 
     public void ShowAboutWindow(bool checkForUpdates = false)
@@ -136,7 +130,7 @@ public partial class MainWindow : Window
 
     protected override void OnClosing(WindowClosingEventArgs e)
     {
-        _settingsPanel?.CommitPendingText();
+        CommitPendingText();
 
         if (!_isQuitting)
         {
@@ -208,10 +202,17 @@ public partial class MainWindow : Window
 
         _activeRuntimeInfo = state == DesktopServerState.Running ? info : null;
 
-        UpdateStatusHeader(state, info);
         UpdateAlertBanner(state, info);
         UpdateConnectionPanels(state, info);
         UpdateFooterStatus(state, info);
+
+        if (state != DesktopServerState.Running)
+        {
+            _hasServerAffectingChange = false;
+        }
+        RebuildPrintersList();
+        UpdateRestartBar();
+        UpdateLaneVisuals();
     }
 
     private void UpdateFooterStatus(DesktopServerState state, ServerRuntimeInfo? info)
@@ -292,16 +293,16 @@ public partial class MainWindow : Window
                 ApplyStatusBadge(ThemeKeys.StatusError, ThemeKeys.StatusErrorForeground);
                 StatusBadgeText.Text = Strings.Status_Error;
                 SetPrimaryAction(Strings.Action_StartSharing);
-                PrimaryActionButton.IsEnabled = true;
-                SubtitleText.Text = Strings.Subtitle_Error;
+                PrimaryActionButton.IsEnabled = AnyLaneOn;
+                SubtitleText.Text = AnyLaneOn ? Strings.Subtitle_Error : Strings.Subtitle_NoLane;
                 break;
 
             default:
                 ApplyStatusBadge(ThemeKeys.StatusNeutral, ThemeKeys.StatusNeutralForeground);
                 StatusBadgeText.Text = Strings.Status_Stopped;
                 SetPrimaryAction(Strings.Action_StartSharing);
-                PrimaryActionButton.IsEnabled = true;
-                SubtitleText.Text = Strings.Subtitle_Stopped;
+                PrimaryActionButton.IsEnabled = AnyLaneOn;
+                SubtitleText.Text = AnyLaneOn ? Strings.Subtitle_Stopped : Strings.Subtitle_NoLane;
                 break;
         }
 
@@ -409,206 +410,107 @@ public partial class MainWindow : Window
 
     private void UpdateConnectionPanels(DesktopServerState state, ServerRuntimeInfo? info)
     {
-        if (state != DesktopServerState.Running || info == null)
+        bool running = state == DesktopServerState.Running && info != null;
+        _activeRuntimeInfo = running ? info : null;
+
+        UpdateIppHostSelector(_activeRuntimeInfo);
+        UpdatePrinterRowStates();
+
+        if (!running || !info!.WebUiEnabled)
         {
-            IdleInfoPanel.IsVisible = true;
-            RunningContentGrid.IsVisible = false;
-            WebConnectionPanel.IsVisible = false;
-            SharedPrintersPanel.IsVisible = false;
-            _activeWebUrl = null;
+            ShowWebLanePlaceholder();
             return;
         }
 
-        IdleInfoPanel.IsVisible = false;
-        RunningContentGrid.IsVisible = true;
+        // Browser lane: QR code, address, and PIN
+        var urls = info.LanUrls.Count > 0
+            ? info.LanUrls
+            : (info.LocalUrl != null ? [info.LocalUrl] : Array.Empty<string>());
 
-        // Web UI + QR code
-        if (info.WebUiEnabled)
-        {
-            WebConnectionPanel.IsVisible = true;
-            var urls = info.LanUrls.Count > 0
-                ? info.LanUrls
-                : (info.LocalUrl != null ? [info.LocalUrl] : Array.Empty<string>());
-
-            _isSuppressingUiEvents = true;
-            try
-            {
-                if (urls.Count > 1)
-                {
-                    LanUrlSelector.IsVisible = true;
-                    SingleLanUrlBorder.IsVisible = false;
-                    LanUrlSelector.ItemsSource = urls;
-                    LanUrlSelector.SelectedIndex = 0;
-                    _activeWebUrl = urls[0];
-                }
-                else if (urls.Count == 1)
-                {
-                    LanUrlSelector.IsVisible = false;
-                    LanUrlSelector.ItemsSource = null;
-                    SingleLanUrlBorder.IsVisible = true;
-                    SingleLanUrlText.Text = urls[0];
-                    _activeWebUrl = urls[0];
-                }
-                else
-                {
-                    LanUrlSelector.IsVisible = false;
-                    SingleLanUrlBorder.IsVisible = false;
-                    _activeWebUrl = null;
-                }
-
-                LanQrCode.Value = _activeWebUrl;
-            }
-            finally
-            {
-                _isSuppressingUiEvents = false;
-            }
-
-            if (info.RequireAuth && !string.IsNullOrEmpty(info.Pin))
-            {
-                PinDisplayBadge.IsVisible = true;
-                PinLabelText.Text = Strings.Pin_Label;
-                PinDisplayText.Text = info.Pin;
-                PinDisplayText.IsVisible = true;
-                CopyPinButton.IsVisible = true;
-            }
-            else
-            {
-                PinDisplayBadge.IsVisible = true;
-                PinLabelText.Text = Strings.Pin_OpenAccess;
-                PinDisplayText.Text = string.Empty;
-                PinDisplayText.IsVisible = false;
-                CopyPinButton.IsVisible = false;
-            }
-        }
-        else
-        {
-            WebConnectionPanel.IsVisible = false;
-            _activeWebUrl = null;
-        }
-
-        // Shared IPP endpoints
-        if (info.SharingEnabled && info.SharedPrinters.Count > 0)
-        {
-            SharedPrintersPanel.IsVisible = true;
-            RebuildSharedPrintersList(info);
-        }
-        else
-        {
-            SharedPrintersPanel.IsVisible = false;
-            SharedPrintersLinksPanel.Children.Clear();
-        }
-    }
-
-    private void RebuildSharedPrintersList(ServerRuntimeInfo info)
-    {
-        int count = info.SharedPrinters.Count;
-        SharedPrintersCountText.Text = Loc.Plural("Shared_Count", count);
-        SharedPrintersHeaderText.Text = info.MdnsActive
-            ? Loc.Format(nameof(Strings.Shared_HeaderMdns), info.IppPort)
-            : Loc.Format(nameof(Strings.Shared_HeaderManual), info.IppPort);
-
-        var hostLabels = ExtractIppHostLabels(info);
-        _isSuppressingUiEvents = true;
+        _isLoadingSettings = true;
         try
         {
-            if (hostLabels.Count > 1)
+            if (urls.Count > 1)
             {
-                IppHostSelectorPanel.IsVisible = true;
-                int prevIndex = IppHostSelector.SelectedIndex;
-                IppHostSelector.ItemsSource = hostLabels;
-                IppHostSelector.SelectedIndex = prevIndex >= 0 && prevIndex < hostLabels.Count ? prevIndex : 0;
+                LanUrlSelector.IsVisible = true;
+                SingleLanUrlBorder.IsVisible = false;
+                LanUrlSelector.ItemsSource = urls;
+                LanUrlSelector.SelectedIndex = 0;
+                _activeWebUrl = urls[0];
+            }
+            else if (urls.Count == 1)
+            {
+                LanUrlSelector.IsVisible = false;
+                LanUrlSelector.ItemsSource = null;
+                SingleLanUrlBorder.IsVisible = true;
+                SingleLanUrlText.Text = urls[0];
+                _activeWebUrl = urls[0];
             }
             else
             {
-                IppHostSelectorPanel.IsVisible = false;
-                IppHostSelector.ItemsSource = null;
+                LanUrlSelector.IsVisible = false;
+                SingleLanUrlBorder.IsVisible = false;
+                _activeWebUrl = null;
             }
+
+            LanQrCode.Value = _activeWebUrl;
         }
         finally
         {
-            _isSuppressingUiEvents = false;
+            _isLoadingSettings = false;
         }
 
-        RenderSharedPrinterCards(info);
+        QrFrame.Opacity = _activeWebUrl != null ? 1.0 : 0.3;
+        CopyLanUrlButton.IsEnabled = _activeWebUrl != null;
+        PinDisplayBadge.IsVisible = true;
+        if (info.RequireAuth && !string.IsNullOrEmpty(info.Pin))
+        {
+            PinLabelText.Text = Strings.Pin_Label;
+            PinDisplayText.Text = info.Pin;
+            PinDisplayText.IsVisible = true;
+            CopyPinButton.IsVisible = true;
+        }
+        else
+        {
+            PinLabelText.Text = Strings.Pin_OpenAccess;
+            PinDisplayText.Text = string.Empty;
+            PinDisplayText.IsVisible = false;
+            CopyPinButton.IsVisible = false;
+        }
     }
 
-    private void RenderSharedPrinterCards(ServerRuntimeInfo info)
+    /// <summary>Browser lane without a live address: no QR code, no PIN badge, and a short hint.</summary>
+    private void ShowWebLanePlaceholder()
     {
-        SharedPrintersLinksPanel.Children.Clear();
-
-        int hostIndex = IppHostSelectorPanel.IsVisible && IppHostSelector.SelectedIndex >= 0
-            ? IppHostSelector.SelectedIndex
-            : 0;
-
-        var usedIds = new HashSet<string>(StringComparer.Ordinal);
-
-        foreach (var sp in info.SharedPrinters)
+        _isLoadingSettings = true;
+        try
         {
-            var ippUrl = sp.IppUrls.Count > 0
-                ? sp.IppUrls[Math.Clamp(hostIndex, 0, sp.IppUrls.Count - 1)]
-                : $"ipp://localhost:{info.IppPort}/{sp.ResourcePath}";
-
-            var topRow = new Grid
-            {
-                ColumnDefinitions = ColumnDefinitions.Parse("*,Auto"),
-                ColumnSpacing = 8
-            };
-
-            var nameBlock = new TextBlock
-            {
-                Text = sp.SystemName,
-                FontWeight = FontWeight.SemiBold,
-                FontSize = 12.5,
-                TextTrimming = TextTrimming.CharacterEllipsis,
-                VerticalAlignment = VerticalAlignment.Center
-            };
-            ToolTip.SetTip(nameBlock, $"{sp.DisplayName} ({sp.SystemName})");
-            topRow.Children.Add(nameBlock);
-
-            var copyBtn = new Button
-            {
-                Content = Strings.Action_CopyUrl,
-                Padding = new Thickness(8, 2),
-                FontSize = 11
-            };
-            var cardId = UniqueId(AutomationIds.Slug(sp.SystemName), usedIds);
-            AutomationProperties.SetAutomationId(copyBtn, AutomationIds.SharedPrinterCopy(cardId));
-            AutomationProperties.SetName(copyBtn, Loc.Format(nameof(Strings.A11y_CopyAddressFor), sp.SystemName));
-            var urlCopy = ippUrl;
-            copyBtn.Click += async (_, _) => await CopyWithFeedbackAsync(copyBtn, urlCopy);
-            Grid.SetColumn(copyBtn, 1);
-            topRow.Children.Add(copyBtn);
-
-            var urlBlock = new SelectableTextBlock
-            {
-                Text = ippUrl,
-                FontFamily = new FontFamily("Consolas,Menlo,monospace"),
-                FontSize = 11,
-                FlowDirection = FlowDirection.LeftToRight,
-                TextTrimming = TextTrimming.CharacterEllipsis,
-                Opacity = 0.82
-            };
-            ToolTip.SetTip(urlBlock, ippUrl);
-            AutomationProperties.SetAutomationId(urlBlock, AutomationIds.SharedPrinterUrl(cardId));
-            AutomationProperties.SetName(urlBlock, Loc.Format(nameof(Strings.A11y_AddressOf), sp.SystemName));
-
-            var cardContent = new StackPanel { Spacing = 3 };
-            cardContent.Children.Add(topRow);
-            cardContent.Children.Add(urlBlock);
-
-            var card = new Border
-            {
-                Padding = new Thickness(10, 7),
-                CornerRadius = new CornerRadius(6),
-                BorderThickness = new Thickness(1),
-                Child = cardContent
-            };
-            // Bind (not copy) so the card follows Light and Dark changes like the status badge does.
-            card.Bind(Border.BackgroundProperty, this.GetResourceObservable(ThemeKeys.CardBackground));
-            card.Bind(Border.BorderBrushProperty, this.GetResourceObservable(ThemeKeys.CardBorder));
-
-            SharedPrintersLinksPanel.Children.Add(card);
+            LanUrlSelector.IsVisible = false;
+            LanUrlSelector.ItemsSource = null;
+            LanQrCode.Value = null;
         }
+        finally
+        {
+            _isLoadingSettings = false;
+        }
+
+        QrFrame.Opacity = 0.3;
+
+        _activeWebUrl = null;
+        SingleLanUrlBorder.IsVisible = true;
+        UpdateWebLanePlaceholder();
+        CopyLanUrlButton.IsEnabled = false;
+        PinDisplayBadge.IsVisible = false;
+        CopyPinButton.IsVisible = false;
+    }
+
+    private void UpdateWebLanePlaceholder()
+    {
+        if (_activeWebUrl != null)
+        {
+            return;
+        }
+        SingleLanUrlText.Text = _settingsService.Current.WebUi.Enabled ? Strings.Web_NotRunning : Strings.Web_LaneOff;
     }
 
     private static List<string> ExtractIppHostLabels(ServerRuntimeInfo info)
@@ -739,7 +641,7 @@ public partial class MainWindow : Window
 
     private void OnLanUrlSelectionChanged(object? sender, SelectionChangedEventArgs e)
     {
-        if (_isSuppressingUiEvents) return;
+        if (_isLoadingSettings) return;
         if (LanUrlSelector.SelectedItem is string url)
         {
             _activeWebUrl = url;
@@ -749,8 +651,8 @@ public partial class MainWindow : Window
 
     private void OnIppHostSelectionChanged(object? sender, SelectionChangedEventArgs e)
     {
-        if (_isSuppressingUiEvents || _activeRuntimeInfo == null) return;
-        RenderSharedPrinterCards(_activeRuntimeInfo);
+        if (_isLoadingSettings || _activeRuntimeInfo == null) return;
+        UpdatePrinterRowStates();
     }
 
     private async void OnCopyLanUrlClick(object? sender, RoutedEventArgs e)

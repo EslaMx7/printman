@@ -11,19 +11,23 @@ A rendered version of this file is available at [printman.eslamx.com/changelog](
 ## [2.4.0] - 2026-11-30
 
 ### Added
-- Printman Desktop: settings show on the main window, in General, Printing, Sharing, and Web UI groups beside the dashboard. There is no settings page, no toggle, and no second window. The "Restart sharing to apply" bar shows only for changes that need it (#23).
-- Printman Desktop: start minimized to the tray. Turn it on in the General group or pass the `--minimized` flag for one launch. On Linux, the window stays visible when the desktop has no tray (#23).
+- Printman Desktop: the main window shows two print lanes. Native printing (AirPrint and Mopria) is on the left with one printer checklist. Browser printing (web page and QR code) is on the right with its own switch, port, and PIN. A slim General card holds black and white only, start minimized, and start sharing when Printman opens. Each lane has its own accent color in Light and Dark themes, and the header shows a chip for each lane. There is no settings page, no toggle, and no second window. The "Restart sharing to apply" bar shows only for changes that need it (#23).
+- Printman Desktop: start minimized to the tray. Turn it on in the General card or pass the `--minimized` flag for one launch. On Linux, the window stays visible when the desktop has no tray (#23).
 - Printman Desktop: a second launch now shows the window of the running app instead of doing nothing.
-- Force black and white printing. One switch in the Printing group makes every job print in black and white from the desktop app, the web UI, IPP clients (AirPrint and Mopria), and the CLI. IPP clients and Bonjour no longer advertise color. The web UI color menu shows black and white and is disabled. The CLI warns when the policy overrides `--color` (#23).
+- Force black and white printing. One switch in the General card makes every job print in black and white from the desktop app, the web UI, IPP clients (AirPrint and Mopria), and the CLI. IPP clients and Bonjour no longer advertise color. The web UI color menu shows black and white and is disabled. The CLI warns when the policy overrides `--color` (#23).
 - Web UI: `GET /api/settings` returns the print policy (`forceMonochrome`). It needs the PIN when the PIN is on.
-- Printman Desktop: a "Refresh printers" button in the Sharing group.
+- Printman Desktop: a "Refresh printers" button in the native printing lane.
 - Printman Desktop and web UI: the activity log is selectable and has Copy and Clear buttons.
 
 ### Changed
 - Settings now live in `settings.json` with a versioned schema. Printman Desktop migrates `desktop.json` once and never changes it, so older versions keep working (#23).
-- Settings save instantly. The main window now shows status, sharing, URLs, the PIN, and the activity log. Sharing and web UI options moved to groups beside the dashboard in the main window. The default window is larger (1300 by 780).
+- Settings save instantly. The main window now shows status, sharing, URLs, the PIN, and the activity log. Sharing and web UI options moved into the two print lanes on the main window. The default window is larger (1300 by 780).
 - Port and PIN save when you leave the box or press Enter. Wrong values show an inline error.
 - Default web UI port is now `5050` on macOS, because Control Center's AirPlay Receiver always listens on `5000`. Windows and Linux keep `5000`. When Printman migrates `desktop.json` for the first time, a saved macOS port of `5000` becomes `5050`. After that, the port you choose is never changed. If you want `5000` on macOS, turn off AirPlay Receiver first.
+
+- "Share all printers" is gone. You tick printers one by one. When a saved file has "Share all" on, Printman ticks every installed printer once and turns the flag off. The file format does not change. The CLI `--all` flag is not affected.
+- "Enable sharing" is now the Native printing switch. One Browser printing switch turns the QR code, address, port, and PIN on or off together. Start Sharing starts the lanes that are on, and it is disabled when both are off.
+- The tray "Settings" item and the Share all tray item are removed. The tray printer list still ticks printers one by one.
 
 ### Fixed
 - Settings saves are atomic. A corrupt `settings.json` is renamed to `settings.json.corrupt-<timestamp>` and replaced with defaults, so the loss is visible and not silent.

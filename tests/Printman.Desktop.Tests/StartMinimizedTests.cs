@@ -804,11 +804,11 @@ public sealed class StartMinimizedTests
 
     // ---- Settings panel ----
 
-    private static void RunSettingsPanel(Settings initial, Action<SettingsPanelHost, SettingsService> body)
+    private static void RunSettingsPanel(Settings initial, Action<MainWindow, SettingsService> body)
     {
         var serverManager = new DesktopServerManager();
         var settings = new SettingsService(initial);
-        var window = new SettingsPanelHost(serverManager, settings);
+        var window = new MainWindow(serverManager, new WebUiPresenter(), settings);
         window.Show();
         try
         {
@@ -822,7 +822,7 @@ public sealed class StartMinimizedTests
     }
 
     [TestMethod]
-    public async Task SettingsPanel_StartMinimizedCheckbox_LoadsSavesAndReloadsOnExternalChange()
+    public async Task Settings_StartMinimizedCheckbox_LoadsSavesAndReloadsOnExternalChange()
     {
         await Session.Dispatch(() =>
         {
@@ -846,7 +846,7 @@ public sealed class StartMinimizedTests
     }
 
     [TestMethod]
-    public async Task SettingsPanel_StartMinimizedChange_DoesNotShowTheRestartBar()
+    public async Task Settings_StartMinimizedChange_DoesNotShowTheRestartBar()
     {
         await Session.Dispatch(() =>
         {
@@ -860,13 +860,13 @@ public sealed class StartMinimizedTests
     }
 
     [TestMethod]
-    public async Task SettingsPanel_ClosingCommitsAValidPendingPortAndPin()
+    public async Task Settings_ClosingCommitsAValidPendingPortAndPin()
     {
         await Session.Dispatch(() =>
         {
             var serverManager = new DesktopServerManager();
             var settings = new SettingsService(new Settings { WebUi = new WebUiSettings { Port = 5000, RequirePin = true, Pin = "246810" } });
-            var window = new SettingsPanelHost(serverManager, settings);
+            var window = new MainWindow(serverManager, new WebUiPresenter(), settings);
             window.Show();
             try
             {
@@ -889,7 +889,7 @@ public sealed class StartMinimizedTests
     }
 
     [TestMethod]
-    public async Task SettingsPanel_ClosingDropsInvalidPendingValues_AndSkipsUnchangedOnes()
+    public async Task Settings_ClosingDropsInvalidPendingValues_AndSkipsUnchangedOnes()
     {
         await Session.Dispatch(() =>
         {
@@ -897,7 +897,7 @@ public sealed class StartMinimizedTests
             var settings = new SettingsService(new Settings { WebUi = new WebUiSettings { Port = 5000, RequirePin = true, Pin = "246810" } });
             var changes = 0;
             settings.Changed += _ => changes++;
-            var window = new SettingsPanelHost(serverManager, settings);
+            var window = new MainWindow(serverManager, new WebUiPresenter(), settings);
             window.Show();
             try
             {
@@ -912,7 +912,7 @@ public sealed class StartMinimizedTests
                 Assert.AreEqual("246810", settings.Current.WebUi.Pin, "A short PIN is not saved.");
 
                 // Untouched controls cause no write at all.
-                var window2 = new SettingsPanelHost(serverManager, settings);
+                var window2 = new MainWindow(serverManager, new WebUiPresenter(), settings);
                 window2.Show();
                 var before = changes;
                 window2.Close();
@@ -927,13 +927,13 @@ public sealed class StartMinimizedTests
     }
 
     [TestMethod]
-    public async Task SettingsPanel_LostFocusAfterClosing_DoesNotSaveTheValueTwice()
+    public async Task Settings_LostFocusAfterClosing_DoesNotSaveTheValueTwice()
     {
         await Session.Dispatch(() =>
         {
             var serverManager = new DesktopServerManager();
             var settings = new SettingsService(new Settings { WebUi = new WebUiSettings { Port = 5000, RequirePin = true, Pin = "246810" } });
-            var window = new SettingsPanelHost(serverManager, settings);
+            var window = new MainWindow(serverManager, new WebUiPresenter(), settings);
             window.Show();
             try
             {

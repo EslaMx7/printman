@@ -41,7 +41,7 @@ Not in scope for this spec. A machine policy layer for admin lock. Per-printer p
 | 4 | Settings service | Move settings code to Core (`src/Printman`) as `SettingsService` with `Current`, `Update(Action<...>)`, and a `Changed` event. The desktop UI, tray, and print policy react to `Changed`. Replace the four direct `DesktopSettingsStore.Save` call sites. Keep zero new NuGet packages. Use System.Text.Json source generation. |
 | 5 | Print policy | Global default plus per-printer overrides keyed by printer name. The v1 UI shows the global switch only. |
 | 6 | Force black and white | Register an `IPrintService` decorator in `Program.ConfigureServices`. It reads the policy on every job (no restart). It converts `Default` and `Color` to `Monochrome`. IPP advertises only `auto, monochrome` and `color-supported=false`. DNS-SD TXT sets `Color=F`. The web UI exposes `forceMonochrome` through an auth-gated `GET /api/settings`. The color menu shows black and white, disabled, with a note. The CLI loads the same settings and warns when the policy overrides `--color`. |
-| 7 | Settings UI | Settings show inline on the main window in a column beside the dashboard, with groups General, Printing, Sharing, Web UI, and a hidden Experimental group (v2.5.0). There is no Settings window, page, or toggle, and no tray Settings item. Changes save instantly. Only server-affecting settings show a "Restart sharing to apply" bar. Every control has an AutomationId and a Strings.resx key. |
+| 7 | Settings UI | Settings show inline on the main window in a column beside the dashboard, as two print lanes (Native printing and Browser printing) plus a slim General card, and a hidden Experimental group (v2.5.0). There is no Settings window, page, or toggle, and no tray Settings item. Changes save instantly. Only server-affecting settings show a "Restart sharing to apply" bar. Every control has an AutomationId and a Strings.resx key. |
 | 8 | Start minimized | General group checkbox, default unchecked. `--minimized` CLI flag for the desktop app. macOS hides the window and keeps the Dock icon. Linux shows the window when no tray host exists (D-Bus `org.kde.StatusNotifierWatcher` missing). The one-time tray notice was dropped by the owner on 2026-11-30. A second launch shows the running window instead. |
 | 9 | Launch at login (v2.5.0) | General group checkbox. Windows uses a HKCU Run key. macOS uses a LaunchAgent plist in `~/Library/LaunchAgents` (the app is unsigned, so no SMAppService). Linux uses an XDG autostart `.desktop` file. The checkbox reflects the real OS entry on load. |
 | 10 | Releases | v2.4.0 ships T1 to T4. v2.5.0 ships launch at login and the Experimental group. Each release adds a CHANGELOG section. The owner pushes to `release` by hand. |
@@ -145,20 +145,22 @@ Policies, the `printing.*` section, resolve as future machine policy, then saved
 
 ## UI group map
 
+The group ids are `settings.group.native`, `settings.group.web`, and `settings.group.general`. "Share all printers" was retired in T2c. The `sharing.shareAllPrinters` key stays in the file so old files load. `SettingsService.MigrateShareAll` turns it into an explicit `sharing.selectedPrinters` list once.
+
+
 | Group | Control | Label | Default | AutomationId | Section key |
 |-----|---------|-------|---------|--------------|-------------|
-| General | CheckBox | Start minimized | off | `settings.general.start-minimized` | `general.startMinimized` |
+| General | CheckBox | Print in black and white only | off | `settings.printing.force-monochrome` | `printing.forceMonochrome` |
+| General | CheckBox | Start minimized to the tray | off | `settings.general.start-minimized` | `general.startMinimized` |
 | General | CheckBox | Launch at login (v2.5.0) | off | `settings.general.launch-at-login` | `general.launchAtLogin` |
-| General | CheckBox | Auto-start sharing | off | `settings.general.auto-start` | `general.autoStartServer` |
-| Printing | CheckBox | Force black and white | off | `settings.printing.force-monochrome` | `printing.forceMonochrome` |
-| Sharing | CheckBox | Enable sharing | on | `settings.sharing.enabled` | `sharing.enabled` |
-| Sharing | CheckBox | Share all printers | off | `settings.sharing.share-all` | `sharing.shareAllPrinters` |
-| Sharing | CheckBox (each) | Printer name | off | `settings.sharing.printer.<slug>` | `sharing.selectedPrinters` |
-| Sharing | Button | Refresh printers | n/a | `settings.sharing.refresh` | n/a |
-| Web UI | CheckBox | Enable web UI | on | `settings.web-ui.enabled` | `webUi.enabled` |
-| Web UI | TextBox | Port | 5000 (5050 macOS) | `settings.web-ui.port` | `webUi.port` |
-| Web UI | CheckBox | Require PIN | on | `settings.web-ui.require-pin` | `webUi.requirePin` |
-| Web UI | TextBox | PIN | empty | `settings.web-ui.pin` | `webUi.pin` |
+| General | CheckBox | Start sharing when Printman opens | off | `settings.general.auto-start` | `general.autoStartServer` |
+| Native printing | Switch | Native printing (AirPrint and Mopria) | on | `settings.sharing.enabled` | `sharing.enabled` |
+| Native printing | CheckBox (each) | Printer name | default printer | `settings.sharing.printer.<slug>` | `sharing.selectedPrinters` |
+| Native printing | Button | Refresh | n/a | `settings.sharing.refresh` | n/a |
+| Browser printing | Switch | Browser printing (turns QR, address, port, PIN on or off) | on | `settings.web-ui.enabled` | `webUi.enabled` |
+| Browser printing | TextBox | Port | 5000 (5050 macOS) | `settings.web-ui.port` | `webUi.port` |
+| Browser printing | CheckBox | Require PIN | on | `settings.web-ui.require-pin` | `webUi.requirePin` |
+| Browser printing | TextBox | PIN | empty | `settings.web-ui.pin` | `webUi.pin` |
 | Experimental | CheckBox (each) | Flag name (v2.5.0) | flag default | `settings.experimental.flag.<id>` | `features.<id>` |
 | Any | Banner | Restart sharing to apply | n/a | `settings.restart-bar` | n/a |
 
@@ -273,19 +275,34 @@ Result: PR #26, merge commit d16cf24.
 
 ### T2b. Settings inline on the main window
 
-- Goal: Retire the Settings window and any settings page. Show the groups on the main dashboard all the time.
-- Branches: `feat/settings-in-main-window` (first step), `feat/settings-inline-dashboard` (final layout)
+- Goal: Retire the Settings window and any settings page. Show the settings on the main window all the time.
+- Branches: `feat/settings-in-main-window`, then `feat/settings-inline-dashboard`
 - Dependencies: T2
 - Reason: The owner does not want a second window, and there are too few options for a page.
 
-- [x] Replace `SettingsWindow` with a `SettingsPanel` control that the main window embeds
-- [x] Lay out the panel as a 620 px column right of the dashboard: General, Printing, Web UI on the left, Sharing on the right, restart bar below. Default window 1300 by 780, minimum 1120 by 640. The column scrolls only in small windows
-- [x] Remove the footer Settings toggle and the tray Settings item (the tray Open item already shows the window)
-- [x] Keep the settings service, schema, restart bar, and AutomationIds. Rename the four tab ids to group ids
+- [x] Replace `SettingsWindow` with controls on the main window
+- [x] Remove the footer Settings toggle and the tray Settings item (the tray Open item shows the window)
+- [x] Keep the settings service, schema, restart bar, and AutomationIds
 - [x] Commit a pending port and PIN when the main window hides
 
-Acceptance: All groups show on launch with no click. No second window opens. Every setting keeps its behavior.
-Tests: panel UI tests, a test that the groups show by default, and the AutomationId test.
+Acceptance: Settings show on launch with no click. No second window opens. Every setting keeps its behavior.
+
+### T2c. Two print lanes
+
+- Goal: Show native printing and browser printing as two lanes with their own switch and accent color (the owner approved layout Option A).
+- Branch: `feat/two-lane-main-window`
+- Dependencies: T2b
+
+- [x] Native printing lane on the left (about 60 percent): one switch, device hint, one printer checklist with status tags ("Not shared", "Will be shared", "Visible on network"), the IPP address for each shared printer, a count, and Refresh
+- [x] Browser printing lane on the right: one switch for the QR card, address, port, and PIN together
+- [x] General card under the browser lane: black and white only, start minimized, start sharing when Printman opens. The Printing group is gone
+- [x] Header chips (Native live, ready, or off. Browser live, ready, or off). Start Sharing is disabled with a hint when both lanes are off
+- [x] Remove "Share all printers" and migrate the flag once (`SettingsService.MigrateShareAll`)
+- [x] Lane accent colors (native blue, browser green) in `Themes/AppTheme.axaml` for Light and Dark with a contrast test
+- [x] Default window 1300 by 780, minimum 1120 by 680. The page scrolls only in a smaller window
+
+Acceptance: Both lanes show on launch. The web switch greys out the QR, address, port, and PIN together. A saved "Share all" file ticks every installed printer once.
+Tests: lane UI tests, web switch test, migration tests (Core and desktop), theme tests, AutomationId tests. `ScreenshotTests` renders PNGs when `PRINTMAN_SHOTS_DIR` is set.
 
 ### T3. Start minimized
 

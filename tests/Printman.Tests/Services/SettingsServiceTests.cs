@@ -64,6 +64,50 @@ public sealed class SettingsServiceTests
     }
 
     [TestMethod]
+    public void MigrateShareAll_SelectsEveryKnownPrinter_AndTurnsTheFlagOff_ThenIsANoOp()
+    {
+        using var dir = new TempDirectory();
+        SettingsStore.OverrideConfigDirectory = dir.Path;
+        SettingsStore.OverrideIsMacOS = false;
+
+        var service = new SettingsService(new Settings
+        {
+            Sharing = new SharingSettings { ShareAllPrinters = true, SelectedPrinters = ["Old"] }
+        });
+        int changed = 0;
+        service.Changed += _ => changed++;
+
+        Assert.IsTrue(service.MigrateShareAll(["Brother", "Canon", "brother"]));
+
+        CollectionAssert.AreEqual(new[] { "Brother", "Canon" }, service.Current.Sharing.SelectedPrinters);
+        Assert.IsFalse(service.Current.Sharing.ShareAllPrinters);
+        var saved = SettingsStore.Load();
+        Assert.IsFalse(saved.Sharing.ShareAllPrinters, "The retired flag is saved as off.");
+        CollectionAssert.AreEqual(new[] { "Brother", "Canon" }, saved.Sharing.SelectedPrinters);
+        Assert.AreEqual(1, changed);
+
+        Assert.IsFalse(service.MigrateShareAll(["Other"]), "A second call changes nothing.");
+        Assert.AreEqual(1, changed);
+        CollectionAssert.AreEqual(new[] { "Brother", "Canon" }, service.Current.Sharing.SelectedPrinters);
+    }
+
+    [TestMethod]
+    public void MigrateShareAll_WaitsUntilPrintersAreKnown_AndIgnoresAnOffFlag()
+    {
+        using var dir = new TempDirectory();
+        SettingsStore.OverrideConfigDirectory = dir.Path;
+        SettingsStore.OverrideIsMacOS = false;
+
+        var on = new SettingsService(new Settings { Sharing = new SharingSettings { ShareAllPrinters = true } });
+        Assert.IsFalse(on.MigrateShareAll([]), "No printers known yet, so the flag stays for a later run.");
+        Assert.IsTrue(on.Current.Sharing.ShareAllPrinters);
+
+        var off = new SettingsService(new Settings { Sharing = new SharingSettings { SelectedPrinters = ["Keep"] } });
+        Assert.IsFalse(off.MigrateShareAll(["Brother"]));
+        CollectionAssert.AreEqual(new[] { "Keep" }, off.Current.Sharing.SelectedPrinters);
+    }
+
+    [TestMethod]
     public void Update_WhenMutateThrows_KeepsOldState()
     {
         using var dir = new TempDirectory();
