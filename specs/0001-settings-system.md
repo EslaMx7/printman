@@ -23,9 +23,9 @@ The owner approved a broader settings system for these features and for future g
 
 - Move settings into Core as one `SettingsService` that the desktop UI, tray, CLI, and print policy share.
 - Ship a sectioned, versioned `settings.json` with atomic writes and a safe migration from `desktop.json`.
-- Add a Settings window with tabs and instant save.
+- Add a Settings section in the main window with grouped cards and instant save.
 - Add start minimized and force black and white in v2.4.0.
-- Add launch at login and a hidden Experimental tab in v2.5.0.
+- Add launch at login and a hidden Experimental group in v2.5.0.
 
 ## Non-Goals
 
@@ -41,10 +41,10 @@ Not in scope for this spec. A machine policy layer for admin lock. Per-printer p
 | 4 | Settings service | Move settings code to Core (`src/Printman`) as `SettingsService` with `Current`, `Update(Action<...>)`, and a `Changed` event. The desktop UI, tray, and print policy react to `Changed`. Replace the four direct `DesktopSettingsStore.Save` call sites. Keep zero new NuGet packages. Use System.Text.Json source generation. |
 | 5 | Print policy | Global default plus per-printer overrides keyed by printer name. The v1 UI shows the global switch only. |
 | 6 | Force black and white | Register an `IPrintService` decorator in `Program.ConfigureServices`. It reads the policy on every job (no restart). It converts `Default` and `Color` to `Monochrome`. IPP advertises only `auto, monochrome` and `color-supported=false`. DNS-SD TXT sets `Color=F`. The web UI exposes `forceMonochrome` through an auth-gated `GET /api/settings`. The color menu shows black and white, disabled, with a note. The CLI loads the same settings and warns when the policy overrides `--color`. |
-| 7 | Settings UI | One Settings window with tabs General, Printing, Sharing, Web UI, and a hidden Experimental tab (v2.5.0). The main window keeps status and quick actions. Changes save instantly. Only server-affecting settings show a "Restart sharing to apply" bar. Every control has an AutomationId and a Strings.resx key. |
-| 8 | Start minimized | General tab checkbox, default unchecked. `--minimized` CLI flag for the desktop app. macOS hides the window and keeps the Dock icon. Linux shows the window when no tray host exists (D-Bus `org.kde.StatusNotifierWatcher` missing). The one-time tray notice was dropped by the owner on 2026-11-30. A second launch shows the running window instead. |
-| 9 | Launch at login (v2.5.0) | General tab checkbox. Windows uses a HKCU Run key. macOS uses a LaunchAgent plist in `~/Library/LaunchAgents` (the app is unsigned, so no SMAppService). Linux uses an XDG autostart `.desktop` file. The checkbox reflects the real OS entry on load. |
-| 10 | Releases | v2.4.0 ships T1 to T4. v2.5.0 ships launch at login and the Experimental tab. Each release adds a CHANGELOG section. The owner pushes to `release` by hand. |
+| 7 | Settings UI | One Settings section in the main window with groups General, Printing, Sharing, Web UI, and a hidden Experimental group (v2.5.0). The footer Settings button swaps the dashboard for the section. The tray Settings item opens the same section. There is no separate Settings window. Changes save instantly. Only server-affecting settings show a "Restart sharing to apply" bar. Every control has an AutomationId and a Strings.resx key. |
+| 8 | Start minimized | General group checkbox, default unchecked. `--minimized` CLI flag for the desktop app. macOS hides the window and keeps the Dock icon. Linux shows the window when no tray host exists (D-Bus `org.kde.StatusNotifierWatcher` missing). The one-time tray notice was dropped by the owner on 2026-11-30. A second launch shows the running window instead. |
+| 9 | Launch at login (v2.5.0) | General group checkbox. Windows uses a HKCU Run key. macOS uses a LaunchAgent plist in `~/Library/LaunchAgents` (the app is unsigned, so no SMAppService). Linux uses an XDG autostart `.desktop` file. The checkbox reflects the real OS entry on load. |
+| 10 | Releases | v2.4.0 ships T1 to T4. v2.5.0 ships launch at login and the Experimental group. Each release adds a CHANGELOG section. The owner pushes to `release` by hand. |
 | 11 | Roadmap | Future work, not in scope. Admin lock policy file. Per-printer policy UI. Default printer. Default copies, duplex, and paper. Theme. Notification settings. Settings import and export. |
 
 ## Architecture
@@ -84,7 +84,7 @@ Migration maps the nine `DesktopSettings` fields into these sections and adds th
 The macOS port fix in `DesktopSettingsStore.Load` (`DesktopSettings.cs:78-81`) is preserved on first migration.
 
 `keepCache` is a server option (`ServerOptions.cs:19`, `DesktopServerManager.cs:179`), not a web UI option. It maps to `sharing.keepCache`. It has no UI control in v1.
-`AutoStartServer` already has a UI control today (`MainWindow.axaml:229`, the `AutoStartCheckBox`). That checkbox moves to the General tab as Auto-start sharing.
+`AutoStartServer` already has a UI control today (`MainWindow.axaml:229`, the `AutoStartCheckBox`). That checkbox moves to the General group as Auto-start sharing.
 
 ### Layering
 
@@ -143,9 +143,9 @@ Policies, the `printing.*` section, resolve as future machine policy, then saved
 - Web UI. The embedded color menu (`src/Printman/Server/Web/index.html`) shows black and white, disabled, with the note "Black and white printing is on in Printman settings." A new auth-gated `GET /api/settings` returns `forceMonochrome`.
 - CLI. `CliHandler.cs:174` calls `_printService.PrintAsync`. Force mode overrides `--color` and prints a warning. `InteractiveWizard` loads the same settings.
 
-## UI tab map
+## UI group map
 
-| Tab | Control | Label | Default | AutomationId | Section key |
+| Group | Control | Label | Default | AutomationId | Section key |
 |-----|---------|-------|---------|--------------|-------------|
 | General | CheckBox | Start minimized | off | `settings.general.start-minimized` | `general.startMinimized` |
 | General | CheckBox | Launch at login (v2.5.0) | off | `settings.general.launch-at-login` | `general.launchAtLogin` |
@@ -160,7 +160,7 @@ Policies, the `printing.*` section, resolve as future machine policy, then saved
 | Web UI | CheckBox | Require PIN | on | `settings.web-ui.require-pin` | `webUi.requirePin` |
 | Web UI | TextBox | PIN | empty | `settings.web-ui.pin` | `webUi.pin` |
 | Experimental | CheckBox (each) | Flag name (v2.5.0) | flag default | `settings.experimental.flag.<id>` | `features.<id>` |
-| Any | Button | Open Settings | n/a | `main.open-settings` | n/a |
+| Any | Button | Settings (shows Back to dashboard while open) | n/a | `main.open-settings` | n/a |
 | Any | Banner | Restart sharing to apply | n/a | `settings.restart-bar` | n/a |
 
 The new IDs follow the `window.purpose` convention in `src/Printman.Desktop/Views/AutomationIds.cs`.
@@ -253,7 +253,7 @@ Tests: loader, migration, atomic write, quarantine, `removeBy` gate.
 
 Result: PR #25, merge commit 2cba04f.
 
-### T2. Settings window and tab move
+### T2. Settings window and tab move (superseded by T2b)
 
 - Goal: Add the tabbed Settings window. Move the sharing and web UI controls out of the main window.
 - Branch: `feat/settings-window`
@@ -272,6 +272,22 @@ Tests: AutomationId and catalog parity tests pass. UI tests open each tab.
 
 Result: PR #26, merge commit d16cf24.
 
+### T2b. Settings move into the main window
+
+- Goal: Retire the Settings window. Show the same settings as grouped cards in the main window.
+- Branch: `feat/settings-in-main-window`
+- Dependencies: T2
+- Reason: The owner does not want a second window.
+
+- [x] Replace `SettingsWindow` with a `SettingsPanel` control that the main window hosts
+- [x] Footer Settings button swaps the dashboard for the section and back
+- [x] Tray Settings item shows the main window on the Settings section
+- [x] Keep the settings service, schema, restart bar, and AutomationIds. Rename the four tab ids to group ids
+- [x] Commit a pending port and PIN when the section closes or the main window hides
+
+Acceptance: No second window opens. Every setting keeps its behavior. The section scrolls when the window is small.
+Tests: panel UI tests, a main window toggle test, and the AutomationId test.
+
 ### T3. Start minimized
 
 - Goal: Add the start minimized checkbox and the `--minimized` flag.
@@ -279,11 +295,11 @@ Result: PR #26, merge commit d16cf24.
 - Dependencies: T1
 - Estimate: 4 hours
 
-- [x] Add the General tab checkbox and the `--minimized` CLI flag
+- [x] Add the General group checkbox and the `--minimized` CLI flag
 - [x] Hide the window on start per platform rules
 - [x] Drop the one-time tray notice (owner decision, 2026-11-30)
 - [x] Add the Linux tray host check
-- [x] Commit a valid pending port and PIN when the Settings window closes (T2 review carry-over)
+- [x] Commit a valid pending port and PIN when the Settings section closes or the main window hides (T2 review carry-over)
 
 Acceptance: The window hides on all three platforms. Linux falls back to a visible window with no tray host.
 Tests: platform behavior unit tests. UI tests cover the hidden start, the second launch signal, and the tray fallback.
@@ -305,7 +321,7 @@ Result: PR #28, merge commit 0fb2ee8.
 - [x] Add auth-gated `GET /api/settings` with `forceMonochrome`
 - [x] Disable the web color menu with the note
 - [x] Warn in the CLI and InteractiveWizard when `--color` is overridden
-- [x] Add the Force black and white checkbox to the Printing tab
+- [x] Add the Force black and white checkbox to the Printing group
 
 Acceptance: Forced printers never offer color. Saved policy applies immediately. No restart.
 Tests: decorator, IPP attributes, DNS-SD TXT, web endpoint, CLI warning.
@@ -353,20 +369,20 @@ Tests: per-platform entry read and write tests.
 
 Result: TBD.
 
-### T7. Feature flag UI (Experimental tab)
+### T7. Feature flag UI (Experimental group)
 
-- Goal: Add the hidden Experimental tab and the `--experimental` flag plus the 5-click About unlock.
+- Goal: Add the hidden Experimental group and the `--experimental` flag plus the 5-click About unlock.
 - Branch: `feat/settings-experimental`
 - Dependencies: T1
 - Estimate: 4 hours
 
 - [ ] Add the `--experimental` CLI flag
 - [ ] Add the 5-click version unlock in About (v2.5.0)
-- [ ] Render the flags in an Experimental tab with AutomationIds
+- [ ] Render the flags in an Experimental group with AutomationIds
 - [ ] Persist flag overrides in the `features` section
 
-Acceptance: The tab is hidden unless unlocked. Flags toggle and persist.
-Tests: tab visibility, unlock behavior, flag persistence.
+Acceptance: The group is hidden unless unlocked. Flags toggle and persist.
+Tests: group visibility, unlock behavior, flag persistence.
 
 Result: TBD.
 
