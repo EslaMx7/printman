@@ -100,11 +100,11 @@ public sealed class ScreenshotTests
                         else
                         {
                             // Tall window: lanes take the extra height, the activity band stays fixed.
-                            window.Width = 1300;
-                            window.Height = 1100;
+                            window.Width = 1380;
+                            window.Height = 1300;
                             Dispatcher.UIThread.RunJobs();
                             window.UpdateLayout();
-                            window.CaptureRenderedFrame()!.Save(Path.Combine(dir, $"main-{variantName}-running-tall-1300x1100.png"));
+                            window.CaptureRenderedFrame()!.Save(Path.Combine(dir, $"main-{variantName}-running-tall-1380x1300.png"));
 
                             // Smallest allowed window.
                             window.Width = window.MinWidth;

@@ -291,16 +291,12 @@
     <comment>Activity card empty text</comment>
   </data>
   <data name="Activity_Copy" xml:space="preserve">
-    <value>Copy</value>
-    <comment>Activity card button that copies the log</comment>
+    <value>Copy activity</value>
+    <comment>Tooltip of the activity copy icon button</comment>
   </data>
   <data name="Activity_Clear" xml:space="preserve">
-    <value>Clear</value>
-    <comment>Activity card button that clears the log</comment>
-  </data>
-  <data name="Activity_Copied" xml:space="preserve">
-    <value>Copied</value>
-    <comment>Activity card copy button feedback</comment>
+    <value>Clear activity</value>
+    <comment>Tooltip of the activity clear icon button</comment>
   </data>
   <data name="About_Tagline" xml:space="preserve">
     <value>Turn any USB printer into a native AirPrint, Mopria, and Web printer. 100% local, zero cloud.</value>
@@ -587,7 +583,7 @@
     <comment>Device hint</comment>
   </data>
   <data name="Lane_WebTitle" xml:space="preserve">
-    <value>Browser printing</value>
+    <value>Browser Printing</value>
     <comment>Lane title</comment>
   </data>
   <data name="Lane_WebHelp" xml:space="preserve">

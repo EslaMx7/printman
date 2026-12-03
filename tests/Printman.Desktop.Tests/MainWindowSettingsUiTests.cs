@@ -649,7 +649,7 @@ public sealed class MainWindowSettingsUiTests
 
         var texts = window.GetLogicalDescendants().OfType<TextBlock>().Select(t => t.Text).ToList();
         CollectionAssert.Contains(texts, "Native Wireless Printing");
-        CollectionAssert.Contains(texts, "Browser printing");
+        CollectionAssert.Contains(texts, "Browser Printing");
         CollectionAssert.Contains(texts, "General");
         Assert.IsNull(window.FindControl<CheckBox>("ShareAllCheckBox"), "Share all printers is gone.");
 
@@ -782,8 +782,8 @@ public sealed class MainWindowSettingsUiTests
     [TestMethod]
     public Task Layout_GeneralIsAtTheBottom_LanesSplitEvenly_ActivityBandIsFixed() => WithWindow(new Settings(), (window, _, _) =>
     {
-        window.Width = 1300;
-        window.Height = 780;
+        window.Width = 1380;
+        window.Height = 900;
         Dispatcher.UIThread.RunJobs();
         window.UpdateLayout();
 
@@ -806,7 +806,7 @@ public sealed class MainWindowSettingsUiTests
         Dispatcher.UIThread.RunJobs();
         window.UpdateLayout();
         Assert.AreEqual(defaultActivity, activity.Bounds.Height, 0.5, "The activity log does not grow with the window.");
-        Assert.IsTrue(native.Bounds.Height > defaultLane + 200, "The lanes take the extra height.");
+        Assert.IsTrue(native.Bounds.Height > defaultLane + 150, "The lanes take the extra height.");
 
         window.Height = window.MinHeight;
         Dispatcher.UIThread.RunJobs();
@@ -835,17 +835,25 @@ public sealed class MainWindowSettingsUiTests
             Assert.IsFalse(string.IsNullOrWhiteSpace(Avalonia.Automation.AutomationProperties.GetName(button)));
         }
 
-        // Settings sit in one row beside the QR code, and the address row comes after them.
+        // QR code on top and centered. Settings in one centered row under it. Address row last.
         window.UpdateLayout();
         var port = window.FindControl<TextBox>("WebPortTextBox")!;
         var pinBox = window.FindControl<TextBox>("CustomPinTextBox")!;
         var requirePin = window.FindControl<CheckBox>("RequirePinCheckBox")!;
-        var qr = window.FindControl<Control>("LanQrCode")!;
+        var qr = window.FindControl<Control>("QrFrame")!;
         var address = window.FindControl<Control>("SingleLanUrlBorder")!;
+        var lane = GroupById(window, AutomationIds.SettingsGroupWeb);
+        var laneCenter = lane.TranslatePoint(new Point(lane.Bounds.Width / 2, 0), window)!.Value.X;
+        var qrCenter = qr.TranslatePoint(new Point(qr.Bounds.Width / 2, 0), window)!.Value.X;
+        Assert.IsTrue(Math.Abs(laneCenter - qrCenter) < 2, "The QR code is centered in the lane.");
+        Assert.IsTrue(qr.Bounds.Width >= 180 && qr.Bounds.Width <= 220, "The QR code is large: " + qr.Bounds.Width);
         Assert.IsTrue(Math.Abs(Top(port, window) - Top(pinBox, window)) < 8, "Port and PIN share one row.");
         Assert.IsTrue(Math.Abs(Top(port, window) - Top(requirePin, window)) < 10, "Require PIN is in the same row.");
-        Assert.IsTrue(port.TranslatePoint(new Point(0, 0), window)!.Value.X > qr.TranslatePoint(new Point(0, 0), window)!.Value.X, "Settings are right of the QR code.");
+        Assert.IsTrue(Top(port, window) > Top(qr, window) + qr.Bounds.Height - 1, "The settings row is under the QR code.");
         Assert.IsTrue(Top(address, window) > Top(port, window), "The address row is under the settings row.");
+        var rowLeft = port.TranslatePoint(new Point(0, 0), window)!.Value.X;
+        var rowRight = pinBox.TranslatePoint(new Point(pinBox.Bounds.Width, 0), window)!.Value.X;
+        Assert.IsTrue(Math.Abs((rowLeft + rowRight) / 2 - laneCenter) < 140, "The settings row sits around the lane center.");
     });
 
     [TestMethod]
@@ -954,4 +962,63 @@ public sealed class MainWindowSettingsUiTests
             Dispatcher.UIThread.RunJobs();
             Assert.AreEqual(1, quits, "Close exits the app through the quit path.");
         });
+
+    [TestMethod]
+    public Task ActivityButtons_AreIconButtons_WithTooltipsAndAutomationIds() => WithWindow(new Settings(), (window, _, _) =>
+    {
+        var expected = new (string Name, string Id, string Tip)[]
+        {
+            ("ActivityCopyButton", AutomationIds.MainActivityCopy, "Copy activity"),
+            ("ActivityClearButton", AutomationIds.MainActivityClear, "Clear activity")
+        };
+        foreach (var (name, id, tip) in expected)
+        {
+            var button = window.FindControl<Button>(name)!;
+            Assert.AreEqual(id, Avalonia.Automation.AutomationProperties.GetAutomationId(button));
+            Assert.AreEqual(tip, ToolTip.GetTip(button));
+            Assert.IsTrue(button.Classes.Contains("iconButton"));
+            Assert.IsInstanceOfType<Avalonia.Controls.Shapes.Path>(button.Content);
+            Assert.AreEqual(32, button.Width);
+            Assert.AreEqual(32, button.Height);
+            Assert.IsFalse(string.IsNullOrWhiteSpace(Avalonia.Automation.AutomationProperties.GetName(button)));
+        }
+    });
+
+    [TestMethod]
+    public Task DefaultAndMinimumSize_FitTheContent_WithSpare() => WithWindow(new Settings(), (window, _, _) =>
+    {
+        Assert.AreEqual(1380, window.Width);
+        Assert.AreEqual(900, window.Height);
+        Assert.AreEqual(1200, window.MinWidth);
+        Assert.AreEqual(840, window.MinHeight);
+
+        var scroller = window.FindControl<ScrollViewer>("RootScroller")!;
+        foreach (var (w, h) in new[] { (window.Width, window.Height), (window.MinWidth, window.MinHeight) })
+        {
+            window.Width = w;
+            window.Height = h;
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            Assert.IsTrue(scroller.Extent.Height <= scroller.Viewport.Height + 0.5,
+                $"No scroll at {w}x{h}: content {scroller.Extent.Height}, viewport {scroller.Viewport.Height}.");
+        }
+
+        // Below the minimum the scroll fallback takes over.
+        window.MinHeight = 0;
+        window.Height = 600;
+        Dispatcher.UIThread.RunJobs();
+        window.UpdateLayout();
+        Assert.IsTrue(scroller.Extent.Height > scroller.Viewport.Height, "Below the minimum the page scrolls.");
+    });
+
+    [TestMethod]
+    public Task Lanes_BalanceInHeight_AtDefaultSize() => WithWindow(new Settings(), (window, _, _) =>
+    {
+        var native = GroupById(window, AutomationIds.SettingsGroupNative);
+        var web = GroupById(window, AutomationIds.SettingsGroupWeb);
+        Assert.AreEqual(native.Bounds.Height, web.Bounds.Height, 0.5, "Both lanes share one row height.");
+        var body = window.FindControl<Control>("WebBody")!;
+        var free = web.Bounds.Height - (body.TranslatePoint(new Point(0, body.Bounds.Height), web)!.Value.Y) - 14;
+        Assert.IsTrue(free is >= -0.5 and <= 150, "The browser lane fills its height with at most 150px spare (the window adds headroom): " + free);
+    });
 }

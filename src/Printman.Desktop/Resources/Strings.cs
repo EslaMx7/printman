@@ -219,14 +219,11 @@ public static class Strings
     /// <summary>No print activity yet.</summary>
     public static string Activity_Empty => Loc.Get(nameof(Activity_Empty));
 
-    /// <summary>Copy</summary>
+    /// <summary>Copy activity</summary>
     public static string Activity_Copy => Loc.Get(nameof(Activity_Copy));
 
-    /// <summary>Clear</summary>
+    /// <summary>Clear activity</summary>
     public static string Activity_Clear => Loc.Get(nameof(Activity_Clear));
-
-    /// <summary>Copied</summary>
-    public static string Activity_Copied => Loc.Get(nameof(Activity_Copied));
 
     /// <summary>Turn any USB printer into a native AirPrint, Mopria, and Web printer. 100% local, zero cloud.</summary>
     public static string About_Tagline => Loc.Get(nameof(About_Tagline));
@@ -441,7 +438,7 @@ public static class Strings
     /// <summary>iPhone, iPad, Mac, Android, ChromeOS</summary>
     public static string Lane_NativeDevices => Loc.Get(nameof(Lane_NativeDevices));
 
-    /// <summary>Browser printing</summary>
+    /// <summary>Browser Printing</summary>
     public static string Lane_WebTitle => Loc.Get(nameof(Lane_WebTitle));
 
     /// <summary>Any device opens a web page, picks a file and prints. Scan the code or type the address.</summary>

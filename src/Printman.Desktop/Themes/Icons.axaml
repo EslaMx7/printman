@@ -11,6 +11,7 @@
         <StreamGeometry x:Key="IconOpenExternal">M7 3.5H4.5A1.5 1.5 0 0 0 3 5v6.5A1.5 1.5 0 0 0 4.5 13H11a1.5 1.5 0 0 0 1.5-1.5V9 M9.5 2.5h4v4 M13.5 2.5L7.5 8.5</StreamGeometry>
         <StreamGeometry x:Key="IconLock">M5.5 7h5A1.5 1.5 0 0 1 12 8.5v4a1.5 1.5 0 0 1-1.5 1.5h-5A1.5 1.5 0 0 1 4 12.5v-4A1.5 1.5 0 0 1 5.5 7Z M5.5 7V5a2.5 2.5 0 0 1 5 0v2</StreamGeometry>
         <StreamGeometry x:Key="IconLockOpen">M5.5 7h5A1.5 1.5 0 0 1 12 8.5v4a1.5 1.5 0 0 1-1.5 1.5h-5A1.5 1.5 0 0 1 4 12.5v-4A1.5 1.5 0 0 1 5.5 7Z M5.5 7V5a2.5 2.5 0 0 1 4.9-.7</StreamGeometry>
+        <StreamGeometry x:Key="IconTrash">M3 4.5h10 M6.5 4.5V3.25A.75.75 0 0 1 7.25 2.5h1.5a.75.75 0 0 1 .75.75V4.5 M4.5 4.5l.6 8.1a1 1 0 0 0 1 .9h3.8a1 1 0 0 0 1-.9l.6-8.1 M6.75 7v4 M9.25 7v4</StreamGeometry>
         <StreamGeometry x:Key="IconCheck">M3.5 8.5l3 3 6-6.5</StreamGeometry>
     </Styles.Resources>
 
@@ -39,6 +40,9 @@
         <Setter Property="HorizontalContentAlignment" Value="Center" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
         <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.iconButton:disabled /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{x:Null}" />
     </Style>
     <Style Selector="Button.iconButton:pointerover /template/ ContentPresenter#PART_ContentPresenter">
         <Setter Property="Background" Value="{DynamicResource SystemControlBackgroundBaseLowBrush}" />
