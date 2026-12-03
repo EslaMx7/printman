@@ -15,20 +15,20 @@ public static class Strings
     /// <summary>About Printman</summary>
     public static string About_WindowTitle => Loc.Get(nameof(About_WindowTitle));
 
-    /// <summary>Printman Settings</summary>
-    public static string Settings_WindowTitle => Loc.Get(nameof(Settings_WindowTitle));
+    /// <summary>Settings</summary>
+    public static string Settings_SectionTitle => Loc.Get(nameof(Settings_SectionTitle));
 
     /// <summary>General</summary>
-    public static string Settings_TabGeneral => Loc.Get(nameof(Settings_TabGeneral));
+    public static string Settings_GroupGeneral => Loc.Get(nameof(Settings_GroupGeneral));
 
     /// <summary>Printing</summary>
-    public static string Settings_TabPrinting => Loc.Get(nameof(Settings_TabPrinting));
+    public static string Settings_GroupPrinting => Loc.Get(nameof(Settings_GroupPrinting));
 
     /// <summary>Sharing</summary>
-    public static string Settings_TabSharing => Loc.Get(nameof(Settings_TabSharing));
+    public static string Settings_GroupSharing => Loc.Get(nameof(Settings_GroupSharing));
 
     /// <summary>Web UI</summary>
-    public static string Settings_TabWebUi => Loc.Get(nameof(Settings_TabWebUi));
+    public static string Settings_GroupWebUi => Loc.Get(nameof(Settings_GroupWebUi));
 
     /// <summary>Restart sharing to apply</summary>
     public static string Settings_RestartBarText => Loc.Get(nameof(Settings_RestartBarText));
@@ -147,8 +147,11 @@ public static class Strings
     /// <summary>Apply</summary>
     public static string Action_ApplyRestart => Loc.Get(nameof(Action_ApplyRestart));
 
-    /// <summary>Open Settings</summary>
+    /// <summary>Settings</summary>
     public static string Action_OpenSettings => Loc.Get(nameof(Action_OpenSettings));
+
+    /// <summary>Back to dashboard</summary>
+    public static string Action_CloseSettings => Loc.Get(nameof(Action_CloseSettings));
 
     /// <summary>Open Web UI</summary>
     public static string Action_OpenWebUi => Loc.Get(nameof(Action_OpenWebUi));
@@ -410,6 +413,9 @@ public static class Strings
 
     /// <summary>Open Printman settings</summary>
     public static string A11y_OpenSettings => Loc.Get(nameof(A11y_OpenSettings));
+
+    /// <summary>Close settings and show the dashboard</summary>
+    public static string A11y_CloseSettings => Loc.Get(nameof(A11y_CloseSettings));
 
     /// <summary>Open Web UI in browser</summary>
     public static string A11y_OpenWebUi => Loc.Get(nameof(A11y_OpenWebUi));

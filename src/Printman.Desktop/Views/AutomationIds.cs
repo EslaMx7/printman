@@ -46,31 +46,31 @@ public static class AutomationIds
     public const string MainFooterWebsite = "main.footer.website";
     public const string MainFooterAbout = "main.footer.about";
 
-    // Settings window: tabs
-    public const string SettingsTabGeneral = "settings.tab.general";
-    public const string SettingsTabPrinting = "settings.tab.printing";
-    public const string SettingsTabSharing = "settings.tab.sharing";
-    public const string SettingsTabWebUi = "settings.tab.web-ui";
+    // Settings section: groups
+    public const string SettingsGroupGeneral = "settings.group.general";
+    public const string SettingsGroupPrinting = "settings.group.printing";
+    public const string SettingsGroupSharing = "settings.group.sharing";
+    public const string SettingsGroupWebUi = "settings.group.web-ui";
 
-    // Settings window: General tab
+    // Settings section: General group
     public const string SettingsStartMinimized = "settings.general.start-minimized";
     public const string SettingsAutoStart = "settings.general.auto-start";
 
-    // Settings window: Printing tab
+    // Settings section: Printing group
     public const string SettingsForceMonochrome = "settings.printing.force-monochrome";
 
-    // Settings window: Sharing tab
+    // Settings section: Sharing group
     public const string SettingsSharingEnabled = "settings.sharing.enabled";
     public const string SettingsShareAll = "settings.sharing.share-all";
     public const string SettingsRefresh = "settings.sharing.refresh";
 
-    // Settings window: Web UI tab
+    // Settings section: Web UI group
     public const string SettingsWebUiEnabled = "settings.web-ui.enabled";
     public const string SettingsWebPort = "settings.web-ui.port";
     public const string SettingsRequirePin = "settings.web-ui.require-pin";
     public const string SettingsCustomPin = "settings.web-ui.pin";
 
-    // Settings window: restart bar
+    // Settings section: restart bar
     public const string SettingsRestartBar = "settings.restart-bar";
     public const string SettingsApplyRestart = "settings.apply-restart";
 
@@ -106,7 +106,7 @@ public static class AutomationIds
     public const string TrayAbout = "tray.about";
     public const string TrayQuit = "tray.quit";
 
-    /// <summary>ID for one printer checkbox in the Settings Sharing tab.</summary>
+    /// <summary>ID for one printer checkbox in the Settings Sharing group.</summary>
     public static string SettingsPrinter(string printerName) => $"settings.sharing.printer.{Slug(printerName)}";
 
     /// <summary>ID for the copy button of one shared printer card.</summary>

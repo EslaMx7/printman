@@ -13,7 +13,11 @@ using Printman.Services;
 
 namespace Printman.Desktop.Views;
 
-public partial class SettingsWindow : Window
+/// <summary>
+/// The Settings section of the main window. It binds every control to the one <see cref="SettingsService"/>.
+/// The main window owns it, so the panel needs no close handling.
+/// </summary>
+public partial class SettingsPanel : UserControl
 {
     private const int MinPort = 1;
     private const int MaxPort = 65535;
@@ -23,34 +27,25 @@ public partial class SettingsWindow : Window
 
     private bool _isSuppressingUiEvents;
     private bool _hasServerAffectingChange;
-    private bool _closed;
     private bool _printersListBuilt;
     private IReadOnlyList<string> _lastPrinterNames = [];
     private readonly Dictionary<string, CheckBox> _printerCheckBoxes = new(StringComparer.OrdinalIgnoreCase);
 
-    public SettingsWindow()
+    public SettingsPanel()
     {
         InitializeComponent();
-        Loc.FollowFlowDirection(this);
         _serverManager = null!;
         _settingsService = new SettingsService(new Settings());
     }
 
-    public SettingsWindow(DesktopServerManager serverManager, SettingsService settingsService)
+    public SettingsPanel(DesktopServerManager serverManager, SettingsService settingsService)
     {
         InitializeComponent();
-        Loc.FollowFlowDirection(this);
         _serverManager = serverManager;
         _settingsService = settingsService;
 
         _settingsService.Changed += OnSettingsChanged;
         _serverManager.StateChanged += OnServerStateChanged;
-        Closed += (_, _) =>
-        {
-            _closed = true;
-            _settingsService.Changed -= OnSettingsChanged;
-            _serverManager.StateChanged -= OnServerStateChanged;
-        };
 
         LoadSettingsIntoControls();
         RebuildPrintersList();
@@ -60,14 +55,12 @@ public partial class SettingsWindow : Window
     private void OnSettingsChanged(object? source) =>
         Dispatcher.UIThread.Post(() =>
         {
-            if (_closed) return;
             ReloadSettingsFromExternal(source);
         });
 
     private void OnServerStateChanged() =>
         Dispatcher.UIThread.Post(() =>
         {
-            if (_closed) return;
             if (_serverManager.State != DesktopServerState.Running)
             {
                 _hasServerAffectingChange = false;
@@ -77,7 +70,7 @@ public partial class SettingsWindow : Window
         });
 
     /// <summary>
-    /// Reloads controls after an external settings change. A change this window made is skipped so
+    /// Reloads controls after an external settings change. A change this panel made is skipped so
     /// keyboard focus survives. An external change clears the pending restart flag and hides the bar.
     /// </summary>
     public void ReloadSettingsFromExternal(object? source = null)
@@ -346,7 +339,7 @@ public partial class SettingsWindow : Window
         PortValidationText.IsVisible = false;
         if (port == _settingsService.Current.WebUi.Port)
         {
-            return true; // Same value, so no second save (for example LostFocus after OnClosing).
+            return true; // Same value, so no second save (for example LostFocus after CommitPendingText).
         }
 
         _settingsService.Update(s => s.WebUi.Port = port, this);
@@ -405,15 +398,10 @@ public partial class SettingsWindow : Window
 
     /// <summary>
     /// Saves a valid port or PIN that the user typed but never committed with Enter or a focus
-    /// change. Without this, closing the window right after typing loses the value.
+    /// change. The main window calls this before it hides or leaves the Settings section, so a
+    /// value typed just before that is not lost.
     /// </summary>
-    protected override void OnClosing(WindowClosingEventArgs e)
-    {
-        CommitPendingText();
-        base.OnClosing(e);
-    }
-
-    private void CommitPendingText()
+    public void CommitPendingText()
     {
         if (_serverManager is null)
         {
