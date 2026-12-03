@@ -138,8 +138,8 @@ public sealed class MainWindowUiTests
             try
             {
                 Assert.AreEqual(AppMetadata.WindowTitle, window.Title);
-                Assert.AreEqual(1060, window.Width);
-                Assert.AreEqual(750, window.Height);
+                Assert.AreEqual(1300, window.Width);
+                Assert.AreEqual(780, window.Height);
                 AssertNoDisallowedPunctuation(window.Title, "MainWindow.Title");
 
                 bool hasQuitButton = window.GetLogicalDescendants()
@@ -161,7 +161,6 @@ public sealed class MainWindowUiTests
                 var pinText = window.FindControl<TextBlock>("PinDisplayText")!;
                 var openWebBtn = window.FindControl<Button>("OpenWebUiButton")!;
                 var qrControl = window.FindControl<QrCodeControl>("LanQrCode")!;
-                var openSettingsBtn = window.FindControl<Button>("OpenSettingsButton")!;
 
                 Assert.AreEqual("Stopped", statusText.Text);
                 StringAssert.Contains(footerStatusText.Text, "Stopped");
@@ -214,11 +213,7 @@ public sealed class MainWindowUiTests
                 WaitUntil(() => authStatusTask.IsCompleted, TimeSpan.FromSeconds(5));
                 StringAssert.Contains(authStatusTask.GetAwaiter().GetResult(), "\"authenticated\":true");
 
-                // Open Settings, change the port, and apply the restart from the Settings section.
-                openSettingsBtn.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
-                Dispatcher.UIThread.RunJobs();
-
-                Assert.IsTrue(window.IsSettingsOpen, "The Settings section replaces the dashboard.");
+                // Change the port in the settings beside the dashboard, then apply the restart.
                 var settingsWindow = window.SettingsSection!;
                 var portBox = settingsWindow.FindControl<TextBox>("WebPortTextBox")!;
                 var restartBar = settingsWindow.FindControl<Border>("RestartBar")!;
@@ -762,7 +757,7 @@ public sealed class MainWindowUiTests
             }
 
             CollectionAssert.Contains(headers, "Open Printman");
-            CollectionAssert.Contains(headers, "Settings...");
+            CollectionAssert.DoesNotContain(headers, "Settings...");
             CollectionAssert.DoesNotContain(headers, "Open Setup & Status");
             CollectionAssert.Contains(headers, "Copy PIN");
             CollectionAssert.Contains(headers, "Check for Updates");

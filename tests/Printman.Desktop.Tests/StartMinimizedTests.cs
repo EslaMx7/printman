@@ -359,21 +359,6 @@ public sealed class StartMinimizedTests
     });
 
     [TestMethod]
-    public Task TraySettings_WhenTheMainWindowWasNeverShown_ShowsTheWindowOnTheSettingsSection() => WithWindow(StartMinimizedOn(), async (window, settings) =>
-    {
-        await StartupVisibility.ApplyAsync(window, new StartupOptions(false), settings, new FakeTrayHost(true), isLinux: false);
-        Assert.IsFalse(window.IsVisible);
-
-        window.ShowSettings(); // The same call the tray Settings item makes.
-
-        Assert.IsTrue(window.IsVisible, "Tray Settings shows the hidden main window.");
-        Assert.IsTrue(window.IsSettingsOpen, "The window opens on the Settings section.");
-
-        window.HideSettings();
-        Assert.IsFalse(window.IsSettingsOpen);
-    });
-
-    [TestMethod]
     public Task TrayAbout_WhenTheMainWindowWasNeverShown_OpensWithoutAnOwner() => WithWindow(StartMinimizedOn(), async (window, settings) =>
     {
         await StartupVisibility.ApplyAsync(window, new StartupOptions(false), settings, new FakeTrayHost(true), isLinux: false);

@@ -30,11 +30,8 @@ public partial class MainWindow : Window
     private AboutWindow? _aboutWindow;
     private readonly SettingsPanel? _settingsPanel;
 
-    /// <summary>The Settings section. Tests read it.</summary>
+    /// <summary>The settings panel beside the dashboard. Tests read it.</summary>
     internal SettingsPanel? SettingsSection => _settingsPanel;
-
-    /// <summary>True while the Settings section replaces the dashboard.</summary>
-    internal bool IsSettingsOpen => SettingsHost.IsVisible;
 
     /// <summary>The open About window, if any. Tests read it.</summary>
     internal AboutWindow? OpenAboutWindow => _aboutWindow;
@@ -137,42 +134,6 @@ public partial class MainWindow : Window
         }
     }
 
-    /// <summary>Shows the Settings section in place of the dashboard and brings this window to the front.</summary>
-    public void ShowSettings()
-    {
-        if (_settingsPanel is null)
-        {
-            return;
-        }
-
-        SetSettingsOpen(true);
-        ShowFromTray();
-    }
-
-    /// <summary>Returns to the dashboard. A typed port or PIN is saved first.</summary>
-    public void HideSettings() => SetSettingsOpen(false);
-
-    private void SetSettingsOpen(bool open)
-    {
-        if (!open)
-        {
-            _settingsPanel?.CommitPendingText();
-        }
-
-        SettingsHost.IsVisible = open;
-        DashboardGrid.IsVisible = !open;
-        UpdateSettingsButton();
-    }
-
-    private void UpdateSettingsButton()
-    {
-        var open = IsSettingsOpen;
-        var label = open ? Strings.Action_CloseSettings : Strings.Action_OpenSettings;
-        var name = open ? Strings.A11y_CloseSettings : Strings.A11y_OpenSettings;
-        OpenSettingsButton.Content = label;
-        AutomationProperties.SetName(OpenSettingsButton, name);
-    }
-
     protected override void OnClosing(WindowClosingEventArgs e)
     {
         _settingsPanel?.CommitPendingText();
@@ -194,7 +155,6 @@ public partial class MainWindow : Window
         Dispatcher.UIThread.Post(() =>
         {
             ApplyFooterUpdateState(_updateChecker.LastResult);
-            UpdateSettingsButton();
             RefreshView();
         });
 
@@ -848,18 +808,6 @@ public partial class MainWindow : Window
 
     private void OnAboutClick(object? sender, RoutedEventArgs e) =>
         ShowAboutWindow();
-
-    private void OnOpenSettingsClick(object? sender, RoutedEventArgs e)
-    {
-        if (IsSettingsOpen)
-        {
-            HideSettings();
-        }
-        else
-        {
-            ShowSettings();
-        }
-    }
 
     private async Task CopyTextAsync(string text)
     {

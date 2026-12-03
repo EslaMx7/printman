@@ -589,7 +589,7 @@ public sealed class SettingsPanelUiTests
 
 
     [TestMethod]
-    public async Task MainWindow_SettingsButton_TogglesTheSettingsSectionInPlace()
+    public async Task MainWindow_ShowsEverySettingsGroupByDefault_WithoutAnyClick()
     {
         await Session.Dispatch(() =>
         {
@@ -598,37 +598,31 @@ public sealed class SettingsPanelUiTests
             window.Show();
             try
             {
-                var button = window.FindControl<Button>("OpenSettingsButton")!;
-                var dashboard = window.FindControl<Grid>("DashboardGrid")!;
+                Assert.IsNull(window.FindControl<Button>("OpenSettingsButton"), "There is no Settings toggle.");
                 var host = window.FindControl<ContentControl>("SettingsHost")!;
-                Assert.IsFalse(window.IsSettingsOpen);
-                Assert.IsTrue(dashboard.IsVisible);
-                Assert.AreEqual("Settings", button.Content);
-
-                button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                Dispatcher.UIThread.RunJobs();
-                Assert.IsTrue(window.IsSettingsOpen, "The button opens the Settings section.");
                 Assert.IsTrue(host.IsVisible);
-                Assert.IsFalse(dashboard.IsVisible, "The section replaces the dashboard.");
-                Assert.AreEqual("Back to dashboard", button.Content);
                 Assert.AreEqual(0, window.OwnedWindows.Count, "Settings never opens a second window.");
 
-                // Every group header is in the section.
-                var headers = window.SettingsSection!.GetLogicalDescendants().OfType<TextBlock>().Select(t => t.Text).ToList();
+                var panel = window.SettingsSection!;
+                var headers = panel.GetLogicalDescendants().OfType<TextBlock>().Select(t => t.Text).ToList();
                 foreach (var group in new[] { "General", "Printing", "Sharing", "Web UI" })
                 {
                     CollectionAssert.Contains(headers, group);
                 }
+                foreach (var id in new[]
+                {
+                    AutomationIds.SettingsGroupGeneral, AutomationIds.SettingsGroupPrinting,
+                    AutomationIds.SettingsGroupSharing, AutomationIds.SettingsGroupWebUi
+                })
+                {
+                    var group = panel.GetLogicalDescendants().OfType<Border>()
+                        .Single(b => Avalonia.Automation.AutomationProperties.GetAutomationId(b) == id);
+                    Assert.IsTrue(group.IsEffectivelyVisible, id + " shows on the main window.");
+                }
 
-                // The tray item calls the same method, so a second call keeps the section open.
-                window.ShowSettings();
-                Assert.IsTrue(window.IsSettingsOpen);
-
-                button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                Dispatcher.UIThread.RunJobs();
-                Assert.IsFalse(window.IsSettingsOpen, "The button returns to the dashboard.");
-                Assert.IsTrue(dashboard.IsVisible);
-                Assert.AreEqual("Settings", button.Content);
+                // The dashboard is still there next to the settings.
+                Assert.IsTrue(window.FindControl<Border>("IdleInfoPanel")!.IsEffectivelyVisible);
+                Assert.IsTrue(window.FindControl<TextBlock>("ActivityEmptyText")!.IsEffectivelyVisible);
             }
             finally
             {
