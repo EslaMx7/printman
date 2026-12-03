@@ -14,7 +14,6 @@ namespace Printman.Desktop.Views;
 public static class AutomationIds
 {
     // Main window: header
-    public const string MainApplyRestart = "main.apply-restart";
     public const string MainOpenWebUi = "main.open-web-ui";
     public const string MainPrimaryAction = "main.primary-action";
     public const string MainStatusBadge = "main.status-badge";
@@ -26,31 +25,53 @@ public static class AutomationIds
     public const string MainAlertCopy = "main.alert.copy-fix";
     public const string MainAlertRetry = "main.alert.retry";
 
-    // Main window: printer sharing and options
-    public const string MainEnableSharing = "main.enable-sharing";
-    public const string MainShareAll = "main.share-all";
-    public const string MainRefreshPrinters = "main.refresh-printers";
-    public const string MainEnableWebUi = "main.enable-web-ui";
-    public const string MainWebPort = "main.web-port";
-    public const string MainRequirePin = "main.require-pin";
-    public const string MainCustomPin = "main.custom-pin";
-    public const string MainAutoStart = "main.auto-start";
-
     // Main window: connection and shared printers
     public const string MainLanUrlSelector = "main.lan-url.selector";
     public const string MainLanUrlText = "main.lan-url.text";
     public const string MainCopyLanUrl = "main.lan-url.copy";
+    public const string MainOpenLanUrl = "main.lan-url.open";
     public const string MainPinDisplay = "main.pin.display";
     public const string MainCopyPin = "main.pin.copy";
-    public const string MainSharedCount = "main.shared-printers.count";
-    public const string MainSharedHeader = "main.shared-printers.header";
     public const string MainIppHostSelector = "main.shared-printers.host-selector";
+
+    // Main window: live activity feed
+    public const string MainActivityCopy = "main.activity.copy";
+    public const string MainActivityClear = "main.activity.clear";
 
     // Main window: footer
     public const string MainFooterStatus = "main.footer.status";
     public const string MainFooterUpdate = "main.footer.update";
     public const string MainFooterWebsite = "main.footer.website";
     public const string MainFooterAbout = "main.footer.about";
+
+    // Settings section: groups
+    public const string SettingsGroupNative = "settings.group.native";
+    public const string SettingsGroupWeb = "settings.group.web";
+    public const string MainChipNative = "main.chip.native";
+    public const string MainChipWeb = "main.chip.web";
+    public const string SettingsGroupGeneral = "settings.group.general";
+
+    // Settings section: General group
+    public const string SettingsStartMinimized = "settings.general.start-minimized";
+    public const string SettingsAutoStart = "settings.general.auto-start";
+    public const string SettingsMinimizeToTray = "settings.general.minimize-to-tray";
+
+    // Settings section: Printing group
+    public const string SettingsForceMonochrome = "settings.printing.force-monochrome";
+
+    // Settings section: Sharing group
+    public const string SettingsSharingEnabled = "settings.sharing.enabled";
+    public const string SettingsRefresh = "settings.sharing.refresh";
+
+    // Settings section: Web UI group
+    public const string SettingsWebUiEnabled = "settings.web-ui.enabled";
+    public const string SettingsWebPort = "settings.web-ui.port";
+    public const string SettingsRequirePin = "settings.web-ui.require-pin";
+    public const string SettingsCustomPin = "settings.web-ui.pin";
+
+    // Settings section: restart bar
+    public const string SettingsRestartBar = "settings.restart-bar";
+    public const string SettingsApplyRestart = "settings.apply-restart";
 
     // About window
     public const string AboutVersion = "about.version";
@@ -74,7 +95,6 @@ public static class AutomationIds
     public const string TrayStopSharing = "tray.stop-sharing";
     public const string TrayPrinters = "tray.printers";
     public const string TrayNoPrinters = "tray.printers.none";
-    public const string TrayShareAll = "tray.printers.share-all";
     public const string TrayRefreshPrinters = "tray.printers.refresh";
     public const string TrayOpenWebUi = "tray.open-web-ui";
     public const string TrayCopyUrl = "tray.copy-url";
@@ -83,8 +103,8 @@ public static class AutomationIds
     public const string TrayAbout = "tray.about";
     public const string TrayQuit = "tray.quit";
 
-    /// <summary>ID for a dynamic printer checkbox in the printer list.</summary>
-    public static string PrinterCheckBox(string printerName) => $"main.printer.{Slug(printerName)}";
+    /// <summary>ID for one printer checkbox in the Settings Sharing group.</summary>
+    public static string SettingsPrinter(string printerName) => $"settings.sharing.printer.{Slug(printerName)}";
 
     /// <summary>ID for the copy button of one shared printer card.</summary>
     public static string SharedPrinterCopy(string printerName) => $"main.shared-printer.{Slug(printerName)}.copy";

@@ -169,7 +169,7 @@ public sealed class IppRequestHandlerTests
             "ipp://printman.local:631/ipp/print/fake-printer",
             printer.Get("printer-uri-supported")!.First!.AsString());
         Assert.IsNotNull(printer.Get("printer-name"));
-        Assert.AreEqual("http://printman.local:5000/", printer.Get("printer-more-info")!.First!.AsString());
+        Assert.AreEqual($"http://printman.local:{ServerDefaults.WebPort}/", printer.Get("printer-more-info")!.First!.AsString());
     }
 
     [TestMethod]
@@ -230,9 +230,9 @@ public sealed class IppRequestHandlerTests
     }
 
     [TestMethod]
-    [DataRow("printman.local", "http://printman.local:5000/")]
-    [DataRow("[::1]:631", "http://[::1]:5000/")]
-    public async Task GetPrinterAttributes_HostVariants_BuildWebUri(string host, string expected)
+    [DataRow("printman.local", "printman.local")]
+    [DataRow("[::1]:631", "[::1]")]
+    public async Task GetPrinterAttributes_HostVariants_BuildWebUri(string host, string expectedHost)
     {
         using var h = new Harness();
         var request = IppTestMessages.New(IppOperation.GetPrinterAttributes);
@@ -240,6 +240,7 @@ public sealed class IppRequestHandlerTests
         var response = await SendAsync(h, request, host: host);
 
         var printer = response.Group(IppTag.PrinterAttributes)!;
+        var expected = $"http://{expectedHost}:{ServerDefaults.WebPort}/";
         Assert.AreEqual(expected, printer.Get("printer-more-info")!.First!.AsString());
     }
 
@@ -1536,7 +1537,7 @@ public sealed class IppRequestHandlerTests
             Cache = cache ?? new FileCacheService(_cacheDir.Path);
             Formats = new IppDocumentFormats(
                 new IDocumentRenderer[] { new FakeDocumentRenderer(extensions ?? DefaultRendererExtensions) });
-            AttributeBuilder = new IppPrinterAttributeBuilder(Registry, Store, Formats, Settings);
+            AttributeBuilder = new IppPrinterAttributeBuilder(Registry, Store, Formats, Settings, new SettingsService(new Core.Models.Settings()));
             Handler = new IppRequestHandler(Registry, Store, AttributeBuilder, Formats, Cache, Pipeline, Events, Settings);
 
             Registry.SharedPrinters.Add(IppTestMessages.Printer());

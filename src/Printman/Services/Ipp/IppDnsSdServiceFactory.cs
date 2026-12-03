@@ -9,15 +9,18 @@ namespace Printman.Services.Ipp;
 public class IppDnsSdServiceFactory(
     ISharedPrinterRegistry registry,
     IppDocumentFormats formats,
-    IppServerSettings settings) : IDnsSdServiceFactory
+    IppServerSettings settings,
+    SettingsService policy) : IDnsSdServiceFactory
 {
     private readonly ISharedPrinterRegistry _registry = registry;
     private readonly IppDocumentFormats _formats = formats;
     private readonly IppServerSettings _settings = settings;
+    private readonly SettingsService _policy = policy;
 
     public IReadOnlyList<DnsSdService> Create(IReadOnlyList<SharedPrinter> printers)
     {
         var services = new List<DnsSdService>();
+        bool forceMonochrome = MonochromePolicyPrintService.IsForced(_policy);
         foreach (var printer in printers)
         {
             var info = _registry.GetCapabilities(printer);
@@ -34,7 +37,7 @@ public class IppDnsSdServiceFactory(
                 new("note", Limit(Environment.MachineName)),
                 new("UUID", printer.Uuid.ToString()),
                 new("pdl", string.Join(',', _formats.SupportedMimeTypes.Append(IppDocumentFormats.OctetStream))),
-                new("Color", info?.SupportsColor == true ? "T" : "F"),
+                new("Color", info?.SupportsColor == true && !forceMonochrome ? "T" : "F"),
                 new("Duplex", info?.CanDuplex == true ? "T" : "F"),
                 new("Copies", "T"),
                 new("Collate", "F"),

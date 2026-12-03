@@ -29,7 +29,8 @@ public class PrintingWebServerHost(
     IppServerSettings ippSettings,
     IDnsSdServiceFactory dnsSdServices,
     IServiceAdvertiser advertiser,
-    IFirewallInspector firewall)
+    IFirewallInspector firewall,
+    SettingsService settings)
 {
     private readonly IPrinterDiscoveryService _printerDiscovery = printerDiscovery;
     private readonly IDocumentRendererResolver _rendererResolver = rendererResolver;
@@ -43,12 +44,17 @@ public class PrintingWebServerHost(
     private readonly IDnsSdServiceFactory _dnsSdServices = dnsSdServices;
     private readonly IServiceAdvertiser _advertiser = advertiser;
     private readonly IFirewallInspector _firewall = firewall;
+    private readonly SettingsService _settings = settings;
 
     public Task<int> RunAsync(int port, string bindAddress, CancellationToken ct) =>
         RunAsync(new ServerOptions { Port = port, BindAddress = bindAddress }, ct);
 
+    /// <summary>
+    /// Runs the server until cancellation. A <paramref name="port"/> of 0 uses the platform
+    /// default (<see cref="ServerDefaults.WebPort"/>), which is 5050 on macOS.
+    /// </summary>
     public Task<int> RunAsync(
-        int port = 5000,
+        int port = 0,
         string bindAddress = "0.0.0.0",
         string? pin = null,
         bool requireAuth = true,
@@ -57,7 +63,7 @@ public class PrintingWebServerHost(
         CancellationToken ct = default) =>
         RunAsync(new ServerOptions
         {
-            Port = port,
+            Port = port > 0 ? port : ServerDefaults.WebPort,
             BindAddress = bindAddress,
             Pin = pin,
             RequireAuth = requireAuth,
@@ -447,6 +453,10 @@ public class PrintingWebServerHost(
 
             return Results.BadRequest(new { success = false, error = "Invalid pairing PIN." });
         });
+
+        // Print policy for the web UI (auth-gated by the /api/* middleware). Read live on every call.
+        app.MapGet("/api/settings", () =>
+            Results.Ok(new { forceMonochrome = MonochromePolicyPrintService.IsForced(_settings) }));
 
         // 3. Printers Listing
         app.MapGet("/api/printers", () =>

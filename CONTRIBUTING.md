@@ -158,10 +158,10 @@ dotnet run --project src/Printman -- "sample.png" -printer "Microsoft Print to P
 ### Start the Web Server
 
 ```powershell
-dotnet run --project src/Printman -- server --port 5000
+dotnet run --project src/Printman -- server
 ```
 
-Then navigate to `http://localhost:5000` in your browser.
+Then navigate to `http://localhost:5000` in your browser (`http://localhost:5050` on macOS, where AirPlay Receiver uses 5000).
 
 ## Project Structure Overview
 

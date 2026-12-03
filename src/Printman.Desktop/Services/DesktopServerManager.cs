@@ -1,9 +1,11 @@
 using Printman.Desktop.Localization;
 using Printman.Desktop.Resources;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Printman.Core.Abstractions;
 using Printman.Core.Models;
 using Printman.Server;
+using Printman.Services;
 #if !WINDOWS
 using Printman.Services.Cups;
 #endif
@@ -24,6 +26,7 @@ public sealed class DesktopServerManager : IAsyncDisposable
     private readonly SemaphoreSlim _lifecycleLock = new(1, 1);
     private readonly List<PrintEvent> _recentEvents = [];
     private readonly object _eventLock = new();
+    private readonly SettingsService _settingsService;
 
     private ServiceProvider? _activeProvider;
     private RunningWebServer? _runningServer;
@@ -51,15 +54,41 @@ public sealed class DesktopServerManager : IAsyncDisposable
     public event Action? StateChanged;
     public event Action<PrintEvent>? EventReceived;
 
+    /// <summary>
+    /// The desktop app owns a single <see cref="SettingsService"/>. Pass it here so every
+    /// service provider the manager builds resolves that same instance.
+    /// </summary>
+    public DesktopServerManager(SettingsService settingsService)
+    {
+        _settingsService = settingsService;
+    }
+
+    /// <summary>Test seam: uses a fresh in-memory settings instance.</summary>
+    public DesktopServerManager()
+        : this(new SettingsService(new Settings()))
+    {
+    }
+
+    /// <summary>
+    /// Builds a service provider for a server run or a discovery pass. The app's shared
+    /// <see cref="SettingsService"/> replaces the one <see cref="Printman.Program.ConfigureServices"/>
+    /// registers, so live policy and saves never diverge.
+    /// </summary>
+    internal ServiceProvider BuildServiceProvider()
+    {
+        var services = new ServiceCollection();
+        Printman.Program.ConfigureServices(services);
+        services.Replace(ServiceDescriptor.Singleton(_settingsService));
+        return services.BuildServiceProvider();
+    }
+
     public async Task RefreshEnvironmentAsync(CancellationToken ct = default)
     {
         await Task.Run(async () =>
         {
             try
             {
-                var services = new ServiceCollection();
-                Printman.Program.ConfigureServices(services);
-                using var provider = services.BuildServiceProvider();
+                using var provider = BuildServiceProvider();
 
 #if !WINDOWS
                 var cups = provider.GetRequiredService<CupsClient>();
@@ -111,7 +140,7 @@ public sealed class DesktopServerManager : IAsyncDisposable
         }, ct);
     }
 
-    public Task StartAsync(DesktopSettings settings, CancellationToken ct = default)
+    public Task StartAsync(Settings settings, CancellationToken ct = default)
     {
         return Task.Run(async () =>
         {
@@ -125,9 +154,7 @@ public sealed class DesktopServerManager : IAsyncDisposable
                 _state = DesktopServerState.Starting;
                 StateChanged?.Invoke();
 
-                var services = new ServiceCollection();
-                Printman.Program.ConfigureServices(services);
-                var provider = services.BuildServiceProvider();
+                var provider = BuildServiceProvider();
 
                 try
                 {
@@ -158,7 +185,7 @@ public sealed class DesktopServerManager : IAsyncDisposable
                     InstalledPrinters = printers;
 
                     var selectedNames = BuildPrinterSelection(settings, printers);
-                    if (settings.EnableSharing && selectedNames.Count == 0 && printers.Count == 0 && !settings.EnableWebUi)
+                    if (settings.Sharing.Enabled && selectedNames.Count == 0 && printers.Count == 0 && !settings.WebUi.Enabled)
                     {
                         ErrorMessage = Strings.Error_NothingToShare;
                         _state = DesktopServerState.Error;
@@ -167,20 +194,20 @@ public sealed class DesktopServerManager : IAsyncDisposable
                         return;
                     }
 
-                    int webPort = settings.WebPort > 0 ? settings.WebPort : 5000;
+                    int webPort = settings.WebUi.Port > 0 ? settings.WebUi.Port : ServerDefaults.WebPort;
                     var serverOptions = new ServerOptions
                     {
                         Port = webPort,
                         BindAddress = "0.0.0.0",
-                        Pin = settings.RequirePin && !string.IsNullOrWhiteSpace(settings.CustomPin)
-                            ? settings.CustomPin.Trim()
+                        Pin = settings.WebUi.RequirePin && !string.IsNullOrWhiteSpace(settings.WebUi.Pin)
+                            ? settings.WebUi.Pin.Trim()
                             : null,
-                        RequireAuth = settings.RequirePin,
-                        KeepCache = settings.KeepCache,
-                        EnableWebUi = settings.EnableWebUi,
+                        RequireAuth = settings.WebUi.RequirePin,
+                        KeepCache = settings.Sharing.KeepCache,
+                        EnableWebUi = settings.WebUi.Enabled,
                         Share = new ShareOptions
                         {
-                            Enabled = settings.EnableSharing && (printers.Count > 0 || selectedNames.Count > 0),
+                            Enabled = settings.Sharing.Enabled && (printers.Count > 0 || selectedNames.Count > 0),
                             Printers = selectedNames
                         }
                     };
@@ -208,7 +235,7 @@ public sealed class DesktopServerManager : IAsyncDisposable
                 }
                 catch (Exception ex)
                 {
-                    ErrorMessage = FormatStartupError(ex.Message, settings.WebPort > 0 ? settings.WebPort : 5000);
+                    ErrorMessage = FormatStartupError(ex.Message, settings.WebUi.Port > 0 ? settings.WebUi.Port : ServerDefaults.WebPort);
                     _state = DesktopServerState.Error;
                     await provider.DisposeAsync().ConfigureAwait(false);
                     StateChanged?.Invoke();
@@ -225,7 +252,7 @@ public sealed class DesktopServerManager : IAsyncDisposable
     {
         var baseMessage = string.IsNullOrWhiteSpace(message) ? Strings.Error_StartFailed : message;
         if (OperatingSystem.IsMacOS() &&
-            webPort == 5000 &&
+            webPort == ServerDefaults.LegacyWebPort &&
             baseMessage.Contains("address already in use", StringComparison.OrdinalIgnoreCase))
         {
             return Loc.Format(nameof(Strings.Error_MacPort5000), baseMessage);
@@ -255,7 +282,7 @@ public sealed class DesktopServerManager : IAsyncDisposable
         });
     }
 
-    public Task RestartAsync(DesktopSettings settings, CancellationToken ct = default) =>
+    public Task RestartAsync(Settings settings, CancellationToken ct = default) =>
         StartAsync(settings, ct);
 
     private async Task StopInternalAsync()
@@ -319,21 +346,21 @@ public sealed class DesktopServerManager : IAsyncDisposable
     }
 
     private static IReadOnlyList<string> BuildPrinterSelection(
-        DesktopSettings settings,
+        Settings settings,
         IReadOnlyList<PrinterInfo> installed)
     {
-        if (!settings.EnableSharing)
+        if (!settings.Sharing.Enabled)
         {
             return [];
         }
 
-        if (settings.ShareAllPrinters)
+        if (settings.Sharing.ShareAllPrinters)
         {
             return installed.Select(p => p.Name).ToList();
         }
 
         var installedNames = installed.Select(p => p.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var validSelected = settings.SelectedPrinters.Where(installedNames.Contains).ToList();
+        var validSelected = settings.Sharing.SelectedPrinters.Where(installedNames.Contains).ToList();
         if (validSelected.Count > 0)
         {
             return validSelected;

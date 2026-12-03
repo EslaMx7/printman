@@ -380,7 +380,7 @@ public sealed class IppRequestHandlerBranchTests
             Cache = new FileCacheService(_cacheDir.Path);
             Formats = new IppDocumentFormats(
                 new IDocumentRenderer[] { new FakeDocumentRenderer(".pdf", ".jpg", ".urf", ".pwg") });
-            var attributeBuilder = new IppPrinterAttributeBuilder(Registry, Store, Formats, Settings);
+            var attributeBuilder = new IppPrinterAttributeBuilder(Registry, Store, Formats, Settings, new SettingsService(new Core.Models.Settings()));
             Handler = new IppRequestHandler(Registry, Store, attributeBuilder, Formats, Cache, Pipeline, Events, Settings);
 
             Registry.SharedPrinters.Add(IppTestMessages.Printer());

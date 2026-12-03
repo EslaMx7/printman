@@ -1,5 +1,6 @@
 using System.Text;
 using Printman.Core.Models;
+using Printman.Services;
 using Printman.Services.Ipp;
 using Printman.Tests.Fakes;
 using Printman.Tests.Support;
@@ -15,8 +16,9 @@ public sealed class IppDnsSdServiceFactoryTests
     private static IppDnsSdServiceFactory Factory(
         FakeSharedPrinterRegistry registry,
         IppDocumentFormats? formats = null,
-        IppServerSettings? settings = null) =>
-        new(registry, formats ?? Formats(".pdf"), settings ?? new IppServerSettings());
+        IppServerSettings? settings = null,
+        SettingsService? policy = null) =>
+        new(registry, formats ?? Formats(".pdf"), settings ?? new IppServerSettings(), policy ?? new SettingsService(new Settings()));
 
     private static Dictionary<string, string> Txt(DnsSdService service) =>
         service.Txt.ToDictionary(kv => kv.Key, kv => kv.Value, StringComparer.Ordinal);
@@ -69,6 +71,22 @@ public sealed class IppDnsSdServiceFactoryTests
         Assert.AreEqual("none", txt["air"]);
         Assert.IsFalse(txt.ContainsKey("adminurl"));
         Assert.IsFalse(txt.ContainsKey("URF"));
+    }
+
+    [TestMethod]
+    [DataRow(false, "T")]
+    [DataRow(true, "F")]
+    public void Create_ColorPrinter_ReportsColorFalseOnlyWhenForcedMonochrome(bool forced, string expectedColor)
+    {
+        var printer = IppTestMessages.Printer("hp", "HP LaserJet");
+        var registry = new FakeSharedPrinterRegistry();
+        registry.Capabilities[printer.SystemName] = TestData.Printer("HP LaserJet", supportsColor: true, canDuplex: true);
+        var policy = new SettingsService(new Settings { Printing = new PrintingSettings { ForceMonochrome = forced } });
+
+        var txt = Txt(Factory(registry, policy: policy).Create([printer])[0]);
+
+        Assert.AreEqual(expectedColor, txt["Color"]);
+        Assert.AreEqual("T", txt["Duplex"], "The policy changes color only.");
     }
 
     [TestMethod]

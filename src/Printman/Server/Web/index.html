@@ -219,6 +219,7 @@
     .form-group { display: flex; flex-direction: column; gap: 6px; }
     .form-group.full-width { grid-column: 1 / -1; }
     label { font-size: 0.8rem; font-weight: 600; color: var(--muted-foreground); }
+    .field-note { font-size: 0.78rem; color: var(--muted-foreground); margin-top: 6px; }
     select, input { background: var(--background); border: 1px solid var(--input); color: var(--foreground); padding: 10px 12px; border-radius: calc(var(--radius) - 2px); font-size: 0.9rem; outline: none; width: 100%; transition: border-color 0.15s, box-shadow 0.15s; }
     select:focus, input:focus { border-color: var(--ring); box-shadow: 0 0 0 2px var(--border); }
 
@@ -239,6 +240,8 @@
     .log-item { display: flex; align-items: flex-start; gap: 10px; font-size: 0.82rem; padding: 6px 10px; border-radius: 6px; background: var(--card); border: 1px solid var(--border); }
     .log-time { color: var(--muted-foreground); font-family: var(--font-mono); font-size: 0.72rem; min-width: 58px; margin-top: 1px; }
     .log-msg { flex: 1; word-break: break-word; color: var(--foreground); }
+    /* Log text must be selectable and copyable (overrides the global user-select: none on buttons only) */
+    .logs-container, .log-item, .log-msg, .log-time { user-select: text; -webkit-user-select: text; cursor: text; }
     .log-progress { color: var(--chart-2); font-weight: 500; }
     .log-completed { color: var(--success); font-weight: 500; }
     .log-error { color: var(--destructive); font-weight: 500; }
@@ -251,8 +254,10 @@
     .tab-btn:hover { background: var(--secondary); color: var(--foreground); }
     .tab-btn.active { background: var(--secondary); color: var(--foreground); border: 1px solid var(--border); }
     .badge-counter { background: var(--chart-2); color: white; border-radius: 10px; padding: 1px 7px; font-size: 0.7rem; font-weight: 700; }
-    .btn-sm-danger { background: rgba(231, 0, 11, 0.1); border: 1px solid rgba(231, 0, 11, 0.25); color: var(--destructive); font-size: 0.75rem; font-weight: 600; padding: 4px 10px; border-radius: 6px; cursor: pointer; transition: all 0.15s; display: flex; align-items: center; gap: 4px; }
+    .btn-sm-danger { background: rgba(231, 0, 11, 0.1); border: 1px solid rgba(231, 0, 11, 0.25); color: var(--destructive); font-size: 0.75rem; font-weight: 600; padding: 4px 10px; border-radius: 6px; cursor: pointer; transition: all 0.15s; display: flex; align-items: center; gap: 4px; user-select: none; }
     .btn-sm-danger:hover { background: var(--destructive); color: white; }
+    .btn-sm { background: var(--secondary); border: 1px solid var(--border); color: var(--secondary-foreground); font-size: 0.75rem; font-weight: 600; padding: 4px 10px; border-radius: 6px; cursor: pointer; transition: all 0.15s; display: flex; align-items: center; gap: 4px; user-select: none; }
+    .btn-sm:hover { background: var(--accent); border-color: var(--ring); color: var(--foreground); }
 
     /* Spooler Jobs List */
     .spooler-jobs-list { display: flex; flex-direction: column; gap: 8px; max-height: 280px; overflow-y: auto; }
@@ -445,11 +450,12 @@
         <!-- Color Mode -->
         <div class="form-group" id="colorGroup">
           <label for="colorSelect">Color Mode</label>
-          <select id="colorSelect">
+          <select id="colorSelect" aria-describedby="colorPolicyNote">
             <option value="default">Default</option>
             <option value="color">Color</option>
             <option value="mono">Monochrome</option>
           </select>
+          <div id="colorPolicyNote" class="field-note" style="display:none;">Black and white printing is on in Printman settings.</div>
         </div>
       </div>
 
@@ -489,7 +495,12 @@
           <button type="button" id="purgeQueueBtn" class="btn-sm-danger" style="display:none;" onclick="confirmPurgeQueue()">
             <span>🗑️ Purge All Jobs</span>
           </button>
-          <span id="clearLogsBtn" style="font-size:0.75rem; cursor:pointer; color:var(--muted-foreground); display:none;" onclick="clearLogs()">Clear</span>
+          <button type="button" id="copyLogsBtn" class="btn-sm" style="display:none;" onclick="copyLogs()">
+            <span>📋 Copy</span>
+          </button>
+          <button type="button" id="clearLogsBtn" class="btn-sm" style="display:none;" onclick="clearLogs()">
+            <span>🗑️ Clear</span>
+          </button>
         </div>
       </div>
 
@@ -507,7 +518,7 @@
       <!-- Tab 2: Activity Logs -->
       <div id="tabLogsContent" class="tab-content" style="display:none;">
         <div id="logsContainer" class="logs-container">
-          <div class="log-item">
+          <div class="log-item log-empty">
             <span class="log-time">--:--:--</span>
             <span class="log-msg" style="color:var(--muted-foreground);">Waiting for print activity...</span>
           </div>
@@ -567,6 +578,9 @@
       spoolerJobs: [],
       currentPrinterStatus: null,
       isPrinting: false,
+      forceMonochrome: false, // Print policy from /api/settings
+      userColor: 'default', // The user's own color choice. The policy never overwrites it.
+      policyApplied: false,
       pin: null,
       authRequired: true,
       activeTab: 'queue'
@@ -594,6 +608,7 @@
     const spoolerQueueBadge = document.getElementById('spoolerQueueBadge');
     const purgeQueueBtn = document.getElementById('purgeQueueBtn');
     const clearLogsBtn = document.getElementById('clearLogsBtn');
+    const copyLogsBtn = document.getElementById('copyLogsBtn');
     const duplicateModal = document.getElementById('duplicateModal');
     const duplicateModalMsg = document.getElementById('duplicateModalMsg');
     const purgeModal = document.getElementById('purgeModal');
@@ -736,10 +751,56 @@
 
         updatePrinterCapabilities();
         applySavedSettings();
+        await loadPolicy();
       } catch (err) {
         addLog('error', 'Failed to load printers from server: ' + err.message);
       }
     }
+
+    // Print policy: when Printman settings force black and white, the color menu is fixed and disabled.
+    async function loadPolicy() {
+      try {
+        const res = await fetch('/api/settings', { headers: getHeaders() });
+        if (!res.ok) return;
+        const policy = await res.json();
+        state.forceMonochrome = policy.forceMonochrome === true;
+      } catch (err) {
+        console.error('Failed to load print policy', err);
+      }
+      applyMonochromePolicy();
+    }
+
+    // Show the user's own color choice, or the forced value while the policy is on.
+    function setColorChoice(value) {
+      state.userColor = value;
+      const select = document.getElementById('colorSelect');
+      if (select) select.value = state.forceMonochrome ? 'mono' : value;
+    }
+
+    function applyMonochromePolicy() {
+      const select = document.getElementById('colorSelect');
+      const note = document.getElementById('colorPolicyNote');
+      if (!select || !note) return;
+      const monoOption = select.querySelector('option[value="mono"]');
+      if (state.forceMonochrome) {
+        select.value = 'mono';
+        select.disabled = true;
+        note.style.display = 'block';
+        if (monoOption) monoOption.textContent = 'Black and white';
+        state.policyApplied = true;
+      } else if (state.policyApplied) {
+        select.disabled = false;
+        select.value = state.userColor;
+        note.style.display = 'none';
+        if (monoOption) monoOption.textContent = 'Monochrome';
+        state.policyApplied = false;
+      }
+    }
+
+    // Policy can change while the page is open, so check again when the tab returns to view.
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && state.printers && state.printers.length) loadPolicy();
+    });
 
     printerSelect.addEventListener('change', () => {
       updatePrinterCapabilities();
@@ -770,6 +831,7 @@
       document.getElementById('duplexGroup').style.opacity = printer.canDuplex ? '1' : '0.4';
       // Color visibility
       document.getElementById('colorGroup').style.opacity = printer.supportsColor ? '1' : '0.4';
+      applyMonochromePolicy();
 
       fetchQueue();
     }
@@ -794,7 +856,7 @@
         copies: document.getElementById('copiesInput')?.value || '1',
         orientation: document.getElementById('orientationSelect')?.value || 'auto',
         duplex: document.getElementById('duplexSelect')?.value || 'default',
-        color: document.getElementById('colorSelect')?.value || 'default'
+        color: state.userColor || 'default'
       };
       localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
     }
@@ -861,7 +923,8 @@
         if (s.pages !== undefined) document.getElementById('pagesInput').value = s.pages;
         if (s.orientation) document.getElementById('orientationSelect').value = s.orientation;
         if (s.duplex) document.getElementById('duplexSelect').value = s.duplex;
-        if (s.color) document.getElementById('colorSelect').value = s.color;
+        if (s.color) setColorChoice(s.color);
+        applyMonochromePolicy();
       } catch (err) {
         console.error('Failed to restore saved settings', err);
       }
@@ -885,10 +948,19 @@
       document.getElementById('copiesInput').value = '1';
       document.getElementById('orientationSelect').value = 'auto';
       document.getElementById('duplexSelect').value = 'default';
-      document.getElementById('colorSelect').value = 'default';
+      setColorChoice('default');
+      applyMonochromePolicy();
 
       addLog('info', 'Print settings reset to defaults');
     }
+
+    // Track the user's own color choice before the save listeners below run.
+    // A disabled menu fires no events, so the forced value never lands here.
+    ['input', 'change'].forEach(evt => {
+      document.getElementById('colorSelect')?.addEventListener(evt, (e) => {
+        if (!state.forceMonochrome) state.userColor = e.target.value;
+      });
+    });
 
     // Attach change listeners to print settings fields
     ['pagesInput', 'paperSizeSelect', 'orientationSelect', 'duplexSelect', 'colorSelect'].forEach(id => {
@@ -1018,6 +1090,24 @@
     }
 
     // Tabs Management
+    const LOGS_EMPTY_STATE_HTML = `
+      <div class="log-item log-empty">
+        <span class="log-time">--:--:--</span>
+        <span class="log-msg" style="color:var(--muted-foreground);">Waiting for print activity...</span>
+      </div>
+    `;
+
+    function hasLogEntries() {
+      return !!logsContainer && !!logsContainer.querySelector('.log-item:not(.log-empty)');
+    }
+
+    function updateLogActions() {
+      if (!clearLogsBtn || !copyLogsBtn) return;
+      const visible = state.activeTab === 'logs' && hasLogEntries();
+      clearLogsBtn.style.display = visible ? 'inline-flex' : 'none';
+      copyLogsBtn.style.display = visible ? 'inline-flex' : 'none';
+    }
+
     function switchTab(tab) {
       state.activeTab = tab;
       if (tab === 'queue') {
@@ -1025,15 +1115,15 @@
         tabLogsBtn.classList.remove('active');
         tabQueueContent.style.display = 'block';
         tabLogsContent.style.display = 'none';
-        clearLogsBtn.style.display = 'none';
+        updateLogActions();
         if (state.spoolerJobs.length > 0) purgeQueueBtn.style.display = 'inline-flex';
       } else {
         tabQueueBtn.classList.remove('active');
         tabLogsBtn.classList.add('active');
         tabQueueContent.style.display = 'none';
         tabLogsContent.style.display = 'block';
-        clearLogsBtn.style.display = 'inline';
         purgeQueueBtn.style.display = 'none';
+        updateLogActions();
       }
     }
 
@@ -1360,7 +1450,9 @@
 
       const item = document.createElement('div');
       item.className = 'log-item';
-      
+      item.dataset.type = type;
+      item.dataset.message = message;
+
       let typeClass = 'log-progress';
       let icon = 'ℹ️';
       if (type === 'completed') { typeClass = 'log-completed'; icon = '✅'; }
@@ -1376,11 +1468,78 @@
       while (logsContainer.children.length > 50) {
         logsContainer.removeChild(logsContainer.lastChild);
       }
+      updateLogActions();
     }
 
     function clearLogs() {
-      logsContainer.innerHTML = '';
+      logsContainer.innerHTML = LOGS_EMPTY_STATE_HTML;
       activeProgressBar.style.width = '0%';
+      updateLogActions();
+    }
+
+    async function copyLogs() {
+      const items = Array.from(logsContainer.querySelectorAll('.log-item:not(.log-empty)'));
+      if (items.length === 0) return;
+
+      // Rendered newest-first; copy oldest-first so a pasted log reads chronologically.
+      const lines = items.reverse().map(item => {
+        const timeEl = item.querySelector('.log-time');
+        const msgEl = item.querySelector('.log-msg');
+        const time = timeEl ? timeEl.textContent.trim() : '--:--:--';
+        const message = item.dataset.message || (msgEl ? msgEl.textContent.trim() : '');
+        return `${time} ${message}`.trim();
+      });
+
+      const ok = await writeClipboardText(lines.join('\n'));
+      flashCopyFeedback(ok ? '✓ Copied' : 'Copy failed');
+    }
+
+    function flashCopyFeedback(label) {
+      const span = copyLogsBtn ? copyLogsBtn.querySelector('span') : null;
+      if (!span) return;
+      if (copyLogsBtn.dataset.timer) clearTimeout(Number(copyLogsBtn.dataset.timer));
+      if (!copyLogsBtn.dataset.label) copyLogsBtn.dataset.label = span.textContent;
+      span.textContent = label;
+      copyLogsBtn.dataset.timer = String(setTimeout(() => {
+        span.textContent = copyLogsBtn.dataset.label;
+        delete copyLogsBtn.dataset.timer;
+      }, 1500));
+    }
+
+    async function writeClipboardText(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        try {
+          await navigator.clipboard.writeText(text);
+          return true;
+        } catch (err) {
+          // Plain http LAN origins are not secure contexts; fall through to the legacy path.
+        }
+      }
+      return legacyCopyText(text);
+    }
+
+    function legacyCopyText(text) {
+      const area = document.createElement('textarea');
+      area.value = text;
+      area.setAttribute('readonly', '');
+      area.style.position = 'fixed';
+      area.style.top = '0';
+      area.style.left = '0';
+      area.style.width = '1px';
+      area.style.height = '1px';
+      area.style.opacity = '0';
+      document.body.appendChild(area);
+      let ok = false;
+      try {
+        area.select();
+        area.setSelectionRange(0, text.length);
+        ok = document.execCommand('copy');
+      } catch (err) {
+        ok = false;
+      } finally {
+        document.body.removeChild(area);
+      }
+      return ok;
     }
 
     function formatBytes(bytes) {

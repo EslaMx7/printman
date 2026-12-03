@@ -11,5 +11,6 @@
     </Application.Resources>
     <Application.Styles>
         <FluentTheme />
+        <StyleInclude Source="avares://printman-desktop/Themes/Icons.axaml" />
     </Application.Styles>
 </Application>

@@ -86,6 +86,101 @@
         "Arabic catalog can be switched on without layout edits"
       ],
       "passes": true
+    },
+    {
+      "id": "F-007",
+      "title": "Settings foundation: SettingsService, schema v2, migration, atomic write, and feature flag registry",
+      "priority": 1,
+      "status": "verified",
+      "dependsOn": [],
+      "acceptanceCriteria": [
+        "SettingsService with Current, Update, and Changed lives in Core",
+        "settings.json uses schemaVersion 2 with general, printing, sharing, webUi, and features",
+        "desktop.json migrates once and is never deleted",
+        "Atomic write and corrupt file quarantine work",
+        "Feature flag registry has id, default, description, and removeBy"
+      ],
+      "passes": true
+    },
+    {
+      "id": "F-008",
+      "title": "Settings groups inline on the main window with and the restart to apply bar",
+      "priority": 2,
+      "status": "verified",
+      "dependsOn": [
+        "F-007"
+      ],
+      "acceptanceCriteria": [
+        "General, Printing, Sharing, and Web UI tabs exist",
+        "Changes save instantly",
+        "Restart bar shows only for server-affecting settings",
+        "Every control has an AutomationId and a Strings.resx key"
+      ],
+      "passes": true
+    },
+    {
+      "id": "F-009",
+      "title": "Start minimized to the tray",
+      "priority": 2,
+      "status": "verified",
+      "dependsOn": [
+        "F-007"
+      ],
+      "acceptanceCriteria": [
+        "General checkbox and --minimized flag exist",
+        "Window hides on Windows, macOS, and Linux",
+        "Linux falls back to a visible window with no tray host",
+        "A second launch shows the running window"
+      ],
+      "passes": true
+    },
+    {
+      "id": "F-010",
+      "title": "Force black and white printing",
+      "priority": 1,
+      "status": "verified",
+      "dependsOn": [
+        "F-007"
+      ],
+      "acceptanceCriteria": [
+        "IPrintService decorator converts Default and Color to Monochrome",
+        "IPP advertises only auto and monochrome with color-supported false",
+        "DNS-SD TXT Color is F",
+        "Web UI GET /api/settings returns forceMonochrome and disables color",
+        "CLI and InteractiveWizard warn when --color is overridden"
+      ],
+      "passes": true
+    },
+    {
+      "id": "F-011",
+      "title": "Launch at login",
+      "priority": 3,
+      "status": "todo",
+      "dependsOn": [
+        "F-007"
+      ],
+      "acceptanceCriteria": [
+        "Windows writes the HKCU Run key",
+        "macOS writes a LaunchAgent plist",
+        "Linux writes an XDG autostart file",
+        "Checkbox reflects the real OS entry on load"
+      ],
+      "passes": false
+    },
+    {
+      "id": "F-012",
+      "title": "Feature flag UI (hidden Experimental tab)",
+      "priority": 4,
+      "status": "todo",
+      "dependsOn": [
+        "F-007"
+      ],
+      "acceptanceCriteria": [
+        "--experimental and the 5-click About unlock exist",
+        "Experimental tab renders flags with AutomationIds",
+        "Flag overrides persist in the features section"
+      ],
+      "passes": false
     }
   ]
 }

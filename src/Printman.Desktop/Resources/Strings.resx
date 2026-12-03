@@ -18,6 +18,26 @@
     <value>About Printman</value>
     <comment>About window title</comment>
   </data>
+  <data name="Settings_GroupGeneral" xml:space="preserve">
+    <value>General</value>
+    <comment>Settings group header</comment>
+  </data>
+  <data name="Settings_RestartBarText" xml:space="preserve">
+    <value>Restart sharing to apply</value>
+    <comment>Restart bar text</comment>
+  </data>
+  <data name="Option_ForceMonochrome" xml:space="preserve">
+    <value>Print in black and white only</value>
+    <comment>Checkbox, Printing tab</comment>
+  </data>
+  <data name="Help_ForceMonochrome" xml:space="preserve">
+    <value>Print every job in black and white. This applies to the desktop, the web UI, IPP clients, and the CLI.</value>
+    <comment>Help text under the Force black and white checkbox</comment>
+  </data>
+  <data name="A11y_ForceMonochrome" xml:space="preserve">
+    <value>Print in black and white only: print every job in black and white</value>
+    <comment>Accessible name. Starts with the visible label (WCAG 2.5.3)</comment>
+  </data>
   <data name="Status_Stopped" xml:space="preserve">
     <value>Stopped</value>
     <comment>Status badge</comment>
@@ -51,7 +71,7 @@
     <comment>Primary button when CUPS is unavailable</comment>
   </data>
   <data name="Subtitle_Stopped" xml:space="preserve">
-    <value>Share local printers over AirPrint / Mopria and Web UI.</value>
+    <value>Choose how devices print, then start sharing.</value>
     <comment>Header subtitle</comment>
   </data>
   <data name="Subtitle_RunningFallback" xml:space="preserve">
@@ -79,15 +99,15 @@
     <comment>Header subtitle and footer while starting</comment>
   </data>
   <data name="Footer_Stopped" xml:space="preserve">
-    <value>Stopped. Closing this window keeps Printman in the system tray.</value>
+    <value>Stopped.</value>
     <comment>Footer status</comment>
   </data>
   <data name="Footer_Running" xml:space="preserve">
-    <value>Running: {0}. Minimizes to system tray on close.</value>
+    <value>Running: {0}.</value>
     <comment>Footer status. {0} summary</comment>
   </data>
   <data name="Footer_RunningBare" xml:space="preserve">
-    <value>Running. Minimizes to system tray on close.</value>
+    <value>Running.</value>
     <comment>Footer status</comment>
   </data>
   <data name="Footer_CupsUnavailable" xml:space="preserve">
@@ -146,13 +166,17 @@
     <value>Custom PIN must be 4-8 characters. Use 4-8 characters, or clear the field to auto-generate a 6-digit PIN.</value>
     <comment>Validation notice</comment>
   </data>
+  <data name="Alert_PortInvalid" xml:space="preserve">
+    <value>Port must be a number from 1 to 65535.</value>
+    <comment>Validation notice</comment>
+  </data>
   <data name="Alert_OpenBrowserFailed" xml:space="preserve">
     <value>Could not open system browser for {0}.</value>
     <comment>Notice. {0} URL</comment>
   </data>
   <data name="Action_ApplyRestart" xml:space="preserve">
-    <value>Apply &amp; Restart</value>
-    <comment>Header button</comment>
+    <value>Apply</value>
+    <comment>Restart bar button</comment>
   </data>
   <data name="Action_OpenWebUi" xml:space="preserve">
     <value>Open Web UI</value>
@@ -214,32 +238,20 @@
     <value>Releases</value>
     <comment>About window link</comment>
   </data>
-  <data name="Option_ShareAirPrint" xml:space="preserve">
-    <value>Share Printers (AirPrint / Mopria)</value>
-    <comment>Checkbox</comment>
-  </data>
-  <data name="Option_ShareAll" xml:space="preserve">
-    <value>Share all</value>
-    <comment>Checkbox</comment>
-  </data>
-  <data name="Option_WebUiDashboard" xml:space="preserve">
-    <value>Web UI Dashboard</value>
-    <comment>Checkbox</comment>
-  </data>
   <data name="Option_RequirePin" xml:space="preserve">
     <value>Require PIN</value>
     <comment>Checkbox</comment>
   </data>
   <data name="Option_AutoStart" xml:space="preserve">
-    <value>Start automatically when Printman opens</value>
+    <value>Start sharing when Printman opens</value>
+    <comment>Checkbox</comment>
+  </data>
+  <data name="Option_StartMinimized" xml:space="preserve">
+    <value>Start minimized to the tray</value>
     <comment>Checkbox</comment>
   </data>
   <data name="Label_Port" xml:space="preserve">
-    <value>Port:</value>
-    <comment>Label</comment>
-  </data>
-  <data name="Label_Pin" xml:space="preserve">
-    <value>PIN:</value>
+    <value>Port</value>
     <comment>Label</comment>
   </data>
   <data name="Label_Host" xml:space="preserve">
@@ -250,49 +262,13 @@
     <value>Auto 6-digit</value>
     <comment>PIN box placeholder</comment>
   </data>
-  <data name="Idle_Title" xml:space="preserve">
-    <value>Ready to Share</value>
-    <comment>Idle panel</comment>
-  </data>
-  <data name="Idle_Step1" xml:space="preserve">
-    <value>1. Select the printers to share in the printer list (or enable Web UI).</value>
-    <comment>Idle panel</comment>
-  </data>
-  <data name="Idle_Step2" xml:space="preserve">
-    <value>2. Click Start Sharing to publish AirPrint / Mopria printers and the phone QR code.</value>
-    <comment>Idle panel</comment>
-  </data>
-  <data name="Web_Title" xml:space="preserve">
-    <value>Mobile &amp; Browser Web UI</value>
-    <comment>Connection card title</comment>
-  </data>
   <data name="Pin_Label" xml:space="preserve">
-    <value>PIN:</value>
+    <value>PIN</value>
     <comment>Label before the PIN digits. The digits sit in their own left-to-right text block</comment>
   </data>
   <data name="Pin_OpenAccess" xml:space="preserve">
-    <value>Open Access</value>
+    <value>No PIN needed</value>
     <comment>PIN badge when no PIN is required</comment>
-  </data>
-  <data name="Shared_Title" xml:space="preserve">
-    <value>Shared Printers</value>
-    <comment>Shared printers card title</comment>
-  </data>
-  <data name="Shared_Count_One" xml:space="preserve">
-    <value>1 printer</value>
-    <comment>Shared printers count</comment>
-  </data>
-  <data name="Shared_Count_Other" xml:space="preserve">
-    <value>{0} printers</value>
-    <comment>Shared printers count. {0} count</comment>
-  </data>
-  <data name="Shared_HeaderMdns" xml:space="preserve">
-    <value>AirPrint and Mopria discovery active on IPP :{0}</value>
-    <comment>Shared printers header. {0} port</comment>
-  </data>
-  <data name="Shared_HeaderManual" xml:space="preserve">
-    <value>Manual setup (mDNS off) on IPP :{0}</value>
-    <comment>Shared printers header. {0} port</comment>
   </data>
   <data name="Shared_HostMdns" xml:space="preserve">
     <value>{0} (mDNS)</value>
@@ -313,6 +289,14 @@
   <data name="Activity_Empty" xml:space="preserve">
     <value>No print activity yet.</value>
     <comment>Activity card empty text</comment>
+  </data>
+  <data name="Activity_Copy" xml:space="preserve">
+    <value>Copy activity</value>
+    <comment>Tooltip of the activity copy icon button</comment>
+  </data>
+  <data name="Activity_Clear" xml:space="preserve">
+    <value>Clear activity</value>
+    <comment>Tooltip of the activity clear icon button</comment>
   </data>
   <data name="About_Tagline" xml:space="preserve">
     <value>Turn any USB printer into a native AirPrint, Mopria, and Web printer. 100% local, zero cloud.</value>
@@ -391,7 +375,7 @@
     <comment>Startup error</comment>
   </data>
   <data name="Error_MacPort5000" xml:space="preserve">
-    <value>{0} (On macOS, Control Center's AirPlay Receiver uses port 5000 by default - try setting Port to 5050 and retrying.)</value>
+    <value>{0} (On macOS, port 5000 belongs to Control Center's AirPlay Receiver by default - use port 5050 or another port, or turn off AirPlay Receiver.)</value>
     <comment>Startup error. {0} original message</comment>
   </data>
   <data name="Tray_ToolTipReady" xml:space="preserve">
@@ -450,10 +434,6 @@
     <value>No printers detected</value>
     <comment>Tray item</comment>
   </data>
-  <data name="Tray_ShareAll" xml:space="preserve">
-    <value>Share All Printers</value>
-    <comment>Tray item</comment>
-  </data>
   <data name="Tray_RefreshPrinters" xml:space="preserve">
     <value>Refresh Printers</value>
     <comment>Tray item</comment>
@@ -487,11 +467,7 @@
     <comment>Accessible name</comment>
   </data>
   <data name="A11y_EnableSharing" xml:space="preserve">
-    <value>Share printers over AirPrint and Mopria</value>
-    <comment>Accessible name</comment>
-  </data>
-  <data name="A11y_ShareAll" xml:space="preserve">
-    <value>Share all printers</value>
+    <value>Native printing: share printers over AirPrint and Mopria</value>
     <comment>Accessible name</comment>
   </data>
   <data name="A11y_RefreshPrinters" xml:space="preserve">
@@ -499,7 +475,7 @@
     <comment>Accessible name</comment>
   </data>
   <data name="A11y_EnableWebUi" xml:space="preserve">
-    <value>Enable Web UI dashboard</value>
+    <value>Browser printing: turn on the web page for printing</value>
     <comment>Accessible name</comment>
   </data>
   <data name="A11y_WebPort" xml:space="preserve">
@@ -508,6 +484,10 @@
   </data>
   <data name="A11y_CustomPin" xml:space="preserve">
     <value>Custom PIN</value>
+    <comment>Accessible name</comment>
+  </data>
+  <data name="A11y_StartMinimized" xml:space="preserve">
+    <value>Start Printman hidden in the tray</value>
     <comment>Accessible name</comment>
   </data>
   <data name="A11y_AutoStart" xml:space="preserve">
@@ -581,5 +561,121 @@
   <data name="A11y_AddressOf" xml:space="preserve">
     <value>Network address of {0}</value>
     <comment>Accessible name. {0} printer name</comment>
+  </data>
+  <data name="A11y_ActivityCopy" xml:space="preserve">
+    <value>Copy activity log</value>
+    <comment>Accessible name</comment>
+  </data>
+  <data name="A11y_ActivityClear" xml:space="preserve">
+    <value>Clear activity log</value>
+    <comment>Accessible name</comment>
+  </data>
+  <data name="Lane_NativeTitle" xml:space="preserve">
+    <value>Native Wireless Printing</value>
+    <comment>Lane title</comment>
+  </data>
+  <data name="Lane_NativeHelp" xml:space="preserve">
+    <value>Devices find these printers in their own Print menu. No app, no link. Uses AirPrint and Mopria.</value>
+    <comment>Lane help</comment>
+  </data>
+  <data name="Lane_NativeDevices" xml:space="preserve">
+    <value>iPhone, iPad, Mac, Android, ChromeOS</value>
+    <comment>Device hint</comment>
+  </data>
+  <data name="Lane_WebTitle" xml:space="preserve">
+    <value>Browser Printing</value>
+    <comment>Lane title</comment>
+  </data>
+  <data name="Lane_WebHelp" xml:space="preserve">
+    <value>Any device opens a web page, picks a file and prints. Scan the code or type the address.</value>
+    <comment>Lane help</comment>
+  </data>
+  <data name="Lane_On" xml:space="preserve">
+    <value>On</value>
+    <comment>Lane switch state</comment>
+  </data>
+  <data name="Lane_Off" xml:space="preserve">
+    <value>Off</value>
+    <comment>Lane switch state</comment>
+  </data>
+  <data name="Chip_NativeLive" xml:space="preserve">
+    <value>Native live</value>
+    <comment>Header chip</comment>
+  </data>
+  <data name="Chip_NativeReady" xml:space="preserve">
+    <value>Native ready</value>
+    <comment>Header chip</comment>
+  </data>
+  <data name="Chip_NativeOff" xml:space="preserve">
+    <value>Native off</value>
+    <comment>Header chip</comment>
+  </data>
+  <data name="Chip_WebLive" xml:space="preserve">
+    <value>Browser live</value>
+    <comment>Header chip</comment>
+  </data>
+  <data name="Chip_WebReady" xml:space="preserve">
+    <value>Browser ready</value>
+    <comment>Header chip</comment>
+  </data>
+  <data name="Chip_WebOff" xml:space="preserve">
+    <value>Browser off</value>
+    <comment>Header chip</comment>
+  </data>
+  <data name="Printer_TagNotShared" xml:space="preserve">
+    <value>Not shared</value>
+    <comment>Printer status tag</comment>
+  </data>
+  <data name="Printer_TagWillShare" xml:space="preserve">
+    <value>Will be shared</value>
+    <comment>Printer status tag</comment>
+  </data>
+  <data name="Printer_Summary" xml:space="preserve">
+    <value>{0} of {1} shared</value>
+    <comment>Printer list footer</comment>
+  </data>
+  <data name="Printer_DefaultNote" xml:space="preserve">
+    <value>Default printer</value>
+    <comment>Printer row note</comment>
+  </data>
+  <data name="Web_NotRunning" xml:space="preserve">
+    <value>Start sharing to get the address and the QR code.</value>
+    <comment>Browser lane placeholder</comment>
+  </data>
+  <data name="Web_LaneOff" xml:space="preserve">
+    <value>Browser printing is off.</value>
+    <comment>Browser lane placeholder</comment>
+  </data>
+  <data name="Subtitle_NoLane" xml:space="preserve">
+    <value>Turn on native printing or browser printing to start sharing.</value>
+    <comment>Header hint when both lanes are off</comment>
+  </data>
+  <data name="Shared_Count_One" xml:space="preserve">
+    <value>1 printer</value>
+    <comment>Printer count</comment>
+  </data>
+  <data name="Shared_Count_Other" xml:space="preserve">
+    <value>{0} printers</value>
+    <comment>Printer count</comment>
+  </data>
+  <data name="Printer_TagShared" xml:space="preserve">
+    <value>Shared</value>
+    <comment>Printer status tag</comment>
+  </data>
+  <data name="Action_OpenInBrowser" xml:space="preserve">
+    <value>Open in browser</value>
+    <comment>Icon button tooltip</comment>
+  </data>
+  <data name="A11y_OpenNetworkAddress" xml:space="preserve">
+    <value>Open network address in browser</value>
+    <comment>Accessible name</comment>
+  </data>
+  <data name="Option_MinimizeToTray" xml:space="preserve">
+    <value>Minimize to the system tray</value>
+    <comment>General option</comment>
+  </data>
+  <data name="A11y_MinimizeToTray" xml:space="preserve">
+    <value>Minimize to the system tray: closing the window keeps Printman running in the tray</value>
+    <comment>Accessible name</comment>
   </data>
 </root>

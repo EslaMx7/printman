@@ -11,15 +11,16 @@ using Printman.Desktop.Localization;
 using Printman.Desktop.Resources;
 using Printman.Desktop.Services;
 using Printman.Desktop.Views;
+using Printman.Services;
 
 namespace Printman.Desktop;
 
 public partial class App : Avalonia.Application
 {
-    private readonly DesktopServerManager _serverManager = new();
     private readonly WebUiPresenter _webUiPresenter = new();
     private readonly UpdateChecker _updateChecker = new();
-    private DesktopSettings _settings = new();
+    private SettingsService _settingsService = new(new Settings());
+    private DesktopServerManager _serverManager = null!;
     private IClassicDesktopStyleApplicationLifetime? _desktop;
     private MainWindow? _mainWindow;
     private TrayIcon? _trayIcon;
@@ -37,10 +38,16 @@ public partial class App : Avalonia.Application
         {
             _desktop = desktop;
             desktop.ShutdownMode = ShutdownMode.OnExplicitShutdown;
-            _settings = DesktopSettingsStore.Load();
+            _settingsService = new SettingsService(SettingsStore.Load());
+            _serverManager = new DesktopServerManager(_settingsService);
+            _settingsService.Changed += _ => Dispatcher.UIThread.Post(UpdateTrayMenu);
 
-            _mainWindow = new MainWindow(_serverManager, _webUiPresenter, _settings, _updateChecker);
-            desktop.MainWindow = _mainWindow;
+            _mainWindow = new MainWindow(_serverManager, _webUiPresenter, _settingsService, _updateChecker);
+            _mainWindow.QuitRequested = () => _ = RequestQuitAsync();
+
+            // Avalonia shows desktop.MainWindow on its own, so a hidden start must not assign it.
+            var startupOptions = StartupOptions.Parse(desktop.Args);
+            StartupVisibility.AttachMainWindow(desktop, _mainWindow, startupOptions, _settingsService.Current);
 
             SetupTrayIcon();
             _serverManager.StateChanged += () => Dispatcher.UIThread.Post(UpdateTrayMenu);
@@ -50,7 +57,16 @@ public partial class App : Avalonia.Application
                 activatable.Activated += (_, _) => Dispatcher.UIThread.Post(ShowMainWindow);
             }
 
-            _mainWindow.Show();
+            // Fire and forget. On Linux the tray host check runs off the UI thread and must not
+            // delay the server start below.
+            _ = StartupVisibility.ApplyAsync(
+                _mainWindow,
+                startupOptions,
+                _settingsService,
+                DBusTrayHostDetector.CreateForCurrentOs());
+
+            // A second launch signals the running instance to show its window.
+            SecondInstanceHandler.Attach(Program.SecondInstance, _mainWindow);
 
             Loc.CultureChanged += () => Dispatcher.UIThread.Post(UpdateTrayMenu);
 
@@ -62,14 +78,10 @@ public partial class App : Avalonia.Application
 
     private async Task InitializeServerAsync()
     {
-        if (_settings.AutoStartServer)
-        {
-            await _serverManager.StartAsync(_settings);
-        }
-        else
-        {
-            await _serverManager.RefreshEnvironmentAsync();
-        }
+        await ServerStartup.InitializeAsync(
+            _settingsService,
+            current => _serverManager.StartAsync(current),
+            () => _serverManager.RefreshEnvironmentAsync());
 
         _ = CheckForUpdatesQuietlyAsync();
     }
@@ -151,7 +163,7 @@ public partial class App : Avalonia.Application
         else if (state != DesktopServerState.Starting)
         {
             var startItem = TrayMenuIds.Create(AutomationIds.TrayStartSharing, Strings.Action_StartSharing);
-            startItem.Click += async (_, _) => await _serverManager.StartAsync(_settings);
+            startItem.Click += async (_, _) => await _serverManager.StartAsync(_settingsService.Current);
             menu.Items.Add(startItem);
         }
 
@@ -166,26 +178,6 @@ public partial class App : Avalonia.Application
         }
         else
         {
-            var shareAllItem = TrayMenuIds.Create(AutomationIds.TrayShareAll, Strings.Tray_ShareAll);
-            shareAllItem.ToggleType = MenuItemToggleType.CheckBox;
-            shareAllItem.IsChecked = _settings.ShareAllPrinters;
-            shareAllItem.Click += async (_, _) =>
-            {
-                _settings.ShareAllPrinters = !_settings.ShareAllPrinters;
-                DesktopSettingsStore.Save(_settings);
-                _mainWindow?.ReloadSettingsFromExternal();
-                if (_serverManager.State == DesktopServerState.Running)
-                {
-                    await _serverManager.RestartAsync(_settings);
-                }
-                else
-                {
-                    UpdateTrayMenu();
-                }
-            };
-            printersSubMenu.Items.Add(shareAllItem);
-            printersSubMenu.Items.Add(new NativeMenuItemSeparator());
-
             var selectedSet = GetEffectiveSelectedPrinters(printers);
             var usedTrayIds = new HashSet<string>(StringComparer.Ordinal);
             foreach (var printer in printers)
@@ -194,8 +186,7 @@ public partial class App : Avalonia.Application
                 var label = printer.IsDefault ? Loc.Format(nameof(Strings.Printer_Default), printerName) : printerName;
                 var item = TrayMenuIds.Create(UniqueTrayId(AutomationIds.TrayPrinter(printerName), usedTrayIds), label);
                 item.ToggleType = MenuItemToggleType.CheckBox;
-                item.IsChecked = _settings.ShareAllPrinters || selectedSet.Contains(printerName);
-                item.IsEnabled = !_settings.ShareAllPrinters;
+                item.IsChecked = selectedSet.Contains(printerName);
                 item.Click += async (_, _) => await TogglePrinterFromTrayAsync(printerName, printers);
                 printersSubMenu.Items.Add(item);
             }
@@ -289,13 +280,11 @@ public partial class App : Avalonia.Application
             current.Add(printerName);
         }
 
-        _settings.SelectedPrinters = current.ToList();
-        DesktopSettingsStore.Save(_settings);
-        _mainWindow?.ReloadSettingsFromExternal();
+        _settingsService.Update(s => s.Sharing.SelectedPrinters = current.ToList());
 
         if (_serverManager.State == DesktopServerState.Running)
         {
-            await _serverManager.RestartAsync(_settings);
+            await _serverManager.RestartAsync(_settingsService.Current);
         }
         else
         {
@@ -305,7 +294,7 @@ public partial class App : Avalonia.Application
 
     private HashSet<string> GetEffectiveSelectedPrinters(IReadOnlyList<PrinterInfo> printers)
     {
-        var set = new HashSet<string>(_settings.SelectedPrinters, StringComparer.OrdinalIgnoreCase);
+        var set = new HashSet<string>(_settingsService.Current.Sharing.SelectedPrinters, StringComparer.OrdinalIgnoreCase);
         if (set.Count == 0 && printers.FirstOrDefault(p => p.IsDefault) is { } def)
         {
             set.Add(def.Name);
@@ -320,17 +309,7 @@ public partial class App : Avalonia.Application
             return;
         }
 
-        if (!_mainWindow.IsVisible)
-        {
-            _mainWindow.Show();
-        }
-
-        if (_mainWindow.WindowState == WindowState.Minimized)
-        {
-            _mainWindow.WindowState = WindowState.Normal;
-        }
-
-        _mainWindow.Activate();
+        _mainWindow.ShowFromTray();
     }
 
     private async Task CopyToClipboardAsync(string text)

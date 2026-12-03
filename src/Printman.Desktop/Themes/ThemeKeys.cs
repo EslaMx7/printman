@@ -25,6 +25,12 @@ public static class ThemeKeys
     public const string AlertErrorBorder = "AlertErrorBorderBrush";
     public const string AlertErrorForeground = "AlertErrorForegroundBrush";
 
+    /// <summary>Native printing lane accent (blue) and its tint. Browser printing lane accent (green) and its tint.</summary>
+    public const string LaneNativeAccent = "LaneNativeAccentBrush";
+    public const string LaneNativeTint = "LaneNativeTintBrush";
+    public const string LaneWebAccent = "LaneWebAccentBrush";
+    public const string LaneWebTint = "LaneWebTintBrush";
+
     public const string QrBackground = "QrBackgroundBrush";
     public const string QrForeground = "QrForegroundBrush";
 

@@ -17,7 +17,7 @@ public class ParsedArguments
     public bool FitToPage { get; set; } = true;
     public string? OutputFilePath { get; set; }
     public string? QueryTarget { get; set; } // For "info <printer>" command
-    public int ServerPort { get; set; } = 5000;
+    public int ServerPort { get; set; } = ServerDefaults.WebPort;
     public string BindAddress { get; set; } = "0.0.0.0";
     public string? ServerPin { get; set; }
     public bool RequireAuth { get; set; } = true;

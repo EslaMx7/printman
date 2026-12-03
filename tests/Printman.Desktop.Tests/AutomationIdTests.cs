@@ -8,6 +8,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Printman.Core.Models;
 using Printman.Desktop.Services;
 using Printman.Desktop.Views;
+using Printman.Services;
 
 namespace Printman.Desktop.Tests;
 
@@ -98,6 +99,49 @@ public sealed class AutomationIdTests
         await Session.Dispatch(() =>
         {
             var serverManager = new DesktopServerManager();
+            var shared = new[] { "Brother HL-L2320D", "HP LaserJet Pro", "HP LaserJet-Pro" };
+            typeof(DesktopServerManager)
+                .GetProperty(nameof(DesktopServerManager.InstalledPrinters))!
+                .GetSetMethod(nonPublic: true)!
+                .Invoke(serverManager, [shared.Select(n => new PrinterInfo { Name = n }).ToList()]);
+
+            var window = new MainWindow(serverManager, new WebUiPresenter(),
+                new SettingsService(new Settings { Sharing = new SharingSettings { Enabled = true, SelectedPrinters = shared.ToList() } }));
+            window.Show();
+            try
+            {
+                window.PreviewConnectionInfo(BuildRuntimeInfo());
+                Dispatcher.UIThread.RunJobs();
+
+                AssertAutomation(window, "MainWindow", minimumInteractive: 18);
+
+                var ids = DeclaredControls(window)
+                    .Select(c => AutomationProperties.GetAutomationId(c))
+                    .Where(id => !string.IsNullOrEmpty(id))
+                    .ToHashSet(StringComparer.Ordinal);
+
+                // Static IDs and dynamic shared-printer IDs exist.
+                CollectionAssert.IsSubsetOf(
+                    new[] { AutomationIds.MainPrimaryAction, AutomationIds.MainFooterAbout, AutomationIds.MainCopyPin },
+                    ids.ToList());
+                Assert.IsTrue(ids.Contains(AutomationIds.SharedPrinterCopy("Brother HL-L2320D")));
+                Assert.IsTrue(ids.Contains(AutomationIds.SharedPrinterUrl("HP LaserJet Pro")));
+            }
+            finally
+            {
+                window.MarkQuitting();
+                window.Close();
+                serverManager.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            }
+        }, CancellationToken.None);
+    }
+
+    [TestMethod]
+    public async Task Settings_EveryInteractiveControl_HasUniqueAutomationIdAndName()
+    {
+        await Session.Dispatch(() =>
+        {
+            var serverManager = new DesktopServerManager();
             var printers = new List<PrinterInfo>
             {
                 new() { Name = "Brother HL-L2320D", IsDefault = true },
@@ -109,31 +153,35 @@ public sealed class AutomationIdTests
                 .GetSetMethod(nonPublic: true)!
                 .Invoke(serverManager, [printers]);
 
-            var window = new MainWindow(serverManager, new WebUiPresenter(), new DesktopSettings());
+            var window = new MainWindow(serverManager, new WebUiPresenter(), new SettingsService(new Settings()));
             window.Show();
             try
             {
-                window.ReloadSettingsFromExternal();
-                Dispatcher.UIThread.RunJobs();
-                window.PreviewConnectionInfo(BuildRuntimeInfo());
-                Dispatcher.UIThread.RunJobs();
-
-                AssertAutomation(window, "MainWindow", minimumInteractive: 25);
-
-                var ids = DeclaredControls(window)
+                AssertAutomation(window, "SettingsPanel", minimumInteractive: 10);
+                var allIds = DeclaredControls(window)
                     .Select(c => AutomationProperties.GetAutomationId(c))
                     .Where(id => !string.IsNullOrEmpty(id))
-                    .ToHashSet(StringComparer.Ordinal);
+                    .Select(id => id!)
+                    .ToList();
 
-                // Static IDs and dynamic (per printer) IDs exist.
+                var ids = allIds.ToHashSet(StringComparer.Ordinal);
                 CollectionAssert.IsSubsetOf(
-                    new[] { AutomationIds.MainPrimaryAction, AutomationIds.MainEnableSharing, AutomationIds.MainFooterAbout, AutomationIds.MainCopyPin },
+                    new[]
+                    {
+                        AutomationIds.SettingsStartMinimized,
+                        AutomationIds.SettingsAutoStart,
+                        AutomationIds.SettingsSharingEnabled,
+                        AutomationIds.SettingsRefresh,
+                        AutomationIds.SettingsWebUiEnabled,
+                        AutomationIds.SettingsWebPort,
+                        AutomationIds.SettingsRequirePin,
+                        AutomationIds.SettingsCustomPin,
+                        AutomationIds.SettingsApplyRestart
+                    },
                     ids.ToList());
-                Assert.IsTrue(ids.Contains(AutomationIds.PrinterCheckBox("Brother HL-L2320D")));
-                Assert.IsTrue(ids.Contains(AutomationIds.PrinterCheckBox("HP LaserJet Pro")));
-                Assert.IsTrue(ids.Contains(AutomationIds.PrinterCheckBox("HP LaserJet Pro") + "-2"));
-                Assert.IsTrue(ids.Contains(AutomationIds.SharedPrinterCopy("Brother HL-L2320D")));
-                Assert.IsTrue(ids.Contains(AutomationIds.SharedPrinterUrl("HP LaserJet Pro")));
+                Assert.IsTrue(ids.Contains(AutomationIds.SettingsPrinter("Brother HL-L2320D")));
+                Assert.IsTrue(ids.Contains(AutomationIds.SettingsPrinter("HP LaserJet Pro")));
+                Assert.IsTrue(ids.Contains(AutomationIds.SettingsPrinter("HP LaserJet Pro") + "-2"));
             }
             finally
             {
@@ -202,7 +250,7 @@ public sealed class AutomationIdTests
             foreach (var expected in new[]
                      {
                          AutomationIds.TrayOpen, AutomationIds.TrayStartSharing, AutomationIds.TrayStopSharing,
-                         AutomationIds.TrayPrinters, AutomationIds.TrayShareAll, AutomationIds.TrayRefreshPrinters,
+                         AutomationIds.TrayPrinters, AutomationIds.TrayRefreshPrinters,
                          AutomationIds.TrayOpenWebUi, AutomationIds.TrayCopyUrl, AutomationIds.TrayCopyPin,
                          AutomationIds.TrayCheckUpdates, AutomationIds.TrayAbout, AutomationIds.TrayQuit,
                          AutomationIds.TrayPrinter("HP LaserJet Pro") + "-2"

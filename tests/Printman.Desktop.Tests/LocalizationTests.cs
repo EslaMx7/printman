@@ -15,6 +15,7 @@ using Printman.Desktop.Localization;
 using Printman.Desktop.Resources;
 using Printman.Desktop.Services;
 using Printman.Desktop.Views;
+using Printman.Services;
 
 namespace Printman.Desktop.Tests;
 
@@ -267,20 +268,25 @@ public sealed class LocalizationTests
     }
 
     [TestMethod]
-    public void EnglishCulture_IsLeftToRight_EvenWhenOsCultureIsRtlWithoutCatalog()
+    public async Task EnglishCulture_IsLeftToRight_EvenWhenOsCultureIsRtlWithoutCatalog()
     {
-        Assert.AreEqual(FlowDirection.LeftToRight, Loc.FlowDirection);
-        var previous = Loc.Culture;
-        try
+        // Runs on the UI session thread. Culture changes refresh bindings of controls that earlier tests
+        // created there, and those bindings throw when another thread raises the event.
+        await Session.Dispatch(() =>
         {
-            Loc.Culture = CultureInfo.GetCultureInfo("ar");
-            Assert.IsFalse(Loc.HasCatalog(Loc.Culture), "No Arabic catalog ships yet.");
-            Assert.AreEqual(FlowDirection.LeftToRight, Loc.FlowDirection, "An RTL OS culture without a catalog must not mirror English text.");
-        }
-        finally
-        {
-            Loc.Culture = previous;
-        }
+            Assert.AreEqual(FlowDirection.LeftToRight, Loc.FlowDirection);
+            var previous = Loc.Culture;
+            try
+            {
+                Loc.Culture = CultureInfo.GetCultureInfo("ar");
+                Assert.IsFalse(Loc.HasCatalog(Loc.Culture), "No Arabic catalog ships yet.");
+                Assert.AreEqual(FlowDirection.LeftToRight, Loc.FlowDirection, "An RTL OS culture without a catalog must not mirror English text.");
+            }
+            finally
+            {
+                Loc.Culture = previous;
+            }
+        }, CancellationToken.None);
     }
 
     [TestMethod]
@@ -289,20 +295,17 @@ public sealed class LocalizationTests
         await Session.Dispatch(() =>
         {
             var serverManager = new DesktopServerManager();
-            var window = new MainWindow(serverManager, new WebUiPresenter(), new DesktopSettings());
+            var window = new MainWindow(serverManager, new WebUiPresenter(), new SettingsService(new Settings()));
             window.Show();
             try
             {
-                var refresh = window.FindControl<Button>("RefreshPrintersButton")!;
                 var primary = window.FindControl<Button>("PrimaryActionButton")!;
-                Assert.AreEqual("Refresh", refresh.Content?.ToString());
                 Assert.AreEqual(FlowDirection.LeftToRight, window.FlowDirection);
                 double ltrX = primary.TranslatePoint(new Point(0, 0), window)!.Value.X;
 
                 using (new CultureScope("ar", english => "ar:" + english))
                 {
                     Dispatcher.UIThread.RunJobs();
-                    Assert.AreEqual("ar:Refresh", refresh.Content?.ToString(), "XAML text updates through bindings.");
                     Assert.AreEqual("ar:Stopped", window.FindControl<TextBlock>("StatusBadgeText")!.Text, "Code-set text refreshes on culture change.");
                     Assert.AreEqual("ar:" + Loc.English("Main_WindowTitle"), window.Title);
                     Assert.AreEqual(FlowDirection.RightToLeft, window.FlowDirection);
@@ -314,7 +317,6 @@ public sealed class LocalizationTests
                 }
 
                 Dispatcher.UIThread.RunJobs();
-                Assert.AreEqual("Refresh", refresh.Content?.ToString());
                 Assert.AreEqual(FlowDirection.LeftToRight, window.FlowDirection);
             }
             finally
@@ -332,7 +334,12 @@ public sealed class LocalizationTests
         await Session.Dispatch(() =>
         {
             var serverManager = new DesktopServerManager();
-            var window = new MainWindow(serverManager, new WebUiPresenter(), new DesktopSettings());
+            typeof(DesktopServerManager)
+                .GetProperty(nameof(DesktopServerManager.InstalledPrinters))!
+                .GetSetMethod(nonPublic: true)!
+                .Invoke(serverManager, [new List<PrinterInfo> { new() { Name = "Brother HL-L2320D" } }]);
+            var window = new MainWindow(serverManager, new WebUiPresenter(),
+                new SettingsService(new Settings { Sharing = new SharingSettings { Enabled = true, SelectedPrinters = ["Brother HL-L2320D"] } }));
             window.FlowDirection = FlowDirection.RightToLeft;
             window.Show();
             try
@@ -367,7 +374,7 @@ public sealed class LocalizationTests
                 var pinLabel = window.FindControl<TextBlock>("PinLabelText")!;
                 var pinDigits = window.FindControl<TextBlock>("PinDisplayText")!;
                 Assert.AreEqual(FlowDirection.RightToLeft, pinLabel.FlowDirection, "The translatable PIN label inherits RTL.");
-                Assert.AreEqual("PIN:", pinLabel.Text);
+                Assert.AreEqual("PIN", pinLabel.Text);
                 Assert.AreEqual("123456", pinDigits.Text, "The LTR block holds only the PIN digits.");
                 var qr = window.FindControl<QrCodeControl>("LanQrCode")!;
                 var bypass = typeof(Visual).GetProperty("BypassFlowDirectionPolicies", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public)!;
@@ -375,15 +382,15 @@ public sealed class LocalizationTests
 
                 foreach (var name in new[]
                          {
-                             "WebPortTextBox", "CustomPinTextBox", "LanUrlSelector", "SingleLanUrlText",
+                             "LanUrlSelector", "SingleLanUrlText",
                              "PinDisplayText", "IppHostSelector", "FooterDomainLinkButton", "LanQrCode"
                          })
                 {
                     Assert.AreEqual(FlowDirection.LeftToRight, window.FindControl<Control>(name)!.FlowDirection, $"{name} shows Latin data and must stay LTR.");
                 }
 
-                var urlBlocks = window.FindControl<StackPanel>("SharedPrintersLinksPanel")!
-                    .GetVisualDescendants().OfType<SelectableTextBlock>().ToList();
+                var urlBlocks = window.FindControl<StackPanel>("PrintersListPanel")!
+                    .GetVisualDescendants().OfType<SelectableTextBlock>().Where(b => b.IsVisible && !string.IsNullOrEmpty(b.Text)).ToList();
                 Assert.IsGreaterThan(0, urlBlocks.Count);
                 foreach (var block in urlBlocks)
                 {

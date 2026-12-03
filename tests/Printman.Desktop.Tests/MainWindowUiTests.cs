@@ -4,7 +4,9 @@ using System.Text;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
+using Avalonia.Input;
 using Avalonia.LogicalTree;
+using Avalonia.Media;
 using Avalonia.Threading;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Printman.Core.Models;
@@ -12,6 +14,7 @@ using Printman.Desktop.Controls;
 using Printman.Desktop.Services;
 using Printman.Desktop.Tests;
 using Printman.Desktop.Views;
+using Printman.Services;
 
 [assembly: AvaloniaTestApplication(typeof(TestApp))]
 
@@ -22,6 +25,10 @@ public sealed class TestApp : Avalonia.Application
     public override void Initialize()
     {
         Styles.Add(new Avalonia.Themes.Fluent.FluentTheme());
+        Styles.Add(new Avalonia.Markup.Xaml.Styling.StyleInclude(new Uri("avares://printman-desktop/"))
+        {
+            Source = new Uri("avares://printman-desktop/Themes/Icons.axaml")
+        });
         // Same theme dictionary that App.axaml merges (ThemeTests asserts App.axaml includes it).
         Resources.MergedDictionaries.Add(new Avalonia.Markup.Xaml.Styling.ResourceInclude(new Uri("avares://printman-desktop/"))
         {
@@ -29,12 +36,20 @@ public sealed class TestApp : Avalonia.Application
         });
     }
 
-    public static AppBuilder BuildAvaloniaApp() =>
-        AppBuilder.Configure<TestApp>()
-            .UseHeadless(new AvaloniaHeadlessPlatformOptions
-            {
-                UseHeadlessDrawing = true
-            });
+    /// <summary>Set to a folder to render real frames (Skia) for <c>ScreenshotTests</c>. Unset, drawing stays off and tests run fast.</summary>
+    internal static readonly string? ScreenshotDirectory = Environment.GetEnvironmentVariable("PRINTMAN_SHOTS_DIR");
+
+    public static AppBuilder BuildAvaloniaApp()
+    {
+        var builder = AppBuilder.Configure<TestApp>();
+        if (!string.IsNullOrEmpty(ScreenshotDirectory))
+        {
+            return builder
+                .UseSkia()
+                .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false });
+        }
+        return builder.UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = true });
+    }
 }
 
 internal sealed class FakeHttpMessageHandler(Func<HttpRequestMessage, HttpResponseMessage> responder) : HttpMessageHandler
@@ -57,13 +72,13 @@ public sealed class MainWindowUiTests
     {
         _tempConfigDir = Path.Combine(Path.GetTempPath(), $"printman-ui-tests-{Guid.NewGuid():N}");
         Directory.CreateDirectory(_tempConfigDir);
-        DesktopSettingsStore.OverrideConfigDirectory = _tempConfigDir;
+        SettingsStore.OverrideConfigDirectory = _tempConfigDir;
     }
 
     [ClassCleanup]
     public static void ClassCleanup()
     {
-        DesktopSettingsStore.OverrideConfigDirectory = null;
+        SettingsStore.OverrideConfigDirectory = null;
         if (_tempConfigDir != null && Directory.Exists(_tempConfigDir))
         {
             try { Directory.Delete(_tempConfigDir, recursive: true); } catch { }
@@ -122,25 +137,21 @@ public sealed class MainWindowUiTests
                 openedUrls.Add(url);
                 return true;
             });
-            var settings = new DesktopSettings
+            var settings = new Settings
             {
-                EnableSharing = true,
-                ShareAllPrinters = true,
-                EnableWebUi = true,
-                WebPort = port1,
-                RequirePin = true,
-                CustomPin = "246810",
-                AutoStartServer = false
+                Sharing = new SharingSettings { Enabled = true },
+                WebUi = new WebUiSettings { Enabled = true, Port = port1, RequirePin = true, Pin = "246810" },
+                General = new GeneralSettings { AutoStartServer = false }
             };
 
-            var window = new MainWindow(serverManager, presenter, settings);
+            var window = new MainWindow(serverManager, presenter, new SettingsService(settings));
             window.Show();
 
             try
             {
                 Assert.AreEqual(AppMetadata.WindowTitle, window.Title);
-                Assert.AreEqual(1060, window.Width);
-                Assert.AreEqual(750, window.Height);
+                Assert.AreEqual(1380, window.Width);
+                Assert.AreEqual(940, window.Height);
                 AssertNoDisallowedPunctuation(window.Title, "MainWindow.Title");
 
                 bool hasQuitButton = window.GetLogicalDescendants()
@@ -158,19 +169,15 @@ public sealed class MainWindowUiTests
                 var footerStatusText = window.FindControl<TextBlock>("FooterStatusText")!;
                 var footerDomainBtn = window.FindControl<Button>("FooterDomainLinkButton")!;
                 var webPanel = window.FindControl<Border>("WebConnectionPanel")!;
-                var idlePanel = window.FindControl<Border>("IdleInfoPanel")!;
                 var pinText = window.FindControl<TextBlock>("PinDisplayText")!;
                 var openWebBtn = window.FindControl<Button>("OpenWebUiButton")!;
                 var qrControl = window.FindControl<QrCodeControl>("LanQrCode")!;
-                var portBox = window.FindControl<TextBox>("WebPortTextBox")!;
-                var shareAllBox = window.FindControl<CheckBox>("ShareAllCheckBox")!;
-                var applyRestartBtn = window.FindControl<Button>("ApplyRestartButton")!;
 
                 Assert.AreEqual("Stopped", statusText.Text);
                 StringAssert.Contains(footerStatusText.Text, "Stopped");
                 AssertNoDisallowedPunctuation(footerStatusText.Text, "FooterStatusText (Stopped)");
-                Assert.IsTrue(idlePanel.IsVisible);
-                Assert.IsFalse(webPanel.IsVisible);
+                StringAssert.Contains(window.FindControl<SelectableTextBlock>("SingleLanUrlText")!.Text, "Start sharing");
+                Assert.IsFalse(window.FindControl<StackPanel>("PinDisplayBadge")!.IsVisible);
 
                 // Footer domain link opens official website
                 footerDomainBtn.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
@@ -187,10 +194,10 @@ public sealed class MainWindowUiTests
                 AssertNoDisallowedPunctuation(footerStatusText.Text, "FooterStatusText (Running)");
                 Assert.AreEqual("Stop Sharing", primaryBtn.Content?.ToString());
                 Assert.IsTrue(primaryBtn.IsEnabled);
-                Assert.IsFalse(idlePanel.IsVisible);
                 Assert.IsTrue(webPanel.IsVisible);
+                Assert.IsTrue(window.FindControl<StackPanel>("PinDisplayBadge")!.IsVisible);
                 Assert.AreEqual("246810", pinText.Text, "The PIN block holds only the digits.");
-                Assert.AreEqual("PIN:", window.FindControl<TextBlock>("PinLabelText")!.Text);
+                Assert.AreEqual("PIN", window.FindControl<TextBlock>("PinLabelText")!.Text);
                 Assert.IsTrue(openWebBtn.IsEnabled);
                 Assert.IsFalse(string.IsNullOrEmpty(qrControl.Value));
 
@@ -206,10 +213,10 @@ public sealed class MainWindowUiTests
                 CollectionAssert.Contains(openedUrls, serverManager.RuntimeInfo?.LocalUrl);
 
                 // Verify QR control measures and arranges cleanly with the generated matrix
-                qrControl.Measure(new Size(104, 104));
-                qrControl.Arrange(new Rect(0, 0, 104, 104));
-                Assert.AreEqual(104, qrControl.Bounds.Width);
-                Assert.AreEqual(104, qrControl.Bounds.Height);
+                qrControl.Measure(new Size(200, 200));
+                qrControl.Arrange(new Rect(0, 0, 200, 200));
+                Assert.AreEqual(200, qrControl.Bounds.Width);
+                Assert.AreEqual(200, qrControl.Bounds.Height);
 
                 // Confirm live Web UI endpoint responds
                 using var http = new HttpClient();
@@ -217,11 +224,16 @@ public sealed class MainWindowUiTests
                 WaitUntil(() => authStatusTask.IsCompleted, TimeSpan.FromSeconds(5));
                 StringAssert.Contains(authStatusTask.GetAwaiter().GetResult(), "\"authenticated\":true");
 
-                // Modify settings in UI -> Apply & Restart button appears in header
-                shareAllBox.IsChecked = false;
+                // Change the port in the settings beside the dashboard, then apply the restart.
+                var portBox = window.FindControl<TextBox>("WebPortTextBox")!;
+                var restartBar = window.FindControl<Border>("RestartBar")!;
+                var applyRestartBtn = window.FindControl<Button>("ApplyRestartButton")!;
+
                 portBox.Text = port2.ToString();
                 Dispatcher.UIThread.RunJobs();
-                Assert.IsTrue(applyRestartBtn.IsVisible);
+                portBox.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(InputElement.LostFocusEvent));
+                Dispatcher.UIThread.RunJobs();
+                Assert.IsTrue(restartBar.IsVisible);
 
                 applyRestartBtn.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
                 WaitUntil(
@@ -242,8 +254,8 @@ public sealed class MainWindowUiTests
                 StringAssert.Contains(footerStatusText.Text, "Stopped");
                 Assert.AreEqual("Start Sharing", primaryBtn.Content?.ToString());
                 Assert.IsTrue(primaryBtn.IsEnabled);
-                Assert.IsTrue(idlePanel.IsVisible);
-                Assert.IsFalse(webPanel.IsVisible);
+                StringAssert.Contains(window.FindControl<SelectableTextBlock>("SingleLanUrlText")!.Text, "Start sharing");
+                Assert.IsFalse(window.FindControl<StackPanel>("PinDisplayBadge")!.IsVisible);
                 Assert.IsFalse(openWebBtn.IsEnabled);
 
                 // Closing window hides to tray instead of closing permanently
@@ -272,16 +284,15 @@ public sealed class MainWindowUiTests
         {
             var serverManager = new DesktopServerManager();
             var presenter = new WebUiPresenter();
-            var settings = new DesktopSettings
+            var settings = new Settings
             {
-                EnableSharing = false,
-                EnableWebUi = true,
-                WebPort = busyPort,
-                RequirePin = false,
-                AutoStartServer = false
+                Sharing = new SharingSettings { Enabled = false },
+                WebUi = new WebUiSettings { Enabled = true, Port = busyPort, RequirePin = false },
+                General = new GeneralSettings { AutoStartServer = false }
             };
 
-            var window = new MainWindow(serverManager, presenter, settings);
+            var settingsService = new SettingsService(settings);
+            var window = new MainWindow(serverManager, presenter, settingsService);
             window.Show();
 
             try
@@ -290,7 +301,6 @@ public sealed class MainWindowUiTests
                 var statusText = window.FindControl<TextBlock>("StatusBadgeText")!;
                 var alertBanner = window.FindControl<Border>("AlertBanner")!;
                 var alertRetryBtn = window.FindControl<Button>("AlertRetryButton")!;
-                var portBox = window.FindControl<TextBox>("WebPortTextBox")!;
 
                 primaryBtn.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
 
@@ -301,8 +311,8 @@ public sealed class MainWindowUiTests
                 Assert.IsTrue(alertBanner.IsVisible);
                 Assert.IsTrue(alertRetryBtn.IsVisible);
 
-                // Change to a free port and click Retry in the alert banner
-                portBox.Text = freePort.ToString();
+                // Change to a free port and click Retry in the alert banner.
+                settingsService.Update(s => s.WebUi.Port = freePort);
                 Dispatcher.UIThread.RunJobs();
                 alertRetryBtn.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
 
@@ -330,17 +340,14 @@ public sealed class MainWindowUiTests
         {
             var serverManager = new DesktopServerManager();
             var presenter = new WebUiPresenter();
-            var settings = new DesktopSettings
+            var settings = new Settings
             {
-                EnableSharing = false,
-                EnableWebUi = true,
-                WebPort = port,
-                RequirePin = true,
-                CustomPin = "12", // too short: contract is 4-8 characters
-                AutoStartServer = false
+                Sharing = new SharingSettings { Enabled = false },
+                WebUi = new WebUiSettings { Enabled = true, Port = port, RequirePin = true, Pin = "12" },
+                General = new GeneralSettings { AutoStartServer = false }
             };
 
-            var window = new MainWindow(serverManager, presenter, settings);
+            var window = new MainWindow(serverManager, presenter, new SettingsService(settings));
             window.Show();
 
             try
@@ -367,7 +374,7 @@ public sealed class MainWindowUiTests
     }
 
     [TestMethod]
-    public async Task SharedPrintersPanel_RendersMultiplePrintersCompactlyAndSwitchesHost()
+    public async Task PrinterList_ShowsIppAddressesWhileSharing_AndSwitchesHost()
     {
         if (OperatingSystem.IsWindows())
         {
@@ -383,35 +390,24 @@ public sealed class MainWindowUiTests
         await Session.Dispatch(() =>
         {
             var serverManager = new DesktopServerManager();
+            var names = new[] { "Brother HL-L2320D", "HP LaserJet Pro", "Canon PIXMA", "Microsoft Print to PDF" };
+            typeof(DesktopServerManager)
+                .GetProperty(nameof(DesktopServerManager.InstalledPrinters))!
+                .GetSetMethod(nonPublic: true)!
+                .Invoke(serverManager, [names.Select(n => new PrinterInfo { Name = n }).ToList()]);
             var presenter = new WebUiPresenter();
-            var settings = new DesktopSettings
+            var settings = new Settings
             {
-                EnableSharing = true,
-                EnableWebUi = true,
-                WebPort = 5000,
-                RequirePin = false,
-                AutoStartServer = false
+                Sharing = new SharingSettings { Enabled = true, SelectedPrinters = names.ToList() },
+                WebUi = new WebUiSettings { Enabled = true, Port = 5000, RequirePin = false },
+                General = new GeneralSettings { AutoStartServer = false }
             };
 
-            var window = new MainWindow(serverManager, presenter, settings);
+            var window = new MainWindow(serverManager, presenter, new SettingsService(settings));
             window.Show();
 
             try
             {
-                var enableSharingBox = window.FindControl<CheckBox>("EnableSharingCheckBox")!;
-                var shareAllBox = window.FindControl<CheckBox>("ShareAllCheckBox")!;
-                var printersListPanel = window.FindControl<StackPanel>("PrintersListPanel")!;
-
-                enableSharingBox.IsChecked = false;
-                Dispatcher.UIThread.RunJobs();
-                Assert.IsFalse(shareAllBox.IsEnabled);
-                Assert.IsFalse(printersListPanel.IsEnabled);
-
-                enableSharingBox.IsChecked = true;
-                Dispatcher.UIThread.RunJobs();
-                Assert.IsTrue(shareAllBox.IsEnabled);
-                Assert.IsTrue(printersListPanel.IsEnabled);
-
                 var runtimeInfo = new ServerRuntimeInfo
                 {
                     WebUiEnabled = true,
@@ -476,24 +472,22 @@ public sealed class MainWindowUiTests
                 window.PreviewConnectionInfo(runtimeInfo);
                 Dispatcher.UIThread.RunJobs();
 
-                var sharedPanel = window.FindControl<Border>("SharedPrintersPanel")!;
-                var countText = window.FindControl<TextBlock>("SharedPrintersCountText")!;
-                var headerText = window.FindControl<TextBlock>("SharedPrintersHeaderText")!;
-                var linksPanel = window.FindControl<StackPanel>("SharedPrintersLinksPanel")!;
+                var linksPanel = window.FindControl<StackPanel>("PrintersListPanel")!;
                 var hostPanel = window.FindControl<StackPanel>("IppHostSelectorPanel")!;
                 var hostSelector = window.FindControl<ComboBox>("IppHostSelector")!;
                 var singleLanUrlBorder = window.FindControl<Border>("SingleLanUrlBorder")!;
                 var lanUrlSelector = window.FindControl<ComboBox>("LanUrlSelector")!;
 
-                Assert.IsTrue(sharedPanel.IsVisible);
-                Assert.AreEqual("4 printers", countText.Text);
-                AssertNoDisallowedPunctuation(headerText.Text, "SharedPrintersHeaderText");
-                Assert.AreEqual(4, linksPanel.Children.Count);
+                // One list: four rows, each ticked printer shows its IPP address and a status tag.
+                Assert.AreEqual(4, linksPanel.GetLogicalDescendants().OfType<CheckBox>().Count());
+                Assert.AreEqual("4 of 4 printers shared", window.FindControl<TextBlock>("PrinterSummaryText")!.Text);
+                var tags = linksPanel.GetLogicalDescendants().OfType<TextBlock>().Where(t => t.Text == "Shared").ToList();
+                Assert.AreEqual(4, tags.Count);
                 Assert.IsTrue(hostPanel.IsVisible);
                 Assert.IsTrue(singleLanUrlBorder.IsVisible);
                 Assert.IsFalse(lanUrlSelector.IsVisible);
 
-                var initialUrls = linksPanel.GetLogicalDescendants().OfType<SelectableTextBlock>().Select(b => b.Text).ToList();
+                var initialUrls = linksPanel.GetLogicalDescendants().OfType<SelectableTextBlock>().Where(b => b.IsVisible).Select(b => b.Text).ToList();
                 Assert.AreEqual(4, initialUrls.Count);
                 foreach (var u in initialUrls)
                 {
@@ -503,7 +497,7 @@ public sealed class MainWindowUiTests
                 hostSelector.SelectedIndex = 1;
                 Dispatcher.UIThread.RunJobs();
 
-                var switchedUrls = linksPanel.GetLogicalDescendants().OfType<SelectableTextBlock>().Select(b => b.Text).ToList();
+                var switchedUrls = linksPanel.GetLogicalDescendants().OfType<SelectableTextBlock>().Where(b => b.IsVisible).Select(b => b.Text).ToList();
                 Assert.AreEqual(4, switchedUrls.Count);
                 foreach (var u in switchedUrls)
                 {
@@ -605,7 +599,7 @@ public sealed class MainWindowUiTests
                 () => "2.1.1");
 
             var serverManager = new DesktopServerManager();
-            var mainWindow = new MainWindow(serverManager, presenter, new DesktopSettings(), updateChecker);
+            var mainWindow = new MainWindow(serverManager, presenter, new SettingsService(new Settings()), updateChecker);
             var about = new AboutWindow(presenter, updateChecker);
             mainWindow.Show();
             about.Show(mainWindow);
@@ -671,6 +665,80 @@ public sealed class MainWindowUiTests
     }
 
     [TestMethod]
+    public async Task ActivityFeed_AppendsSelectableLines_AndClearRestoresEmptyState()
+    {
+        await Session.Dispatch(() =>
+        {
+            var serverManager = new DesktopServerManager();
+            var window = new MainWindow(serverManager, new WebUiPresenter(), new SettingsService(new Settings()));
+            window.Show();
+
+            try
+            {
+                var logPanel = window.FindControl<StackPanel>("ActivityLogPanel")!;
+                var emptyText = window.FindControl<TextBlock>("ActivityEmptyText")!;
+                var copyButton = window.FindControl<Button>("ActivityCopyButton")!;
+                var clearButton = window.FindControl<Button>("ActivityClearButton")!;
+                var append = typeof(MainWindow).GetMethod("AppendActivityEvent", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+                Assert.IsNotNull(append, "AppendActivityEvent must exist on MainWindow.");
+
+                Assert.IsTrue(emptyText.IsVisible, "The empty placeholder shows before any event.");
+                Assert.IsFalse(copyButton.IsEnabled, "Copy is disabled with an empty log.");
+                Assert.IsFalse(clearButton.IsEnabled, "Clear is disabled with an empty log.");
+
+                for (int i = 0; i < 3; i++)
+                {
+                    append.Invoke(window, [new PrintEvent { Type = "completed", Message = $"Job {i} finished" }]);
+                }
+                Dispatcher.UIThread.RunJobs();
+
+                Assert.AreEqual(3, logPanel.Children.Count);
+                Assert.IsFalse(emptyText.IsVisible, "The empty placeholder hides once an event arrives.");
+                Assert.IsTrue(copyButton.IsEnabled);
+                Assert.IsTrue(clearButton.IsEnabled);
+
+                var lines = logPanel.Children.OfType<SelectableTextBlock>().ToList();
+                Assert.AreEqual(3, lines.Count, "Every activity line is selectable text.");
+                foreach (var line in lines)
+                {
+                    Assert.AreEqual(11, line.FontSize);
+                    Assert.AreEqual(TextWrapping.Wrap, line.TextWrapping);
+                }
+                StringAssert.Contains(lines[0].Text!, "Job 0 finished");
+
+                // The feed keeps at most 40 lines.
+                for (int i = 3; i < 60; i++)
+                {
+                    append.Invoke(window, [new PrintEvent { Type = "completed", Message = $"Job {i} finished" }]);
+                }
+                Dispatcher.UIThread.RunJobs();
+                Assert.AreEqual(40, logPanel.Children.Count, "The activity feed is capped at 40 lines.");
+
+                clearButton.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+                Dispatcher.UIThread.RunJobs();
+
+                Assert.AreEqual(0, logPanel.Children.Count, "Clear removes every activity line.");
+                Assert.IsTrue(emptyText.IsVisible, "Clear restores the empty placeholder.");
+                Assert.IsFalse(copyButton.IsEnabled, "Copy is disabled again after Clear.");
+                Assert.IsFalse(clearButton.IsEnabled, "Clear is disabled again after Clear.");
+
+                // A new event after Clear brings the feed back.
+                append.Invoke(window, [new PrintEvent { Type = "queued", Message = "Spooling" }]);
+                Dispatcher.UIThread.RunJobs();
+                Assert.AreEqual(1, logPanel.Children.Count);
+                Assert.IsFalse(emptyText.IsVisible);
+                Assert.IsTrue(clearButton.IsEnabled);
+            }
+            finally
+            {
+                window.MarkQuitting();
+                window.Close();
+                serverManager.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            }
+        }, CancellationToken.None);
+    }
+
+    [TestMethod]
     public async Task TrayMenu_UsesOpenPrintman_HidesPinValue_AndIncludesAbout()
     {
         await Session.Dispatch(() =>
@@ -702,6 +770,7 @@ public sealed class MainWindowUiTests
             }
 
             CollectionAssert.Contains(headers, "Open Printman");
+            CollectionAssert.DoesNotContain(headers, "Settings...");
             CollectionAssert.DoesNotContain(headers, "Open Setup & Status");
             CollectionAssert.Contains(headers, "Copy PIN");
             CollectionAssert.Contains(headers, "Check for Updates");
@@ -721,53 +790,5 @@ public sealed class MainWindowUiTests
 
         Assert.IsNull(QrCodeGenerator.Encode(""));
         Assert.IsNull(QrCodeGenerator.Encode(new string('a', 400)));
-    }
-
-    [TestMethod]
-    public void DesktopSettingsStore_RoundTripsAndHandlesCorruptFile()
-    {
-        var originalDir = DesktopSettingsStore.OverrideConfigDirectory;
-        var tempDir = Path.Combine(Path.GetTempPath(), $"printman-settings-test-{Guid.NewGuid():N}");
-        try
-        {
-            DesktopSettingsStore.OverrideConfigDirectory = tempDir;
-
-            var loadedMissing = DesktopSettingsStore.Load();
-            Assert.IsTrue(loadedMissing.EnableSharing);
-            Assert.AreEqual(5000, loadedMissing.WebPort);
-
-            var saved = new DesktopSettings
-            {
-                EnableSharing = true,
-                ShareAllPrinters = false,
-                SelectedPrinters = ["Printer A", "Printer B"],
-                EnableWebUi = true,
-                WebPort = 5050,
-                RequirePin = true,
-                CustomPin = "654321",
-                AutoStartServer = true,
-                KeepCache = true
-            };
-            DesktopSettingsStore.Save(saved);
-
-            var reloaded = DesktopSettingsStore.Load();
-            CollectionAssert.AreEqual(new[] { "Printer A", "Printer B" }, reloaded.SelectedPrinters);
-            Assert.AreEqual(5050, reloaded.WebPort);
-            Assert.AreEqual("654321", reloaded.CustomPin);
-            Assert.IsTrue(reloaded.AutoStartServer);
-            Assert.IsTrue(reloaded.KeepCache);
-
-            File.WriteAllText(DesktopSettingsStore.GetConfigPath(), "{ invalid json");
-            var fallback = DesktopSettingsStore.Load();
-            Assert.AreEqual(5000, fallback.WebPort);
-        }
-        finally
-        {
-            DesktopSettingsStore.OverrideConfigDirectory = originalDir;
-            if (Directory.Exists(tempDir))
-            {
-                try { Directory.Delete(tempDir, recursive: true); } catch { }
-            }
-        }
     }
 }

@@ -11,6 +11,7 @@ using Printman.Core.Models;
 using Printman.Desktop.Services;
 using Printman.Desktop.Themes;
 using Printman.Desktop.Views;
+using Printman.Services;
 
 namespace Printman.Desktop.Tests;
 
@@ -34,6 +35,8 @@ public sealed class ThemeTests
         (ThemeKeys.AlertInfoForeground, ThemeKeys.AlertInfoBackground),
         (ThemeKeys.AlertWarningForeground, ThemeKeys.AlertWarningBackground),
         (ThemeKeys.AlertErrorForeground, ThemeKeys.AlertErrorBackground),
+        (ThemeKeys.LaneNativeAccent, ThemeKeys.LaneNativeTint),
+        (ThemeKeys.LaneWebAccent, ThemeKeys.LaneWebTint),
         (ThemeKeys.QrForeground, ThemeKeys.QrBackground)
     ];
 
@@ -147,7 +150,7 @@ public sealed class ThemeTests
         await Session.Dispatch(() =>
         {
             var serverManager = new DesktopServerManager();
-            var window = new MainWindow(serverManager, new WebUiPresenter(), new DesktopSettings());
+            var window = new MainWindow(serverManager, new WebUiPresenter(), new SettingsService(new Settings()));
             window.Show();
             try
             {
@@ -177,12 +180,12 @@ public sealed class ThemeTests
     }
 
     [TestMethod]
-    public async Task SharedPrinterCards_FollowThemeVariant()
+    public async Task LaneChips_FollowThemeVariant()
     {
         await Session.Dispatch(() =>
         {
             var serverManager = new DesktopServerManager();
-            var window = new MainWindow(serverManager, new WebUiPresenter(), new DesktopSettings());
+            var window = new MainWindow(serverManager, new WebUiPresenter(), new SettingsService(new Settings()));
             window.Show();
             try
             {
@@ -206,7 +209,7 @@ public sealed class ThemeTests
                 });
                 Dispatcher.UIThread.RunJobs();
 
-                var card = window.FindControl<StackPanel>("SharedPrintersLinksPanel")!.Children.OfType<Border>().Single();
+                var card = window.FindControl<Border>("NativeChip")!; // The live chip takes the lane tint and border.
 
                 window.RequestedThemeVariant = ThemeVariant.Light;
                 Dispatcher.UIThread.RunJobs();

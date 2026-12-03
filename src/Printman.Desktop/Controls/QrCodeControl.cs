@@ -73,9 +73,11 @@ public sealed class QrCodeControl : Avalonia.Controls.Control
         const int quietZone = 2;
         int total = modules + quietZone * 2;
         double side = Math.Min(bounds.Width, bounds.Height);
-        double cell = side / total;
-        double offsetX = (bounds.Width - side) / 2.0;
-        double offsetY = (bounds.Height - side) / 2.0;
+        // Whole-pixel modules keep the edges crisp. The code is centered in the leftover space.
+        double cell = Math.Max(1, Math.Floor(side / total));
+        double drawn = cell * total;
+        double offsetX = Math.Round((bounds.Width - drawn) / 2.0);
+        double offsetY = Math.Round((bounds.Height - drawn) / 2.0);
 
         for (int y = 0; y < modules; y++)
         {
@@ -86,8 +88,8 @@ public sealed class QrCodeControl : Avalonia.Controls.Control
                     var rect = new Rect(
                         offsetX + (x + quietZone) * cell,
                         offsetY + (y + quietZone) * cell,
-                        Math.Ceiling(cell),
-                        Math.Ceiling(cell));
+                        cell,
+                        cell);
                     context.FillRectangle(foreground, rect);
                 }
             }

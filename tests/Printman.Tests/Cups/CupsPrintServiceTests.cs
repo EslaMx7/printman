@@ -57,6 +57,22 @@ public sealed class CupsPrintServiceTests
     }
 
     [TestMethod]
+    public async Task PrintAsync_Monochrome_IsSentEvenWhenPrinterReportsNoColor()
+    {
+        using var fx = new Fixture(color: false);
+        await fx.PrintAsync(new PrintJobRequest { FilePath = fx.Doc(), ColorMode = PrintColorMode.Monochrome });
+        Assert.AreEqual("monochrome", fx.SentJob.Get("print-color-mode")!.First!.AsString());
+
+        fx.Server.Requests.Clear();
+        await fx.PrintAsync(new PrintJobRequest { FilePath = fx.Doc(), ColorMode = PrintColorMode.Color });
+        Assert.IsNull(fx.SentJob.Get("print-color-mode"), "Color stays off for a printer without color support.");
+
+        fx.Server.Requests.Clear();
+        await fx.PrintAsync(new PrintJobRequest { FilePath = fx.Doc(), ColorMode = PrintColorMode.Default });
+        Assert.IsNull(fx.SentJob.Get("print-color-mode"));
+    }
+
+    [TestMethod]
     public async Task PrintAsync_SubmitsOriginalDocument_WithJobTemplate()
     {
         using var fx = new Fixture();
