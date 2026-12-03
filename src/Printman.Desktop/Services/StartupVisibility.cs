@@ -15,6 +15,25 @@ public static class StartupVisibility
         options.Minimized || settings.General.StartMinimized;
 
     /// <summary>
+    /// Hands the main window to the desktop lifetime, unless the start is hidden.
+    /// Avalonia shows <c>ClassicDesktopStyleApplicationLifetime.MainWindow</c> by itself when the app
+    /// finishes starting. Assigning it on a hidden start made the window open anyway (the Windows bug
+    /// where "Start minimized to the tray" had no effect). On a hidden start the window stays unassigned.
+    /// The app uses <c>ShutdownMode.OnExplicitShutdown</c>, so it needs no main window to stay alive.
+    /// </summary>
+    public static void AttachMainWindow(
+        Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime desktop,
+        Views.MainWindow window,
+        StartupOptions options,
+        Settings settings)
+    {
+        if (!IsHiddenStartRequested(options, settings))
+        {
+            desktop.MainWindow = window;
+        }
+    }
+
+    /// <summary>
     /// Shows the window unless the start is hidden. Returns true when the window stays hidden.
     /// Windows and macOS decide at once. Linux keeps the window hidden while the D-Bus check runs
     /// on a pool thread, then shows it when no tray host exists. The check never blocks the UI

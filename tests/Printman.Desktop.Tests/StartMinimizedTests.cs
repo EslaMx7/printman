@@ -816,6 +816,7 @@ public sealed class StartMinimizedTests
         }
         finally
         {
+            window.MarkQuitting();
             window.Close();
             serverManager.DisposeAsync().AsTask().GetAwaiter().GetResult();
         }
@@ -883,6 +884,8 @@ public sealed class StartMinimizedTests
             }
             finally
             {
+                window.MarkQuitting();
+                window.Close();
                 serverManager.DisposeAsync().AsTask().GetAwaiter().GetResult();
             }
         }, CancellationToken.None);
@@ -915,12 +918,15 @@ public sealed class StartMinimizedTests
                 var window2 = new MainWindow(serverManager, new WebUiPresenter(), settings);
                 window2.Show();
                 var before = changes;
+                window2.MarkQuitting();
                 window2.Close();
                 Dispatcher.UIThread.RunJobs();
                 Assert.AreEqual(before, changes, "Closing with no edits does not save.");
             }
             finally
             {
+                window.MarkQuitting();
+                window.Close();
                 serverManager.DisposeAsync().AsTask().GetAwaiter().GetResult();
             }
         }, CancellationToken.None);
@@ -960,8 +966,60 @@ public sealed class StartMinimizedTests
             }
             finally
             {
+                window.MarkQuitting();
+                window.Close();
                 serverManager.DisposeAsync().AsTask().GetAwaiter().GetResult();
             }
         }, CancellationToken.None);
+    }
+
+    [TestMethod]
+    [DataRow(false, true, false, DisplayName = "Saved setting")]
+    [DataRow(true, false, false, DisplayName = "CLI flag")]
+    [DataRow(true, true, false, DisplayName = "Both")]
+    [DataRow(false, false, true, DisplayName = "Neither: normal start")]
+    public async Task HiddenStart_DoesNotHandTheWindowToTheLifetime_BecauseAvaloniaWouldShowIt(
+        bool cliFlag, bool savedSetting, bool windowIsAttached)
+    {
+        // Regression: Avalonia shows ClassicDesktopStyleApplicationLifetime.MainWindow when the app finishes
+        // starting. App assigned it unconditionally, so "Start minimized to the tray" still opened the window
+        // on Windows. A hidden start must leave MainWindow unassigned.
+        await Session.Dispatch(() =>
+        {
+            var serverManager = new DesktopServerManager();
+            var window = new MainWindow(serverManager, new WebUiPresenter(), new SettingsService(new Settings()));
+            using var lifetime = new Avalonia.Controls.ApplicationLifetimes.ClassicDesktopStyleApplicationLifetime();
+            try
+            {
+                var settings = new Settings { General = new GeneralSettings { StartMinimized = savedSetting } };
+                var options = StartupOptions.Parse(cliFlag ? ["--minimized"] : []);
+
+                StartupVisibility.AttachMainWindow(lifetime, window, options, settings);
+
+                Assert.AreEqual(windowIsAttached, lifetime.MainWindow is not null);
+                Assert.IsFalse(window.IsVisible, "Attaching never shows the window itself.");
+            }
+            finally
+            {
+                window.MarkQuitting();
+                window.Close();
+                serverManager.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            }
+        }, CancellationToken.None);
+    }
+
+    [TestMethod]
+    public void App_NeverAssignsTheMainWindowDirectly()
+    {
+        // Guards the root cause: only StartupVisibility may assign the lifetime's MainWindow.
+        var dir = AppContext.BaseDirectory;
+        string? file = null;
+        for (var d = new DirectoryInfo(dir); d is not null && file is null; d = d.Parent)
+        {
+            var candidate = Path.Combine(d.FullName, "src", "Printman.Desktop", "App.axaml.cs");
+            if (File.Exists(candidate)) file = candidate;
+        }
+        Assert.IsNotNull(file, "App.axaml.cs not found.");
+        StringAssert.DoesNotMatch(File.ReadAllText(file), new System.Text.RegularExpressions.Regex(@"desktop\.MainWindow\s*="));
     }
 }
