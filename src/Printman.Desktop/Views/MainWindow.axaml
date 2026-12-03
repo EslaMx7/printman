@@ -8,9 +8,9 @@
         Title="{loc:Loc Main_WindowTitle}"
         Icon="avares://printman-desktop/Assets/app-icon.png"
         Width="1380"
-        Height="900"
+        Height="940"
         MinWidth="1200"
-        MinHeight="840"
+        MinHeight="900"
         WindowStartupLocation="CenterScreen">
 
     <Window.Styles>

@@ -783,7 +783,7 @@ public sealed class MainWindowSettingsUiTests
     public Task Layout_GeneralIsAtTheBottom_LanesSplitEvenly_ActivityBandIsFixed() => WithWindow(new Settings(), (window, _, _) =>
     {
         window.Width = 1380;
-        window.Height = 900;
+        window.Height = 940;
         Dispatcher.UIThread.RunJobs();
         window.UpdateLayout();
 
@@ -988,9 +988,9 @@ public sealed class MainWindowSettingsUiTests
     public Task DefaultAndMinimumSize_FitTheContent_WithSpare() => WithWindow(new Settings(), (window, _, _) =>
     {
         Assert.AreEqual(1380, window.Width);
-        Assert.AreEqual(900, window.Height);
+        Assert.AreEqual(940, window.Height);
         Assert.AreEqual(1200, window.MinWidth);
-        Assert.AreEqual(840, window.MinHeight);
+        Assert.AreEqual(900, window.MinHeight);
 
         var scroller = window.FindControl<ScrollViewer>("RootScroller")!;
         foreach (var (w, h) in new[] { (window.Width, window.Height), (window.MinWidth, window.MinHeight) })
@@ -1019,6 +1019,6 @@ public sealed class MainWindowSettingsUiTests
         Assert.AreEqual(native.Bounds.Height, web.Bounds.Height, 0.5, "Both lanes share one row height.");
         var body = window.FindControl<Control>("WebBody")!;
         var free = web.Bounds.Height - (body.TranslatePoint(new Point(0, body.Bounds.Height), web)!.Value.Y) - 14;
-        Assert.IsTrue(free is >= -0.5 and <= 150, "The browser lane fills its height with at most 150px spare (the window adds headroom): " + free);
+        Assert.IsTrue(free is >= -0.5 and <= 200, "The browser lane fills its height with at most 200px spare (the window adds headroom): " + free);
     });
 }
