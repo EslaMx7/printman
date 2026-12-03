@@ -46,7 +46,7 @@ Turn any USB printer into a **native Wi-Fi printer** for iPhone, iPad, Android, 
 ## 🖥️ Printman Desktop Highlights
 
 - **System Tray & Menu Bar App:** Lives quietly in the background on Windows, macOS, and Linux with instant tray actions (`Open Printman`, `Start Sharing` / `Stop Sharing`, `Open Web UI`, `Copy PIN`, `Check for Updates`, and `Quit`).
-- **Two Print Lanes:** **Native printing** (AirPrint and Mopria) with a tick-one-by-one printer checklist and live refresh, and **Browser printing** (web page and QR code). Each lane has its own switch, and Start Sharing runs the lanes that are on.
+- **Two Print Lanes:** **Native Wireless Printing** (AirPrint and Mopria) with a tick-one-by-one printer checklist and live refresh, and **Browser printing** (web page and QR code). Each lane has its own switch, and Start Sharing runs the lanes that are on.
 - **QR Code, PIN & Browser Web UI:** Built-in LAN Web UI with instant QR code, masked tray PIN (`Copy PIN` without exposing digits on screen), and `Open Web UI` in your default browser.
 - **IPP Addresses in the Printer List:** Each shared printer shows its IPP address with one-click `Copy URL`, plus a host selector across LAN IPs and `.local` mDNS hostnames.
 - **Live Activity & Startup Diagnostics:** Real-time print job activity log plus actionable Windows firewall or Linux/macOS CUPS setup guidance.

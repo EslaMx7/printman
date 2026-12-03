@@ -185,6 +185,7 @@ public sealed class AutomationIdTests
             }
             finally
             {
+                window.MarkQuitting();
                 window.Close();
                 serverManager.DisposeAsync().AsTask().GetAwaiter().GetResult();
             }

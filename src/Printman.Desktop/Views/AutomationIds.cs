@@ -29,6 +29,7 @@ public static class AutomationIds
     public const string MainLanUrlSelector = "main.lan-url.selector";
     public const string MainLanUrlText = "main.lan-url.text";
     public const string MainCopyLanUrl = "main.lan-url.copy";
+    public const string MainOpenLanUrl = "main.lan-url.open";
     public const string MainPinDisplay = "main.pin.display";
     public const string MainCopyPin = "main.pin.copy";
     public const string MainIppHostSelector = "main.shared-printers.host-selector";
@@ -53,6 +54,7 @@ public static class AutomationIds
     // Settings section: General group
     public const string SettingsStartMinimized = "settings.general.start-minimized";
     public const string SettingsAutoStart = "settings.general.auto-start";
+    public const string SettingsMinimizeToTray = "settings.general.minimize-to-tray";
 
     // Settings section: Printing group
     public const string SettingsForceMonochrome = "settings.printing.force-monochrome";

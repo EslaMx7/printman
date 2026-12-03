@@ -10,7 +10,7 @@
         Width="1300"
         Height="780"
         MinWidth="1120"
-        MinHeight="680"
+        MinHeight="760"
         WindowStartupLocation="CenterScreen">
 
     <Window.Styles>
@@ -43,7 +43,8 @@
 
     <ScrollViewer x:Name="RootScroller" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
     <Border Padding="20" MinHeight="{Binding #RootScroller.Viewport.Height}">
-    <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="12">
+    <!-- Rows: header, alerts, lanes (take the extra height), activity (fixed band), General, footer. -->
+    <Grid RowDefinitions="Auto,Auto,*,Auto,Auto,Auto">
 
         <!-- Header Bar: Status & Collected Server Lifecycle Actions -->
         <Border Grid.Row="0"
@@ -124,9 +125,9 @@
             </Grid>
         </Border>
 
-        <!-- Diagnostics / Notice Banner -->
-        <StackPanel Grid.Row="1" Spacing="12">
+        <StackPanel Grid.Row="1">
         <Border x:Name="AlertBanner"
+                Margin="0,12,0,0"
                 IsVisible="False"
                 Padding="14,10"
                 CornerRadius="8"
@@ -161,9 +162,8 @@
                 </StackPanel>
             </Grid>
         </Border>
-
-        <!-- Restart sharing to apply bar -->
         <Border x:Name="RestartBar"
+                Margin="0,12,0,0"
                 AutomationProperties.AutomationId="{x:Static views:AutomationIds.SettingsRestartBar}"
                 IsVisible="False"
                 Padding="12,8"
@@ -186,11 +186,12 @@
                         Click="OnApplyRestartClick" />
             </Grid>
         </Border>
+        </StackPanel>
 
-        <!-- Two print lanes. Native printing on the left (about 60 percent). Browser printing and General on the right. -->
-        <Grid ColumnDefinitions="3*,2*" ColumnSpacing="12">
+        <!-- Two print lanes, 50 and 50. The lanes take the extra window height. -->
+        <Grid Grid.Row="2" Margin="0,12,0,0" ColumnDefinitions="*,*" ColumnSpacing="12">
 
-            <!-- Native printing lane -->
+            <!-- Native wireless printing lane -->
             <Border AutomationProperties.AutomationId="{x:Static views:AutomationIds.SettingsGroupNative}"
                     Grid.Column="0"
                     CornerRadius="10"
@@ -200,8 +201,8 @@
                     Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}">
                 <Grid RowDefinitions="4,*">
                     <Border Grid.Row="0" Background="{DynamicResource LaneNativeAccentBrush}" />
-                    <StackPanel Grid.Row="1" Margin="14" Spacing="10">
-                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                    <Grid Grid.Row="1" Margin="14" RowDefinitions="Auto,*" RowSpacing="10">
+                        <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="12">
                             <StackPanel Grid.Column="0" Spacing="2">
                                 <TextBlock Text="{loc:Loc Lane_NativeTitle}"
                                            FontSize="16"
@@ -220,26 +221,27 @@
                                           OnContent="{loc:Loc Lane_On}"
                                           OffContent="{loc:Loc Lane_Off}"
                                           VerticalAlignment="Top"
-                                          IsCheckedChanged="OnSettingChanged">
-                            </ToggleSwitch>
+                                          IsCheckedChanged="OnSettingChanged" />
                         </Grid>
 
-                        <StackPanel x:Name="NativeBody" Spacing="10">
-                            <TextBlock Text="{loc:Loc Lane_NativeDevices}"
+                        <Grid x:Name="NativeBody" Grid.Row="1" RowDefinitions="Auto,*,Auto" RowSpacing="10">
+                            <TextBlock Grid.Row="0"
+                                       Text="{loc:Loc Lane_NativeDevices}"
                                        FontSize="12"
                                        Foreground="{DynamicResource LaneNativeAccentBrush}" />
 
-                            <!-- The one printer list. Each row has a checkbox, a status tag, and the IPP address while sharing. -->
-                            <Border CornerRadius="8"
+                            <!-- The one printer list. It grows with the window and scrolls inside the lane. -->
+                            <Border Grid.Row="1"
+                                    CornerRadius="8"
                                     BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
                                     BorderThickness="1"
                                     Background="{DynamicResource SystemControlPageBackgroundChromeLowBrush}">
-                                <ScrollViewer MaxHeight="230" VerticalScrollBarVisibility="Auto">
+                                <ScrollViewer VerticalScrollBarVisibility="Auto">
                                     <StackPanel x:Name="PrintersListPanel" />
                                 </ScrollViewer>
                             </Border>
 
-                            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
+                            <Grid Grid.Row="2" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
                                 <TextBlock x:Name="PrinterSummaryText"
                                            Grid.Column="0"
                                            FontSize="12"
@@ -272,50 +274,50 @@
                                         Padding="10,4"
                                         Click="OnRefreshPrintersClick" />
                             </Grid>
-                        </StackPanel>
-                    </StackPanel>
+                        </Grid>
+                    </Grid>
                 </Grid>
             </Border>
 
-            <!-- Right column: browser printing lane, then General -->
-            <StackPanel Grid.Column="1" Spacing="12">
+            <!-- Browser printing lane -->
+            <Border x:Name="WebConnectionPanel"
+                    AutomationProperties.AutomationId="{x:Static views:AutomationIds.SettingsGroupWeb}"
+                    Grid.Column="1"
+                    CornerRadius="10"
+                    ClipToBounds="True"
+                    BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
+                    BorderThickness="1"
+                    Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}">
+                <Grid RowDefinitions="4,*">
+                    <Border Grid.Row="0" Background="{DynamicResource LaneWebAccentBrush}" />
+                    <StackPanel Grid.Row="1" Margin="14" Spacing="12">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                            <StackPanel Grid.Column="0" Spacing="2">
+                                <TextBlock Text="{loc:Loc Lane_WebTitle}"
+                                           FontSize="16"
+                                           FontWeight="SemiBold"
+                                           Foreground="{DynamicResource LaneWebAccentBrush}" />
+                                <TextBlock Text="{loc:Loc Lane_WebHelp}"
+                                           TextWrapping="Wrap"
+                                           FontSize="12.5"
+                                           Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
+                            </StackPanel>
+                            <ToggleSwitch x:Name="EnableWebUiCheckBox"
+                                          Classes="webLane"
+                                          AutomationProperties.AutomationId="{x:Static views:AutomationIds.SettingsWebUiEnabled}"
+                                          AutomationProperties.Name="{loc:Loc A11y_EnableWebUi}"
+                                          Grid.Column="1"
+                                          OnContent="{loc:Loc Lane_On}"
+                                          OffContent="{loc:Loc Lane_Off}"
+                                          VerticalAlignment="Top"
+                                          IsCheckedChanged="OnSettingChanged" />
+                        </Grid>
 
-                <!-- Browser printing lane -->
-                <Border x:Name="WebConnectionPanel"
-                        AutomationProperties.AutomationId="{x:Static views:AutomationIds.SettingsGroupWeb}"
-                        CornerRadius="10"
-                        ClipToBounds="True"
-                        BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
-                        BorderThickness="1"
-                        Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}">
-                    <Grid RowDefinitions="4,*">
-                        <Border Grid.Row="0" Background="{DynamicResource LaneWebAccentBrush}" />
-                        <StackPanel Grid.Row="1" Margin="14" Spacing="10">
-                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                                <StackPanel Grid.Column="0" Spacing="2">
-                                    <TextBlock Text="{loc:Loc Lane_WebTitle}"
-                                               FontSize="16"
-                                               FontWeight="SemiBold"
-                                               Foreground="{DynamicResource LaneWebAccentBrush}" />
-                                    <TextBlock Text="{loc:Loc Lane_WebHelp}"
-                                               TextWrapping="Wrap"
-                                               FontSize="12.5"
-                                               Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
-                                </StackPanel>
-                                <ToggleSwitch x:Name="EnableWebUiCheckBox"
-                                              Classes="webLane"
-                                              AutomationProperties.AutomationId="{x:Static views:AutomationIds.SettingsWebUiEnabled}"
-                                              AutomationProperties.Name="{loc:Loc A11y_EnableWebUi}"
-                                              Grid.Column="1"
-                                              OnContent="{loc:Loc Lane_On}"
-                                              OffContent="{loc:Loc Lane_Off}"
-                                              VerticalAlignment="Top"
-                                              IsCheckedChanged="OnSettingChanged">
-                                </ToggleSwitch>
-                            </Grid>
+                        <!-- One switch above turns everything below on or off together. -->
+                        <StackPanel x:Name="WebBody" Spacing="12">
 
-                            <!-- One switch above turns the QR code, address, port, and PIN on or off together. -->
-                            <Grid x:Name="WebBody" ColumnDefinitions="Auto,*" ColumnSpacing="14">
+                            <!-- Row 1: QR code, then all settings in one row. The settings change the address, so they come first. -->
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
                                 <Border x:Name="QrFrame"
                                         Grid.Column="0"
                                         Padding="5"
@@ -330,167 +332,146 @@
                                                             Height="104" />
                                 </Border>
 
-                                <StackPanel Grid.Column="1" Spacing="7">
-                                    <ComboBox x:Name="LanUrlSelector"
-                                              FlowDirection="LeftToRight"
-                                              AutomationProperties.AutomationId="{x:Static views:AutomationIds.MainLanUrlSelector}"
-                                              AutomationProperties.Name="{loc:Loc A11y_NetworkAddress}"
-                                              IsVisible="False"
-                                              HorizontalAlignment="Stretch"
-                                              SelectionChanged="OnLanUrlSelectionChanged" />
-
-                                    <Border x:Name="SingleLanUrlBorder"
-                                            Padding="8,5"
-                                            CornerRadius="6"
-                                            Background="{DynamicResource SystemControlPageBackgroundChromeLowBrush}"
-                                            BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
-                                            BorderThickness="1">
-                                        <SelectableTextBlock x:Name="SingleLanUrlText"
-                                                             FlowDirection="LeftToRight"
-                                                             AutomationProperties.AutomationId="{x:Static views:AutomationIds.MainLanUrlText}"
-                                                             AutomationProperties.Name="{loc:Loc A11y_NetworkAddress}"
-                                                             TextWrapping="Wrap"
-                                                             FontFamily="Consolas,Menlo,monospace"
-                                                             FontSize="12" />
-                                    </Border>
-
+                                <StackPanel Grid.Column="1" Spacing="8" VerticalAlignment="Center">
                                     <WrapPanel Orientation="Horizontal">
-                                        <Button x:Name="CopyLanUrlButton"
-                                                AutomationProperties.AutomationId="{x:Static views:AutomationIds.MainCopyLanUrl}"
-                                                AutomationProperties.Name="{loc:Loc A11y_CopyNetworkAddress}"
-                                                Content="{loc:Loc Action_CopyUrl}"
-                                                Padding="10,4"
-                                                Margin="0,0,8,4"
-                                                Click="OnCopyLanUrlClick" />
-                                        <Border x:Name="PinDisplayBadge"
-                                                Padding="8,4"
-                                                Margin="0,0,8,4"
-                                                CornerRadius="6"
-                                                Background="{DynamicResource SystemControlPageBackgroundChromeLowBrush}"
-                                                BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
-                                                BorderThickness="1"
-                                                VerticalAlignment="Center">
-                                            <StackPanel Orientation="Horizontal" Spacing="6">
-                                                <TextBlock x:Name="PinLabelText"
-                                                           FontWeight="Bold"
-                                                           FontSize="12.5" />
-                                                <TextBlock x:Name="PinDisplayText"
-                                                           FlowDirection="LeftToRight"
-                                                           AutomationProperties.AutomationId="{x:Static views:AutomationIds.MainPinDisplay}"
-                                                           FontFamily="Consolas,Menlo,monospace"
-                                                           FontWeight="Bold"
-                                                           FontSize="12.5" />
-                                            </StackPanel>
-                                        </Border>
-                                        <Button x:Name="CopyPinButton"
-                                                AutomationProperties.AutomationId="{x:Static views:AutomationIds.MainCopyPin}"
-                                                AutomationProperties.Name="{loc:Loc Action_CopyPin}"
-                                                Content="{loc:Loc Action_CopyPin}"
-                                                Padding="10,4"
-                                                Margin="0,0,0,4"
-                                                Click="OnCopyPinClick" />
-                                    </WrapPanel>
-
-                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
-                                        <TextBlock Grid.Column="0"
-                                                   Text="{loc:Loc Label_Port}"
-                                                   VerticalAlignment="Center"
-                                                   FontSize="12"
-                                                   Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
-                                        <TextBox x:Name="WebPortTextBox"
+                                        <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,18,4">
+                                            <TextBlock Text="{loc:Loc Label_Port}"
+                                                       VerticalAlignment="Center"
+                                                       FontSize="12"
+                                                       Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
+                                            <TextBox x:Name="WebPortTextBox"
+                                                     FlowDirection="LeftToRight"
+                                                     AutomationProperties.AutomationId="{x:Static views:AutomationIds.SettingsWebPort}"
+                                                     AutomationProperties.Name="{loc:Loc A11y_WebPort}"
+                                                     Width="84"
+                                                     TextChanged="OnPortTextChanged"
+                                                     LostFocus="OnPortLostFocus"
+                                                     KeyDown="OnTextKeyDown" />
+                                        </StackPanel>
+                                        <CheckBox x:Name="RequirePinCheckBox"
+                                                  AutomationProperties.AutomationId="{x:Static views:AutomationIds.SettingsRequirePin}"
+                                                  AutomationProperties.Name="{loc:Loc Option_RequirePin}"
+                                                  Content="{loc:Loc Option_RequirePin}"
+                                                  Margin="0,0,10,4"
+                                                  IsCheckedChanged="OnSettingChanged" />
+                                        <TextBox x:Name="CustomPinTextBox"
                                                  FlowDirection="LeftToRight"
-                                                 AutomationProperties.AutomationId="{x:Static views:AutomationIds.SettingsWebPort}"
-                                                 AutomationProperties.Name="{loc:Loc A11y_WebPort}"
-                                                 Grid.Column="1"
-                                                 Width="90"
-                                                 HorizontalAlignment="Left"
-                                                 TextChanged="OnPortTextChanged"
-                                                 LostFocus="OnPortLostFocus"
+                                                 AutomationProperties.AutomationId="{x:Static views:AutomationIds.SettingsCustomPin}"
+                                                 AutomationProperties.Name="{loc:Loc A11y_CustomPin}"
+                                                 Width="116"
+                                                 Margin="0,0,0,4"
+                                                 PlaceholderText="{loc:Loc Placeholder_AutoPin}"
+                                                 MaxLength="8"
+                                                 TextChanged="OnPinTextChanged"
+                                                 LostFocus="OnPinLostFocus"
                                                  KeyDown="OnTextKeyDown" />
-                                    </Grid>
+                                    </WrapPanel>
                                     <TextBlock x:Name="PortValidationText"
                                                IsVisible="False"
                                                Text="{loc:Loc Alert_PortInvalid}"
                                                TextWrapping="Wrap"
                                                FontSize="11.5"
                                                Foreground="{DynamicResource AlertErrorForegroundBrush}" />
-
-                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
-                                        <CheckBox x:Name="RequirePinCheckBox"
-                                                  AutomationProperties.AutomationId="{x:Static views:AutomationIds.SettingsRequirePin}"
-                                                  AutomationProperties.Name="{loc:Loc Option_RequirePin}"
-                                                  Grid.Column="0"
-                                                  Content="{loc:Loc Option_RequirePin}"
-                                                  IsCheckedChanged="OnSettingChanged" />
-                                        <TextBox x:Name="CustomPinTextBox"
-                                                 FlowDirection="LeftToRight"
-                                                 AutomationProperties.AutomationId="{x:Static views:AutomationIds.SettingsCustomPin}"
-                                                 AutomationProperties.Name="{loc:Loc A11y_CustomPin}"
-                                                 Grid.Column="1"
-                                                 Width="130"
-                                                 HorizontalAlignment="Left"
-                                                 PlaceholderText="{loc:Loc Placeholder_AutoPin}"
-                                                 MaxLength="8"
-                                                 TextChanged="OnPinTextChanged"
-                                                 LostFocus="OnPinLostFocus"
-                                                 KeyDown="OnTextKeyDown" />
-                                    </Grid>
                                     <TextBlock x:Name="ValidationNoticeText"
                                                IsVisible="False"
                                                Text="{loc:Loc Alert_CustomPinInvalid}"
                                                TextWrapping="Wrap"
                                                FontSize="11.5"
                                                Foreground="{DynamicResource AlertErrorForegroundBrush}" />
+
+                                    <!-- Quiet PIN status. Not a button. -->
+                                    <StackPanel x:Name="PinDisplayBadge" Orientation="Horizontal" Spacing="6" Height="32">
+                                        <Path x:Name="PinLockIcon"
+                                              Classes="icon"
+                                              Stroke="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                                              Data="{StaticResource IconLock}" />
+                                        <Path x:Name="PinOpenIcon"
+                                              Classes="icon"
+                                              IsVisible="False"
+                                              Stroke="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                                              Data="{StaticResource IconLockOpen}" />
+                                        <TextBlock x:Name="PinLabelText"
+                                                   VerticalAlignment="Center"
+                                                   FontSize="12.5"
+                                                   Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
+                                        <TextBlock x:Name="PinDisplayText"
+                                                   FlowDirection="LeftToRight"
+                                                   AutomationProperties.AutomationId="{x:Static views:AutomationIds.MainPinDisplay}"
+                                                   VerticalAlignment="Center"
+                                                   FontFamily="Consolas,Menlo,monospace"
+                                                   FontWeight="SemiBold"
+                                                   FontSize="12.5" />
+                                        <Button x:Name="CopyPinButton"
+                                                Classes="iconButton"
+                                                AutomationProperties.AutomationId="{x:Static views:AutomationIds.MainCopyPin}"
+                                                AutomationProperties.Name="{loc:Loc Action_CopyPin}"
+                                                ToolTip.Tip="{loc:Loc Action_CopyPin}"
+                                                Click="OnCopyPinClick">
+                                            <Path x:Name="CopyPinIcon" Classes="icon" Data="{StaticResource IconCopy}" />
+                                        </Button>
+                                    </StackPanel>
                                 </StackPanel>
                             </Grid>
-                        </StackPanel>
-                    </Grid>
-                </Border>
 
-                <!-- General: one slim card -->
-                <Border AutomationProperties.AutomationId="{x:Static views:AutomationIds.SettingsGroupGeneral}"
-                        Padding="14,10"
-                        CornerRadius="10"
-                        BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
-                        BorderThickness="1"
-                        Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}">
-                    <StackPanel Spacing="6">
-                        <TextBlock Text="{loc:Loc Settings_GroupGeneral}"
-                                   FontSize="13"
-                                   FontWeight="SemiBold"
-                                   Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
-                        <WrapPanel Orientation="Horizontal">
-                            <CheckBox x:Name="ForceMonochromeCheckBox"
-                                      AutomationProperties.AutomationId="{x:Static views:AutomationIds.SettingsForceMonochrome}"
-                                      AutomationProperties.Name="{loc:Loc A11y_ForceMonochrome}"
-                                      Content="{loc:Loc Option_ForceMonochrome}"
-                                      ToolTip.Tip="{loc:Loc Help_ForceMonochrome}"
-                                      Margin="0,0,22,0"
-                                      IsCheckedChanged="OnSettingChanged" />
-                            <CheckBox x:Name="StartMinimizedCheckBox"
-                                      AutomationProperties.AutomationId="{x:Static views:AutomationIds.SettingsStartMinimized}"
-                                      AutomationProperties.Name="{loc:Loc A11y_StartMinimized}"
-                                      Content="{loc:Loc Option_StartMinimized}"
-                                      Margin="0,0,22,0"
-                                      IsCheckedChanged="OnSettingChanged" />
-                            <CheckBox x:Name="AutoStartCheckBox"
-                                      AutomationProperties.AutomationId="{x:Static views:AutomationIds.SettingsAutoStart}"
-                                      AutomationProperties.Name="{loc:Loc A11y_AutoStart}"
-                                      Content="{loc:Loc Option_AutoStart}"
-                                      IsCheckedChanged="OnSettingChanged" />
-                        </WrapPanel>
+                            <!-- Row 2: the address, with copy and open buttons. -->
+                            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="2">
+                                <ComboBox x:Name="LanUrlSelector"
+                                          Grid.Column="0"
+                                          FlowDirection="LeftToRight"
+                                          AutomationProperties.AutomationId="{x:Static views:AutomationIds.MainLanUrlSelector}"
+                                          AutomationProperties.Name="{loc:Loc A11y_NetworkAddress}"
+                                          IsVisible="False"
+                                          HorizontalAlignment="Stretch"
+                                          SelectionChanged="OnLanUrlSelectionChanged" />
+
+                                <Border x:Name="SingleLanUrlBorder"
+                                        Grid.Column="0"
+                                        Padding="8,6"
+                                        CornerRadius="6"
+                                        VerticalAlignment="Center"
+                                        Background="{DynamicResource SystemControlPageBackgroundChromeLowBrush}"
+                                        BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
+                                        BorderThickness="1">
+                                    <SelectableTextBlock x:Name="SingleLanUrlText"
+                                                         FlowDirection="LeftToRight"
+                                                         AutomationProperties.AutomationId="{x:Static views:AutomationIds.MainLanUrlText}"
+                                                         AutomationProperties.Name="{loc:Loc A11y_NetworkAddress}"
+                                                         TextWrapping="Wrap"
+                                                         FontFamily="Consolas,Menlo,monospace"
+                                                         FontSize="12" />
+                                </Border>
+
+                                <Button x:Name="CopyLanUrlButton"
+                                        Grid.Column="1"
+                                        Classes="iconButton"
+                                        AutomationProperties.AutomationId="{x:Static views:AutomationIds.MainCopyLanUrl}"
+                                        AutomationProperties.Name="{loc:Loc A11y_CopyNetworkAddress}"
+                                        ToolTip.Tip="{loc:Loc Action_CopyUrl}"
+                                        Click="OnCopyLanUrlClick">
+                                    <Path x:Name="CopyLanUrlIcon" Classes="icon" Data="{StaticResource IconCopy}" />
+                                </Button>
+                                <Button x:Name="OpenLanUrlButton"
+                                        Grid.Column="2"
+                                        Classes="iconButton"
+                                        AutomationProperties.AutomationId="{x:Static views:AutomationIds.MainOpenLanUrl}"
+                                        AutomationProperties.Name="{loc:Loc A11y_OpenNetworkAddress}"
+                                        ToolTip.Tip="{loc:Loc Action_OpenInBrowser}"
+                                        Click="OnOpenLanUrlClick">
+                                    <Path Classes="icon" Data="{StaticResource IconOpenExternal}" />
+                                </Button>
+                            </Grid>
+                        </StackPanel>
                     </StackPanel>
-                </Border>
-            </StackPanel>
+                </Grid>
+            </Border>
         </Grid>
 
-        </StackPanel>
-
         <!-- Live Activity Feed -->
-        <Border Grid.Row="2"
+        <Border Grid.Row="3"
+                Margin="0,12,0,0"
                 Padding="12,8,12,10"
                 CornerRadius="10"
-                MinHeight="96"
+                Height="150"
                 Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}"
                 BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
                 BorderThickness="1">
@@ -539,8 +520,54 @@
             </Grid>
         </Border>
 
+        <!-- General: one slim row, full width, just above the footer -->
+        <Border AutomationProperties.AutomationId="{x:Static views:AutomationIds.SettingsGroupGeneral}"
+                Grid.Row="4"
+                Margin="0,12,0,0"
+                Padding="14,8"
+                CornerRadius="10"
+                BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
+                BorderThickness="1"
+                Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}">
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="18">
+                <TextBlock Grid.Column="0"
+                           Text="{loc:Loc Settings_GroupGeneral}"
+                           FontSize="13"
+                           FontWeight="SemiBold"
+                           VerticalAlignment="Center"
+                           Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
+                <WrapPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <CheckBox x:Name="ForceMonochromeCheckBox"
+                              AutomationProperties.AutomationId="{x:Static views:AutomationIds.SettingsForceMonochrome}"
+                              AutomationProperties.Name="{loc:Loc A11y_ForceMonochrome}"
+                              Content="{loc:Loc Option_ForceMonochrome}"
+                              ToolTip.Tip="{loc:Loc Help_ForceMonochrome}"
+                              Margin="0,0,22,0"
+                              IsCheckedChanged="OnSettingChanged" />
+                    <CheckBox x:Name="MinimizeToTrayCheckBox"
+                              AutomationProperties.AutomationId="{x:Static views:AutomationIds.SettingsMinimizeToTray}"
+                              AutomationProperties.Name="{loc:Loc A11y_MinimizeToTray}"
+                              Content="{loc:Loc Option_MinimizeToTray}"
+                              Margin="0,0,22,0"
+                              IsCheckedChanged="OnSettingChanged" />
+                    <CheckBox x:Name="StartMinimizedCheckBox"
+                              AutomationProperties.AutomationId="{x:Static views:AutomationIds.SettingsStartMinimized}"
+                              AutomationProperties.Name="{loc:Loc A11y_StartMinimized}"
+                              Content="{loc:Loc Option_StartMinimized}"
+                              Margin="0,0,22,0"
+                              IsCheckedChanged="OnSettingChanged" />
+                    <CheckBox x:Name="AutoStartCheckBox"
+                              AutomationProperties.AutomationId="{x:Static views:AutomationIds.SettingsAutoStart}"
+                              AutomationProperties.Name="{loc:Loc A11y_AutoStart}"
+                              Content="{loc:Loc Option_AutoStart}"
+                              IsCheckedChanged="OnSettingChanged" />
+                </WrapPanel>
+            </Grid>
+        </Border>
+
         <!-- Footer Bar -->
-        <Border Grid.Row="3"
+        <Border Grid.Row="5"
+                Margin="0,12,0,0"
                 Padding="12,7"
                 CornerRadius="8"
                 Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}"

@@ -268,20 +268,25 @@ public sealed class LocalizationTests
     }
 
     [TestMethod]
-    public void EnglishCulture_IsLeftToRight_EvenWhenOsCultureIsRtlWithoutCatalog()
+    public async Task EnglishCulture_IsLeftToRight_EvenWhenOsCultureIsRtlWithoutCatalog()
     {
-        Assert.AreEqual(FlowDirection.LeftToRight, Loc.FlowDirection);
-        var previous = Loc.Culture;
-        try
+        // Runs on the UI session thread. Culture changes refresh bindings of controls that earlier tests
+        // created there, and those bindings throw when another thread raises the event.
+        await Session.Dispatch(() =>
         {
-            Loc.Culture = CultureInfo.GetCultureInfo("ar");
-            Assert.IsFalse(Loc.HasCatalog(Loc.Culture), "No Arabic catalog ships yet.");
-            Assert.AreEqual(FlowDirection.LeftToRight, Loc.FlowDirection, "An RTL OS culture without a catalog must not mirror English text.");
-        }
-        finally
-        {
-            Loc.Culture = previous;
-        }
+            Assert.AreEqual(FlowDirection.LeftToRight, Loc.FlowDirection);
+            var previous = Loc.Culture;
+            try
+            {
+                Loc.Culture = CultureInfo.GetCultureInfo("ar");
+                Assert.IsFalse(Loc.HasCatalog(Loc.Culture), "No Arabic catalog ships yet.");
+                Assert.AreEqual(FlowDirection.LeftToRight, Loc.FlowDirection, "An RTL OS culture without a catalog must not mirror English text.");
+            }
+            finally
+            {
+                Loc.Culture = previous;
+            }
+        }, CancellationToken.None);
     }
 
     [TestMethod]
@@ -369,7 +374,7 @@ public sealed class LocalizationTests
                 var pinLabel = window.FindControl<TextBlock>("PinLabelText")!;
                 var pinDigits = window.FindControl<TextBlock>("PinDisplayText")!;
                 Assert.AreEqual(FlowDirection.RightToLeft, pinLabel.FlowDirection, "The translatable PIN label inherits RTL.");
-                Assert.AreEqual("PIN:", pinLabel.Text);
+                Assert.AreEqual("PIN", pinLabel.Text);
                 Assert.AreEqual("123456", pinDigits.Text, "The LTR block holds only the PIN digits.");
                 var qr = window.FindControl<QrCodeControl>("LanQrCode")!;
                 var bypass = typeof(Visual).GetProperty("BypassFlowDirectionPolicies", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public)!;
