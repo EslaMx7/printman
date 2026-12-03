@@ -8,34 +8,32 @@ A rendered version of this file is available at [printman.eslamx.com/changelog](
 
 ## [Unreleased]
 
-## [2.4.0] - 2026-11-30
+## [2.4.0] - 2026-12-03
 
 ### Added
-- Printman Desktop: the main window shows two print lanes. Native printing (AirPrint and Mopria) is on the left with one printer checklist. Browser printing (web page and QR code) is on the right with its own switch, port, and PIN. A slim General card holds black and white only, start minimized, and start sharing when Printman opens. Each lane has its own accent color in Light and Dark themes, and the header shows a chip for each lane. There is no settings page, no toggle, and no second window. The "Restart sharing to apply" bar shows only for changes that need it (#23).
-- Printman Desktop: "Minimize to the system tray" in the General card (on by default, and files without it load as on). On: closing the window hides it to the tray. Off: closing the window quits the app, and minimize is a normal taskbar minimize.
-- Printman Desktop: start minimized to the tray. Turn it on in the General card or pass the `--minimized` flag for one launch. On Linux, the window stays visible when the desktop has no tray (#23).
+- Printman Desktop: the main window shows two print lanes. "Native Wireless Printing" (AirPrint and Mopria) is on the left with one printer checklist. "Browser Printing" (web page and QR code) is on the right. Each lane has its own switch and accent color in Light and Dark themes, and the header shows a chip for each lane. There is no settings page and no second window (#23).
+- Printman Desktop, Native Wireless Printing lane: a status for each printer ("Shared" with a green dot, "Will be shared", or "Not shared"), a copy icon next to each IPP address, and a Refresh button.
+- Printman Desktop, Browser Printing lane: a 200 pixel QR code centered at the top. Under it, one row with Port, Require PIN, the PIN box, and the PIN status (lock icon, PIN, and copy icon, or "No PIN needed"). Under that, the address with a host menu, a copy icon, and an "Open in browser" icon.
+- Printman Desktop: one General row at the bottom with four options: "Print in black and white only", "Minimize to the system tray", "Start minimized to the tray", and "Start sharing when Printman opens".
+- Printman Desktop: "Minimize to the system tray" is on by default, and settings files without it load as on. On, closing the window hides it to the tray. Off, closing the window quits the app, and minimize is a normal taskbar minimize.
+- Printman Desktop: start minimized to the tray. Use the General option or the `--minimized` flag for one launch. On Linux, the window stays visible when the desktop has no tray (#23).
+- Printman Desktop: one icon set for copy, open, and clear buttons, with tooltips and screen reader names. The Live Activity log has "Copy activity" and "Clear activity" icon buttons.
 - Printman Desktop: a second launch now shows the window of the running app instead of doing nothing.
-- Force black and white printing. One switch in the General card makes every job print in black and white from the desktop app, the web UI, IPP clients (AirPrint and Mopria), and the CLI. IPP clients and Bonjour no longer advertise color. The web UI color menu shows black and white and is disabled. The CLI warns when the policy overrides `--color` (#23).
+- Force black and white printing. One switch in the General row makes every job print in black and white from the desktop app, the web UI, IPP clients (AirPrint and Mopria), and the CLI. IPP clients and Bonjour no longer advertise color. The web UI color menu shows black and white and is disabled. The CLI warns when the policy overrides `--color` (#23).
 - Web UI: `GET /api/settings` returns the print policy (`forceMonochrome`). It needs the PIN when the PIN is on.
-- Printman Desktop: a "Refresh printers" button in the native printing lane.
-- Printman Desktop and web UI: the activity log is selectable and has Copy and Clear buttons.
+- Web UI: the activity log is selectable and has Copy and Clear buttons.
 
 ### Changed
 - Settings now live in `settings.json` with a versioned schema. Printman Desktop migrates `desktop.json` once and never changes it, so older versions keep working (#23).
-- Settings save instantly. The main window now shows status, sharing, URLs, the PIN, and the activity log. Sharing and web UI options moved into the two print lanes on the main window. The default window is larger (1300 by 780).
-- Port and PIN save when you leave the box or press Enter. Wrong values show an inline error.
+- Settings save instantly. The "Restart sharing to apply" bar shows only for changes that need it. Port and PIN save when you leave the box or press Enter, and wrong values show an inline error (#23).
+- The default window is 1380 by 940 and the minimum is 1200 by 900, so the footer shows without a scroll. At startup the size is limited to the screen working area, and the window is centered. On a small screen the page scrolls.
+- "Share all printers" is gone. You tick printers one by one. When a saved file has "Share all" on, Printman ticks every installed printer once and turns the flag off. The file format does not change. The CLI `--all` flag is not affected.
+- "Enable sharing" is now the Native Wireless Printing switch. One Browser Printing switch turns the QR code, address, port, and PIN on or off together. Start Sharing starts the lanes that are on, and it is disabled when both are off.
+- The tray "Settings" item and the Share all tray item are removed. The tray printer list still ticks printers one by one.
 - Default web UI port is now `5050` on macOS, because Control Center's AirPlay Receiver always listens on `5000`. Windows and Linux keep `5000`. When Printman migrates `desktop.json` for the first time, a saved macOS port of `5000` becomes `5050`. After that, the port you choose is never changed. If you want `5000` on macOS, turn off AirPlay Receiver first.
 
-- "Share all printers" is gone. You tick printers one by one. When a saved file has "Share all" on, Printman ticks every installed printer once and turns the flag off. The file format does not change. The CLI `--all` flag is not affected.
-- "Enable sharing" is now the Native printing switch. One Browser printing switch turns the QR code, address, port, and PIN on or off together. Start Sharing starts the lanes that are on, and it is disabled when both are off.
-- The tray "Settings" item and the Share all tray item are removed. The tray printer list still ticks printers one by one.
-
-- Printman Desktop (layout polish): the native lane is now "Native Wireless Printing". The two lanes split the width 50 and 50. Copy, open-in-browser, and PIN copy are icon buttons from one theme-aware icon set, with tooltips and automation IDs. Printer rows keep the status column aligned, and a shared printer shows a green dot and "Shared". The browser lane puts Port, Require PIN, and the PIN box in one row beside the QR code, with the address row below. The PIN status is a quiet lock icon with the PIN and a small copy icon, or an open lock with "No PIN needed". The General card is one slim row at the bottom. The activity band has a fixed height, so the lanes take extra window height. The minimum window is 1120 by 760. The footer no longer explains tray behavior.
-
-- Printman Desktop (final polish): the default window is 1380 by 940 and the minimum is 1200 by 900, so the footer is in view without a scroll. At startup the size is clamped to the screen working area minus 24 pixels, and the window is centered. On a small screen the minimum shrinks with the window and the page scrolls. The lane title is now "Browser Printing". The browser lane shows a larger QR code (200 pixels), centered at the top, then one centered row with Port, Require PIN, the PIN box, and the PIN status, then the address row. Live Activity Copy and Clear are icon buttons ("Copy activity", "Clear activity"). QR modules use whole pixels, so the code is sharper.
-
 ### Fixed
-- Printman Desktop on Windows: "Start minimized to the tray" now works. The app handed its main window to Avalonia, which shows it at startup, so the window opened anyway. A hidden start no longer hands the window over.
+- Printman Desktop on Windows: "Start minimized to the tray" now works. The window no longer opens at startup when this option or `--minimized` is set.
 - Settings saves are atomic. A corrupt `settings.json` is renamed to `settings.json.corrupt-<timestamp>` and replaced with defaults, so the loss is visible and not silent.
 
 ## [2.3.0] - 2026-11-29
