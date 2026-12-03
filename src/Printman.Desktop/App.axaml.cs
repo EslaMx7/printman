@@ -43,7 +43,11 @@ public partial class App : Avalonia.Application
             _settingsService.Changed += _ => Dispatcher.UIThread.Post(UpdateTrayMenu);
 
             _mainWindow = new MainWindow(_serverManager, _webUiPresenter, _settingsService, _updateChecker);
-            desktop.MainWindow = _mainWindow;
+            _mainWindow.QuitRequested = () => _ = RequestQuitAsync();
+
+            // Avalonia shows desktop.MainWindow on its own, so a hidden start must not assign it.
+            var startupOptions = StartupOptions.Parse(desktop.Args);
+            StartupVisibility.AttachMainWindow(desktop, _mainWindow, startupOptions, _settingsService.Current);
 
             SetupTrayIcon();
             _serverManager.StateChanged += () => Dispatcher.UIThread.Post(UpdateTrayMenu);
@@ -57,7 +61,7 @@ public partial class App : Avalonia.Application
             // delay the server start below.
             _ = StartupVisibility.ApplyAsync(
                 _mainWindow,
-                StartupOptions.Parse(desktop.Args),
+                startupOptions,
                 _settingsService,
                 DBusTrayHostDetector.CreateForCurrentOs());
 

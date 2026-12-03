@@ -28,6 +28,12 @@ public sealed class GeneralSettings
     public bool LaunchAtLogin { get; set; }
 
     public bool AutoStartServer { get; set; }
+
+    /// <summary>
+    /// True (the default) keeps Printman running in the system tray when the window closes.
+    /// False makes closing the window exit the app. A file without this field loads as true.
+    /// </summary>
+    public bool MinimizeToTray { get; set; } = true;
 }
 
 /// <summary>Print policy. A global default plus per-printer overrides.</summary>

@@ -99,15 +99,15 @@
     <comment>Header subtitle and footer while starting</comment>
   </data>
   <data name="Footer_Stopped" xml:space="preserve">
-    <value>Stopped. Closing this window keeps Printman in the system tray.</value>
+    <value>Stopped.</value>
     <comment>Footer status</comment>
   </data>
   <data name="Footer_Running" xml:space="preserve">
-    <value>Running: {0}. Minimizes to system tray on close.</value>
+    <value>Running: {0}.</value>
     <comment>Footer status. {0} summary</comment>
   </data>
   <data name="Footer_RunningBare" xml:space="preserve">
-    <value>Running. Minimizes to system tray on close.</value>
+    <value>Running.</value>
     <comment>Footer status</comment>
   </data>
   <data name="Footer_CupsUnavailable" xml:space="preserve">
@@ -263,11 +263,11 @@
     <comment>PIN box placeholder</comment>
   </data>
   <data name="Pin_Label" xml:space="preserve">
-    <value>PIN:</value>
+    <value>PIN</value>
     <comment>Label before the PIN digits. The digits sit in their own left-to-right text block</comment>
   </data>
   <data name="Pin_OpenAccess" xml:space="preserve">
-    <value>Open Access</value>
+    <value>No PIN needed</value>
     <comment>PIN badge when no PIN is required</comment>
   </data>
   <data name="Shared_HostMdns" xml:space="preserve">
@@ -575,7 +575,7 @@
     <comment>Accessible name</comment>
   </data>
   <data name="Lane_NativeTitle" xml:space="preserve">
-    <value>Native printing</value>
+    <value>Native Wireless Printing</value>
     <comment>Lane title</comment>
   </data>
   <data name="Lane_NativeHelp" xml:space="preserve">
@@ -634,10 +634,6 @@
     <value>Will be shared</value>
     <comment>Printer status tag</comment>
   </data>
-  <data name="Printer_TagVisible" xml:space="preserve">
-    <value>Visible on network</value>
-    <comment>Printer status tag</comment>
-  </data>
   <data name="Printer_Summary" xml:space="preserve">
     <value>{0} of {1} shared</value>
     <comment>Printer list footer</comment>
@@ -665,5 +661,25 @@
   <data name="Shared_Count_Other" xml:space="preserve">
     <value>{0} printers</value>
     <comment>Printer count</comment>
+  </data>
+  <data name="Printer_TagShared" xml:space="preserve">
+    <value>Shared</value>
+    <comment>Printer status tag</comment>
+  </data>
+  <data name="Action_OpenInBrowser" xml:space="preserve">
+    <value>Open in browser</value>
+    <comment>Icon button tooltip</comment>
+  </data>
+  <data name="A11y_OpenNetworkAddress" xml:space="preserve">
+    <value>Open network address in browser</value>
+    <comment>Accessible name</comment>
+  </data>
+  <data name="Option_MinimizeToTray" xml:space="preserve">
+    <value>Minimize to the system tray</value>
+    <comment>General option</comment>
+  </data>
+  <data name="A11y_MinimizeToTray" xml:space="preserve">
+    <value>Minimize to the system tray: closing the window keeps Printman running in the tray</value>
+    <comment>Accessible name</comment>
   </data>
 </root>

@@ -73,6 +73,7 @@ public sealed class MainWindowSettingsUiTests
             }
             finally
             {
+                window.MarkQuitting();
                 window.Close();
                 serverManager.DisposeAsync().AsTask().GetAwaiter().GetResult();
             }
@@ -99,6 +100,7 @@ public sealed class MainWindowSettingsUiTests
             }
             finally
             {
+                window.MarkQuitting();
                 window.Close();
                 serverManager.DisposeAsync().AsTask().GetAwaiter().GetResult();
             }
@@ -125,6 +127,7 @@ public sealed class MainWindowSettingsUiTests
             }
             finally
             {
+                window.MarkQuitting();
                 window.Close();
                 serverManager.DisposeAsync().AsTask().GetAwaiter().GetResult();
             }
@@ -184,6 +187,7 @@ public sealed class MainWindowSettingsUiTests
             }
             finally
             {
+                window.MarkQuitting();
                 window.Close();
                 serverManager.DisposeAsync().AsTask().GetAwaiter().GetResult();
             }
@@ -205,6 +209,7 @@ public sealed class MainWindowSettingsUiTests
             }
             finally
             {
+                window.MarkQuitting();
                 window.Close();
                 serverManager.DisposeAsync().AsTask().GetAwaiter().GetResult();
             }
@@ -249,6 +254,7 @@ public sealed class MainWindowSettingsUiTests
             }
             finally
             {
+                window.MarkQuitting();
                 window.Close();
                 serverManager.DisposeAsync().AsTask().GetAwaiter().GetResult();
             }
@@ -293,6 +299,7 @@ public sealed class MainWindowSettingsUiTests
             }
             finally
             {
+                window.MarkQuitting();
                 window.Close();
                 serverManager.DisposeAsync().AsTask().GetAwaiter().GetResult();
             }
@@ -344,6 +351,7 @@ public sealed class MainWindowSettingsUiTests
             }
             finally
             {
+                window.MarkQuitting();
                 window.Close();
                 serverManager.DisposeAsync().AsTask().GetAwaiter().GetResult();
             }
@@ -394,6 +402,7 @@ public sealed class MainWindowSettingsUiTests
             }
             finally
             {
+                window.MarkQuitting();
                 window.Close();
                 serverManager.DisposeAsync().AsTask().GetAwaiter().GetResult();
             }
@@ -438,6 +447,7 @@ public sealed class MainWindowSettingsUiTests
             }
             finally
             {
+                window.MarkQuitting();
                 window.Close();
                 serverManager.DisposeAsync().AsTask().GetAwaiter().GetResult();
             }
@@ -488,6 +498,7 @@ public sealed class MainWindowSettingsUiTests
             }
             finally
             {
+                window.MarkQuitting();
                 window.Close();
                 serverManager.DisposeAsync().AsTask().GetAwaiter().GetResult();
             }
@@ -535,6 +546,7 @@ public sealed class MainWindowSettingsUiTests
             }
             finally
             {
+                window.MarkQuitting();
                 window.Close();
                 serverManager.DisposeAsync().AsTask().GetAwaiter().GetResult();
             }
@@ -580,6 +592,7 @@ public sealed class MainWindowSettingsUiTests
             }
             finally
             {
+                window.MarkQuitting();
                 window.Close();
                 serverManager.DisposeAsync().AsTask().GetAwaiter().GetResult();
             }
@@ -635,15 +648,17 @@ public sealed class MainWindowSettingsUiTests
         }
 
         var texts = window.GetLogicalDescendants().OfType<TextBlock>().Select(t => t.Text).ToList();
-        CollectionAssert.Contains(texts, "Native printing");
+        CollectionAssert.Contains(texts, "Native Wireless Printing");
         CollectionAssert.Contains(texts, "Browser printing");
         CollectionAssert.Contains(texts, "General");
         Assert.IsNull(window.FindControl<CheckBox>("ShareAllCheckBox"), "Share all printers is gone.");
 
-        // General holds exactly the three options.
+        // General holds exactly the four options.
         var general = GroupById(window, AutomationIds.SettingsGroupGeneral);
         var general3 = general.GetLogicalDescendants().OfType<CheckBox>().Select(c => c.Name).ToList();
-        CollectionAssert.AreEquivalent(new[] { "ForceMonochromeCheckBox", "StartMinimizedCheckBox", "AutoStartCheckBox" }, general3);
+        CollectionAssert.AreEquivalent(new[] { "ForceMonochromeCheckBox", "MinimizeToTrayCheckBox", "StartMinimizedCheckBox", "AutoStartCheckBox" }, general3);
+        Assert.AreEqual("Minimize to the system tray", window.FindControl<CheckBox>("MinimizeToTrayCheckBox")!.Content);
+        Assert.IsTrue(window.FindControl<CheckBox>("MinimizeToTrayCheckBox")!.IsChecked == true, "Minimize to the tray defaults to on.");
         Assert.AreEqual("Print in black and white only", window.FindControl<CheckBox>("ForceMonochromeCheckBox")!.Content);
         Assert.AreEqual("Start sharing when Printman opens", window.FindControl<CheckBox>("AutoStartCheckBox")!.Content);
 
@@ -664,7 +679,7 @@ public sealed class MainWindowSettingsUiTests
     public Task WebSwitch_Off_DisablesQrAddressPortAndPinTogether() => WithWindow(new Settings(), (window, settings, _) =>
     {
         var toggle = window.FindControl<ToggleSwitch>("EnableWebUiCheckBox")!;
-        var body = window.FindControl<Grid>("WebBody")!;
+        var body = window.FindControl<StackPanel>("WebBody")!;
         Assert.IsTrue(body.IsEnabled);
         Assert.IsTrue(window.FindControl<TextBox>("WebPortTextBox")!.IsEffectivelyEnabled);
         Assert.IsTrue(window.FindControl<TextBox>("CustomPinTextBox")!.IsEffectivelyEnabled);
@@ -744,7 +759,7 @@ public sealed class MainWindowSettingsUiTests
             boxes[0].IsChecked = false;
             Dispatcher.UIThread.RunJobs();
             CollectionAssert.AreEquivalent(new[] { "Canon", "PDF" }, settings.Current.Sharing.SelectedPrinters);
-            var tags = list.GetLogicalDescendants().OfType<TextBlock>().Where(t => t.Text is "Not shared" or "Will be shared" or "Visible on network").Select(t => t.Text).ToList();
+            var tags = list.GetLogicalDescendants().OfType<TextBlock>().Where(t => t.Text is "Not shared" or "Will be shared" or "Shared").Select(t => t.Text).ToList();
             CollectionAssert.AreEqual(new[] { "Not shared", "Will be shared", "Will be shared" }, tags);
         },
         ("Brother", true), ("Canon", false), ("PDF", false));
@@ -761,4 +776,182 @@ public sealed class MainWindowSettingsUiTests
             Assert.IsTrue(boxes.All(b => b.IsChecked == true), "Every printer is ticked after the migration.");
         },
         ("Brother", true), ("Canon", false));
+
+    private static double Top(Control c, Control root) => c.TranslatePoint(new Point(0, 0), root)!.Value.Y;
+
+    [TestMethod]
+    public Task Layout_GeneralIsAtTheBottom_LanesSplitEvenly_ActivityBandIsFixed() => WithWindow(new Settings(), (window, _, _) =>
+    {
+        window.Width = 1300;
+        window.Height = 780;
+        Dispatcher.UIThread.RunJobs();
+        window.UpdateLayout();
+
+        var native = GroupById(window, AutomationIds.SettingsGroupNative);
+        var web = GroupById(window, AutomationIds.SettingsGroupWeb);
+        var general = GroupById(window, AutomationIds.SettingsGroupGeneral);
+        var activity = window.FindControl<TextBlock>("ActivityEmptyText")!.GetLogicalAncestors().OfType<Border>().First();
+        var footer = window.FindControl<TextBlock>("FooterStatusText")!.GetLogicalAncestors().OfType<Border>().First();
+
+        Assert.IsTrue(Math.Abs(native.Bounds.Width - web.Bounds.Width) < 1.5, "The two lanes split 50 and 50.");
+        Assert.IsTrue(Top(general, window) > Top(activity, window), "General is below the activity log.");
+        Assert.IsTrue(Top(footer, window) > Top(general, window), "General is just above the footer.");
+        Assert.IsTrue(Top(general, window) > Top(native, window) + native.Bounds.Height - 1, "General is below both lanes.");
+        Assert.IsTrue(general.Bounds.Width > native.Bounds.Width + web.Bounds.Width, "General spans the full width.");
+
+        var defaultActivity = activity.Bounds.Height;
+        var defaultLane = native.Bounds.Height;
+
+        window.Height = 1100;
+        Dispatcher.UIThread.RunJobs();
+        window.UpdateLayout();
+        Assert.AreEqual(defaultActivity, activity.Bounds.Height, 0.5, "The activity log does not grow with the window.");
+        Assert.IsTrue(native.Bounds.Height > defaultLane + 200, "The lanes take the extra height.");
+
+        window.Height = window.MinHeight;
+        Dispatcher.UIThread.RunJobs();
+        window.UpdateLayout();
+        Assert.AreEqual(defaultActivity, activity.Bounds.Height, 0.5, "The activity log does not shrink with the window.");
+    });
+
+    [TestMethod]
+    public Task BrowserLane_IconButtons_HaveIconsTooltipsAndAutomationIds() => WithWindow(new Settings(), (window, _, _) =>
+    {
+        var expected = new (string Name, string Id, string Tip)[]
+        {
+            ("CopyLanUrlButton", AutomationIds.MainCopyLanUrl, "Copy URL"),
+            ("OpenLanUrlButton", AutomationIds.MainOpenLanUrl, "Open in browser"),
+            ("CopyPinButton", AutomationIds.MainCopyPin, "Copy PIN")
+        };
+        foreach (var (name, id, tip) in expected)
+        {
+            var button = window.FindControl<Button>(name)!;
+            Assert.AreEqual(id, Avalonia.Automation.AutomationProperties.GetAutomationId(button));
+            Assert.AreEqual(tip, ToolTip.GetTip(button));
+            Assert.IsTrue(button.Classes.Contains("iconButton"), name + " is an icon button.");
+            Assert.IsInstanceOfType<Avalonia.Controls.Shapes.Path>(button.Content, name + " shows an icon, not text.");
+            Assert.AreEqual(32, button.Width);
+            Assert.AreEqual(32, button.Height);
+            Assert.IsFalse(string.IsNullOrWhiteSpace(Avalonia.Automation.AutomationProperties.GetName(button)));
+        }
+
+        // Settings sit in one row beside the QR code, and the address row comes after them.
+        window.UpdateLayout();
+        var port = window.FindControl<TextBox>("WebPortTextBox")!;
+        var pinBox = window.FindControl<TextBox>("CustomPinTextBox")!;
+        var requirePin = window.FindControl<CheckBox>("RequirePinCheckBox")!;
+        var qr = window.FindControl<Control>("LanQrCode")!;
+        var address = window.FindControl<Control>("SingleLanUrlBorder")!;
+        Assert.IsTrue(Math.Abs(Top(port, window) - Top(pinBox, window)) < 8, "Port and PIN share one row.");
+        Assert.IsTrue(Math.Abs(Top(port, window) - Top(requirePin, window)) < 10, "Require PIN is in the same row.");
+        Assert.IsTrue(port.TranslatePoint(new Point(0, 0), window)!.Value.X > qr.TranslatePoint(new Point(0, 0), window)!.Value.X, "Settings are right of the QR code.");
+        Assert.IsTrue(Top(address, window) > Top(port, window), "The address row is under the settings row.");
+    });
+
+    [TestMethod]
+    public Task PinStatus_IsQuietInlineText_NotAButton() => WithWindow(new Settings(), (window, _, _) =>
+    {
+        window.PreviewConnectionInfo(new ServerRuntimeInfo
+        {
+            WebUiEnabled = true, WebPort = 5000, RequireAuth = true, Pin = "482913",
+            LocalUrl = "http://localhost:5000/", LanUrls = ["http://192.168.1.20:5000/"]
+        });
+        Dispatcher.UIThread.RunJobs();
+        var status = window.FindControl<StackPanel>("PinDisplayBadge")!;
+        Assert.AreEqual(0, status.GetLogicalDescendants().OfType<Border>().Count(), "The PIN status has no framed border.");
+        Assert.IsTrue(window.FindControl<Avalonia.Controls.Shapes.Path>("PinLockIcon")!.IsVisible);
+        Assert.IsFalse(window.FindControl<Avalonia.Controls.Shapes.Path>("PinOpenIcon")!.IsVisible);
+        Assert.AreEqual("PIN", window.FindControl<TextBlock>("PinLabelText")!.Text);
+        Assert.AreEqual("482913", window.FindControl<TextBlock>("PinDisplayText")!.Text);
+        Assert.IsTrue(window.FindControl<Button>("CopyPinButton")!.IsVisible);
+
+        window.PreviewConnectionInfo(new ServerRuntimeInfo
+        {
+            WebUiEnabled = true, WebPort = 5000, RequireAuth = false,
+            LocalUrl = "http://localhost:5000/", LanUrls = ["http://192.168.1.20:5000/"]
+        });
+        Dispatcher.UIThread.RunJobs();
+        Assert.IsFalse(window.FindControl<Avalonia.Controls.Shapes.Path>("PinLockIcon")!.IsVisible);
+        Assert.IsTrue(window.FindControl<Avalonia.Controls.Shapes.Path>("PinOpenIcon")!.IsVisible);
+        Assert.AreEqual("No PIN needed", window.FindControl<TextBlock>("PinLabelText")!.Text);
+        Assert.IsFalse(window.FindControl<Button>("CopyPinButton")!.IsVisible);
+    });
+
+    [TestMethod]
+    public Task PrinterList_StatusColumnIsAligned_AndSharedRowsShowAGreenDot() => WithWindow(
+        new Settings { Sharing = new SharingSettings { Enabled = true, SelectedPrinters = ["Brother", "Canon"] } },
+        (window, _, _) =>
+        {
+            window.PreviewConnectionInfo(new ServerRuntimeInfo
+            {
+                WebUiEnabled = true, WebPort = 5000, LocalUrl = "http://localhost:5000/", LanUrls = ["http://192.168.1.20:5000/"],
+                SharingEnabled = true, IppPort = 631,
+                SharedPrinters =
+                [
+                    new SharedPrinterEndpoint { SystemName = "Brother", DisplayName = "Brother", ResourcePath = "ipp/print/brother", IppUrls = ["ipp://192.168.1.20:631/ipp/print/brother"] },
+                    new SharedPrinterEndpoint { SystemName = "Canon", DisplayName = "Canon", ResourcePath = "ipp/print/canon", IppUrls = ["ipp://192.168.1.20:631/ipp/print/canon"] }
+                ]
+            });
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+
+            var list = window.FindControl<StackPanel>("PrintersListPanel")!;
+            var tags = list.GetLogicalDescendants().OfType<TextBlock>()
+                .Where(t => t.Text is "Shared" or "Will be shared" or "Not shared").ToList();
+            CollectionAssert.AreEqual(new[] { "Shared", "Shared", "Not shared" }, tags.Select(t => t.Text).ToList());
+
+            var xs = tags.Select(t => (t.GetLogicalParent<StackPanel>()!).TranslatePoint(new Point(0, 0), window)!.Value.X).ToList();
+            Assert.IsTrue(xs.Max() - xs.Min() < 0.5, "The status column is aligned in every row: " + string.Join(", ", xs));
+
+            var dots = list.GetLogicalDescendants().OfType<Avalonia.Controls.Shapes.Ellipse>().ToList();
+            CollectionAssert.AreEqual(new[] { true, true, false }, dots.Select(d => d.IsVisible).ToList());
+
+            var copy = list.GetLogicalDescendants().OfType<Button>()
+                .Where(b => ToolTip.GetTip(b) as string == "Copy URL").ToList();
+            Assert.AreEqual(3, copy.Count);
+            Assert.IsTrue(copy.All(b => b.Content is Avalonia.Controls.Shapes.Path), "Copy is an icon button.");
+            Assert.AreEqual(2, copy.Count(b => b.IsVisible), "Only a shared printer shows copy.");
+        },
+        ("Brother", true), ("Canon", false), ("PDF", false));
+
+    [TestMethod]
+    public Task MinimizeToTray_DefaultsOn_PersistsAndReloads() => WithWindow(new Settings(), (window, settings, _) =>
+    {
+        var box = window.FindControl<CheckBox>("MinimizeToTrayCheckBox")!;
+        Assert.IsTrue(box.IsChecked == true);
+        Assert.AreEqual("settings.general.minimize-to-tray", Avalonia.Automation.AutomationProperties.GetAutomationId(box));
+
+        box.IsChecked = false;
+        Dispatcher.UIThread.RunJobs();
+        Assert.IsFalse(settings.Current.General.MinimizeToTray);
+        Assert.IsFalse(SettingsStore.Load().General.MinimizeToTray, "The setting is saved through the settings service.");
+        Assert.IsFalse(window.FindControl<Border>("RestartBar")!.IsVisible, "It needs no sharing restart.");
+
+        settings.Update(s => s.General.MinimizeToTray = true);
+        Dispatcher.UIThread.RunJobs();
+        Assert.IsTrue(box.IsChecked == true, "An external change reloads the control.");
+    });
+
+    [TestMethod]
+    public Task Close_WithMinimizeToTrayOn_HidesTheWindow() => WithWindow(new Settings(), (window, _, _) =>
+    {
+        int quits = 0;
+        window.QuitRequested = () => quits++;
+        window.Close();
+        Dispatcher.UIThread.RunJobs();
+        Assert.IsFalse(window.IsVisible, "Close hides the window to the tray.");
+        Assert.AreEqual(0, quits, "The app keeps running.");
+    });
+
+    [TestMethod]
+    public Task Close_WithMinimizeToTrayOff_AsksTheAppToQuit() => WithWindow(
+        new Settings { General = new GeneralSettings { MinimizeToTray = false } },
+        (window, _, _) =>
+        {
+            int quits = 0;
+            window.QuitRequested = () => quits++;
+            window.Close();
+            Dispatcher.UIThread.RunJobs();
+            Assert.AreEqual(1, quits, "Close exits the app through the quit path.");
+        });
 }

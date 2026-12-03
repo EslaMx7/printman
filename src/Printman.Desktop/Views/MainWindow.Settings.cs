@@ -5,6 +5,8 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Controls.Shapes;
+using Path = Avalonia.Controls.Shapes.Path;
 using Avalonia.Threading;
 using Printman.Core.Models;
 using Printman.Desktop.Localization;
@@ -37,8 +39,10 @@ public partial class MainWindow
         public required bool IsDefault { get; init; }
         public required CheckBox Box { get; init; }
         public required TextBlock Tag { get; init; }
+        public required Ellipse Dot { get; init; }
         public required SelectableTextBlock Address { get; init; }
         public required Button Copy { get; init; }
+        public required Path CopyIcon { get; init; }
         public string CopyText { get; set; } = "";
     }
 
@@ -83,6 +87,7 @@ public partial class MainWindow
             RequirePinCheckBox.IsChecked = settings.WebUi.RequirePin;
             CustomPinTextBox.Text = settings.WebUi.Pin ?? "";
             StartMinimizedCheckBox.IsChecked = settings.General.StartMinimized;
+            MinimizeToTrayCheckBox.IsChecked = settings.General.MinimizeToTray;
             AutoStartCheckBox.IsChecked = settings.General.AutoStartServer;
             ForceMonochromeCheckBox.IsChecked = settings.Printing.ForceMonochrome;
             UpdateControlEnabledStates();
@@ -115,6 +120,7 @@ public partial class MainWindow
         {
             s.General.StartMinimized = StartMinimizedCheckBox.IsChecked == true;
             s.General.AutoStartServer = AutoStartCheckBox.IsChecked == true;
+            s.General.MinimizeToTray = MinimizeToTrayCheckBox.IsChecked == true;
             s.Printing.ForceMonochrome = ForceMonochromeCheckBox.IsChecked == true;
             s.Sharing.Enabled = EnableSharingCheckBox.IsChecked == true;
             s.WebUi.Enabled = EnableWebUiCheckBox.IsChecked == true;
@@ -131,7 +137,7 @@ public partial class MainWindow
         }
 
         var settings = _settingsService.Current;
-        var state = _serverManager.State;
+        var state = CurrentState;
         var info = _activeRuntimeInfo;
 
         ApplyChip(NativeChip, NativeChipText, ThemeKeys.LaneNativeAccent, ThemeKeys.LaneNativeTint,
@@ -174,6 +180,29 @@ public partial class MainWindow
         {
             var s = _settingsService.Current;
             return s.Sharing.Enabled || s.WebUi.Enabled;
+        }
+    }
+
+    /// <summary>A 16 pixel outline icon from <c>Themes/Icons.axaml</c>. It takes its color from the button around it.</summary>
+    private Path NewIcon(string geometryKey)
+    {
+        var icon = new Path { Classes = { "icon" } };
+        icon.Bind(Path.DataProperty, this.GetResourceObservable(geometryKey));
+        return icon;
+    }
+
+    /// <summary>Shows a check mark in place of an icon for a moment, as copy feedback.</summary>
+    private async Task FlashCheckAsync(Path icon)
+    {
+        var original = icon.Data;
+        if (this.TryFindResource("IconCheck", ActualThemeVariant, out var check) && check is Geometry geometry)
+        {
+            icon.Data = geometry;
+            await Task.Delay(1200);
+            if (ReferenceEquals(icon.Data, geometry))
+            {
+                icon.Data = original;
+            }
         }
     }
 
@@ -227,27 +256,27 @@ public partial class MainWindow
             AutomationProperties.SetName(cb, Loc.Format(nameof(Strings.A11y_SharePrinter), name));
             cb.IsCheckedChanged += (_, _) => OnPrinterCheckChanged(cb);
 
-            var tag = new TextBlock { FontSize = 11, VerticalAlignment = VerticalAlignment.Center };
+            var tag = new TextBlock { FontSize = 11.5, VerticalAlignment = VerticalAlignment.Center };
             tag.Bind(TextBlock.ForegroundProperty, this.GetResourceObservable(ThemeKeys.TextMuted));
+            var dot = new Ellipse { Width = 8, Height = 8, IsVisible = false, VerticalAlignment = VerticalAlignment.Center };
+            dot.Bind(Shape.FillProperty, this.GetResourceObservable(ThemeKeys.StatusSuccess));
+            // Same fixed column in every row keeps the status tags aligned.
+            var tagPanel = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, VerticalAlignment = VerticalAlignment.Center };
+            tagPanel.Children.Add(dot);
+            tagPanel.Children.Add(tag);
 
             var address = new SelectableTextBlock
             {
                 FontFamily = new FontFamily("Consolas,Menlo,monospace"),
-                FontSize = 11,
+                FontSize = 11.5,
                 FlowDirection = FlowDirection.LeftToRight,
-                TextTrimming = TextTrimming.CharacterEllipsis,
                 VerticalAlignment = VerticalAlignment.Center
             };
             address.Bind(TextBlock.ForegroundProperty, this.GetResourceObservable(ThemeKeys.TextMuted));
 
-            var copy = new Button
-            {
-                Content = Strings.Action_CopyUrl,
-                Padding = new Thickness(8, 1),
-                FontSize = 11,
-                MinHeight = 22,
-                IsVisible = false
-            };
+            var copyIcon = NewIcon("IconCopy");
+            var copy = new Button { Classes = { "iconButton" }, Content = copyIcon, Margin = new Thickness(2, -6, 0, -6), IsVisible = false };
+            ToolTip.SetTip(copy, Strings.Action_CopyUrl);
             var cardId = UniqueId(AutomationIds.Slug(name), usedIds);
             AutomationProperties.SetAutomationId(address, AutomationIds.SharedPrinterUrl(cardId));
             AutomationProperties.SetName(address, Loc.Format(nameof(Strings.A11y_AddressOf), name));
@@ -260,26 +289,27 @@ public partial class MainWindow
                 IsDefault = printer.IsDefault,
                 Box = cb,
                 Tag = tag,
+                Dot = dot,
                 Address = address,
-                Copy = copy
+                Copy = copy,
+                CopyIcon = copyIcon
             };
             copy.Click += async (_, _) => await CopyWithFeedbackAsync(copy, row.CopyText);
 
             var grid = new Grid
             {
-                ColumnDefinitions = ColumnDefinitions.Parse("*,Auto,Auto"),
+                ColumnDefinitions = ColumnDefinitions.Parse("*,150"),
                 RowDefinitions = RowDefinitions.Parse("Auto,Auto"),
                 ColumnSpacing = 10
             };
-            Grid.SetColumn(tag, 1);
+            Grid.SetColumn(tagPanel, 1);
             grid.Children.Add(cb);
-            grid.Children.Add(tag);
-            Grid.SetRow(address, 1);
-            Grid.SetColumnSpan(address, 2);
-            Grid.SetRow(copy, 1);
-            Grid.SetColumn(copy, 2);
-            grid.Children.Add(address);
-            grid.Children.Add(copy);
+            grid.Children.Add(tagPanel);
+            var addressLine = new StackPanel { Orientation = Orientation.Horizontal };
+            addressLine.Children.Add(address);
+            addressLine.Children.Add(copy);
+            Grid.SetRow(addressLine, 1);
+            grid.Children.Add(addressLine);
 
             var border = new Border
             {
@@ -328,13 +358,15 @@ public partial class MainWindow
                     ? info.SharedPrinters.FirstOrDefault(sp => string.Equals(sp.SystemName, row.Name, StringComparison.OrdinalIgnoreCase))
                     : null;
 
+                bool live = ticked && settings.Sharing.Enabled && shared is not null;
+                row.Dot.IsVisible = live;
                 if (!ticked || !settings.Sharing.Enabled)
                 {
                     row.Tag.Text = Strings.Printer_TagNotShared;
                 }
                 else
                 {
-                    row.Tag.Text = shared is not null ? Strings.Printer_TagVisible : Strings.Printer_TagWillShare;
+                    row.Tag.Text = live ? Strings.Printer_TagShared : Strings.Printer_TagWillShare;
                 }
 
                 if (ticked && shared is not null && info is not null)
@@ -355,6 +387,7 @@ public partial class MainWindow
                     bool showDefault = row.IsDefault;
                     row.Address.Text = showDefault ? Strings.Printer_DefaultNote : "";
                     row.Address.IsVisible = showDefault;
+                    row.Address.FontFamily = new FontFamily("Consolas,Menlo,monospace");
                     ToolTip.SetTip(row.Address, null);
                 }
             }
@@ -426,9 +459,9 @@ public partial class MainWindow
 
     private void MarkServerAffectingChange(object? sender)
     {
-        if (ReferenceEquals(sender, AutoStartCheckBox) || ReferenceEquals(sender, StartMinimizedCheckBox))
+        if (ReferenceEquals(sender, AutoStartCheckBox) || ReferenceEquals(sender, StartMinimizedCheckBox) || ReferenceEquals(sender, MinimizeToTrayCheckBox))
         {
-            return; // Auto-start and start minimized are not server-affecting changes.
+            return; // Auto-start, start minimized, and minimize to tray are not server-affecting changes.
         }
 
         if (ReferenceEquals(sender, ForceMonochromeCheckBox) && !_settingsService.Current.Sharing.Enabled)

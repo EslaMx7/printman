@@ -25,6 +25,10 @@ public sealed class TestApp : Avalonia.Application
     public override void Initialize()
     {
         Styles.Add(new Avalonia.Themes.Fluent.FluentTheme());
+        Styles.Add(new Avalonia.Markup.Xaml.Styling.StyleInclude(new Uri("avares://printman-desktop/"))
+        {
+            Source = new Uri("avares://printman-desktop/Themes/Icons.axaml")
+        });
         // Same theme dictionary that App.axaml merges (ThemeTests asserts App.axaml includes it).
         Resources.MergedDictionaries.Add(new Avalonia.Markup.Xaml.Styling.ResourceInclude(new Uri("avares://printman-desktop/"))
         {
@@ -173,7 +177,7 @@ public sealed class MainWindowUiTests
                 StringAssert.Contains(footerStatusText.Text, "Stopped");
                 AssertNoDisallowedPunctuation(footerStatusText.Text, "FooterStatusText (Stopped)");
                 StringAssert.Contains(window.FindControl<SelectableTextBlock>("SingleLanUrlText")!.Text, "Start sharing");
-                Assert.IsFalse(window.FindControl<Border>("PinDisplayBadge")!.IsVisible);
+                Assert.IsFalse(window.FindControl<StackPanel>("PinDisplayBadge")!.IsVisible);
 
                 // Footer domain link opens official website
                 footerDomainBtn.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
@@ -191,9 +195,9 @@ public sealed class MainWindowUiTests
                 Assert.AreEqual("Stop Sharing", primaryBtn.Content?.ToString());
                 Assert.IsTrue(primaryBtn.IsEnabled);
                 Assert.IsTrue(webPanel.IsVisible);
-                Assert.IsTrue(window.FindControl<Border>("PinDisplayBadge")!.IsVisible);
+                Assert.IsTrue(window.FindControl<StackPanel>("PinDisplayBadge")!.IsVisible);
                 Assert.AreEqual("246810", pinText.Text, "The PIN block holds only the digits.");
-                Assert.AreEqual("PIN:", window.FindControl<TextBlock>("PinLabelText")!.Text);
+                Assert.AreEqual("PIN", window.FindControl<TextBlock>("PinLabelText")!.Text);
                 Assert.IsTrue(openWebBtn.IsEnabled);
                 Assert.IsFalse(string.IsNullOrEmpty(qrControl.Value));
 
@@ -251,7 +255,7 @@ public sealed class MainWindowUiTests
                 Assert.AreEqual("Start Sharing", primaryBtn.Content?.ToString());
                 Assert.IsTrue(primaryBtn.IsEnabled);
                 StringAssert.Contains(window.FindControl<SelectableTextBlock>("SingleLanUrlText")!.Text, "Start sharing");
-                Assert.IsFalse(window.FindControl<Border>("PinDisplayBadge")!.IsVisible);
+                Assert.IsFalse(window.FindControl<StackPanel>("PinDisplayBadge")!.IsVisible);
                 Assert.IsFalse(openWebBtn.IsEnabled);
 
                 // Closing window hides to tray instead of closing permanently
@@ -477,7 +481,7 @@ public sealed class MainWindowUiTests
                 // One list: four rows, each ticked printer shows its IPP address and a status tag.
                 Assert.AreEqual(4, linksPanel.GetLogicalDescendants().OfType<CheckBox>().Count());
                 Assert.AreEqual("4 of 4 printers shared", window.FindControl<TextBlock>("PrinterSummaryText")!.Text);
-                var tags = linksPanel.GetLogicalDescendants().OfType<TextBlock>().Where(t => t.Text == "Visible on network").ToList();
+                var tags = linksPanel.GetLogicalDescendants().OfType<TextBlock>().Where(t => t.Text == "Shared").ToList();
                 Assert.AreEqual(4, tags.Count);
                 Assert.IsTrue(hostPanel.IsVisible);
                 Assert.IsTrue(singleLanUrlBorder.IsVisible);

@@ -75,13 +75,13 @@ public static class Strings
     /// <summary>Starting HTTP, IPP, and mDNS services...</summary>
     public static string Starting_Services => Loc.Get(nameof(Starting_Services));
 
-    /// <summary>Stopped. Closing this window keeps Printman in the system tray.</summary>
+    /// <summary>Stopped.</summary>
     public static string Footer_Stopped => Loc.Get(nameof(Footer_Stopped));
 
-    /// <summary>Running: {0}. Minimizes to system tray on close.</summary>
+    /// <summary>Running: {0}.</summary>
     public static string Footer_Running => Loc.Get(nameof(Footer_Running));
 
-    /// <summary>Running. Minimizes to system tray on close.</summary>
+    /// <summary>Running.</summary>
     public static string Footer_RunningBare => Loc.Get(nameof(Footer_RunningBare));
 
     /// <summary>CUPS service unavailable. Check diagnostics banner above.</summary>
@@ -198,10 +198,10 @@ public static class Strings
     /// <summary>Auto 6-digit</summary>
     public static string Placeholder_AutoPin => Loc.Get(nameof(Placeholder_AutoPin));
 
-    /// <summary>PIN:</summary>
+    /// <summary>PIN</summary>
     public static string Pin_Label => Loc.Get(nameof(Pin_Label));
 
-    /// <summary>Open Access</summary>
+    /// <summary>No PIN needed</summary>
     public static string Pin_OpenAccess => Loc.Get(nameof(Pin_OpenAccess));
 
     /// <summary>{0} (mDNS)</summary>
@@ -432,7 +432,7 @@ public static class Strings
     /// <summary>Clear activity log</summary>
     public static string A11y_ActivityClear => Loc.Get(nameof(A11y_ActivityClear));
 
-    /// <summary>Native printing</summary>
+    /// <summary>Native Wireless Printing</summary>
     public static string Lane_NativeTitle => Loc.Get(nameof(Lane_NativeTitle));
 
     /// <summary>Devices find these printers in their own Print menu. No app, no link. Uses AirPrint and Mopria.</summary>
@@ -477,9 +477,6 @@ public static class Strings
     /// <summary>Will be shared</summary>
     public static string Printer_TagWillShare => Loc.Get(nameof(Printer_TagWillShare));
 
-    /// <summary>Visible on network</summary>
-    public static string Printer_TagVisible => Loc.Get(nameof(Printer_TagVisible));
-
     /// <summary>{0} of {1} shared</summary>
     public static string Printer_Summary => Loc.Get(nameof(Printer_Summary));
 
@@ -500,4 +497,19 @@ public static class Strings
 
     /// <summary>{0} printers</summary>
     public static string Shared_Count_Other => Loc.Get(nameof(Shared_Count_Other));
+
+    /// <summary>Shared</summary>
+    public static string Printer_TagShared => Loc.Get(nameof(Printer_TagShared));
+
+    /// <summary>Open in browser</summary>
+    public static string Action_OpenInBrowser => Loc.Get(nameof(Action_OpenInBrowser));
+
+    /// <summary>Open network address in browser</summary>
+    public static string A11y_OpenNetworkAddress => Loc.Get(nameof(A11y_OpenNetworkAddress));
+
+    /// <summary>Minimize to the system tray</summary>
+    public static string Option_MinimizeToTray => Loc.Get(nameof(Option_MinimizeToTray));
+
+    /// <summary>Minimize to the system tray: closing the window keeps Printman running in the tray</summary>
+    public static string A11y_MinimizeToTray => Loc.Get(nameof(A11y_MinimizeToTray));
 }

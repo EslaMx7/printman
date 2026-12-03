@@ -12,6 +12,7 @@ A rendered version of this file is available at [printman.eslamx.com/changelog](
 
 ### Added
 - Printman Desktop: the main window shows two print lanes. Native printing (AirPrint and Mopria) is on the left with one printer checklist. Browser printing (web page and QR code) is on the right with its own switch, port, and PIN. A slim General card holds black and white only, start minimized, and start sharing when Printman opens. Each lane has its own accent color in Light and Dark themes, and the header shows a chip for each lane. There is no settings page, no toggle, and no second window. The "Restart sharing to apply" bar shows only for changes that need it (#23).
+- Printman Desktop: "Minimize to the system tray" in the General card (on by default, and files without it load as on). On: closing the window hides it to the tray. Off: closing the window quits the app, and minimize is a normal taskbar minimize.
 - Printman Desktop: start minimized to the tray. Turn it on in the General card or pass the `--minimized` flag for one launch. On Linux, the window stays visible when the desktop has no tray (#23).
 - Printman Desktop: a second launch now shows the window of the running app instead of doing nothing.
 - Force black and white printing. One switch in the General card makes every job print in black and white from the desktop app, the web UI, IPP clients (AirPrint and Mopria), and the CLI. IPP clients and Bonjour no longer advertise color. The web UI color menu shows black and white and is disabled. The CLI warns when the policy overrides `--color` (#23).
@@ -29,7 +30,10 @@ A rendered version of this file is available at [printman.eslamx.com/changelog](
 - "Enable sharing" is now the Native printing switch. One Browser printing switch turns the QR code, address, port, and PIN on or off together. Start Sharing starts the lanes that are on, and it is disabled when both are off.
 - The tray "Settings" item and the Share all tray item are removed. The tray printer list still ticks printers one by one.
 
+- Printman Desktop (layout polish): the native lane is now "Native Wireless Printing". The two lanes split the width 50 and 50. Copy, open-in-browser, and PIN copy are icon buttons from one theme-aware icon set, with tooltips and automation IDs. Printer rows keep the status column aligned, and a shared printer shows a green dot and "Shared". The browser lane puts Port, Require PIN, and the PIN box in one row beside the QR code, with the address row below. The PIN status is a quiet lock icon with the PIN and a small copy icon, or an open lock with "No PIN needed". The General card is one slim row at the bottom. The activity band has a fixed height, so the lanes take extra window height. The minimum window is 1120 by 760. The footer no longer explains tray behavior.
+
 ### Fixed
+- Printman Desktop on Windows: "Start minimized to the tray" now works. The app handed its main window to Avalonia, which shows it at startup, so the window opened anyway. A hidden start no longer hands the window over.
 - Settings saves are atomic. A corrupt `settings.json` is renamed to `settings.json.corrupt-<timestamp>` and replaced with defaults, so the loss is visible and not silent.
 
 ## [2.3.0] - 2026-11-29

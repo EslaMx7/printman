@@ -26,6 +26,9 @@ public partial class MainWindow : Window
     private string? _alertCopyCommand;
     private string? _activeWebUrl;
     private ServerRuntimeInfo? _activeRuntimeInfo;
+    private bool _previewRunning;
+
+    private DesktopServerState CurrentState => _previewRunning ? DesktopServerState.Running : _serverManager.State;
     private AboutWindow? _aboutWindow;
     /// <summary>The open About window, if any. Tests read it.</summary>
     internal AboutWindow? OpenAboutWindow => _aboutWindow;
@@ -68,6 +71,12 @@ public partial class MainWindow : Window
     public void MarkQuitting() => _isQuitting = true;
 
     /// <summary>
+    /// Called when the user closes the window while "Minimize to the system tray" is off.
+    /// The app wires it to its normal quit path, which stops the server and exits.
+    /// </summary>
+    public Action? QuitRequested { get; set; }
+
+    /// <summary>
     /// Shows, restores, and activates the window from the tray, the Dock, or a second launch.
     /// </summary>
     public void ShowFromTray()
@@ -98,8 +107,13 @@ public partial class MainWindow : Window
         });
     }
 
+    /// <summary>
+    /// Shows <paramref name="info"/> as a running server without starting one (tests and screenshots).
+    /// A real state change from the server manager replaces the preview.
+    /// </summary>
     public void PreviewConnectionInfo(ServerRuntimeInfo info)
     {
+        _previewRunning = true;
         _activeRuntimeInfo = info;
         UpdateConnectionPanels(DesktopServerState.Running, info);
         UpdateFooterStatus(DesktopServerState.Running, info);
@@ -134,9 +148,21 @@ public partial class MainWindow : Window
 
         if (!_isQuitting)
         {
-            e.Cancel = true;
-            Hide();
-            return;
+            // Close keeps Printman in the tray (the default). With "Minimize to the system tray" off,
+            // close exits the app. A window without a quit handler (tests) just closes.
+            if (_settingsService.Current.General.MinimizeToTray)
+            {
+                e.Cancel = true;
+                Hide();
+                return;
+            }
+
+            if (QuitRequested is not null)
+            {
+                e.Cancel = true;
+                QuitRequested();
+                return;
+            }
         }
 
         _updateChecker.Completed -= OnUpdateCheckCompleted;
@@ -197,6 +223,7 @@ public partial class MainWindow : Window
 
     private void RefreshView()
     {
+        _previewRunning = false;
         var state = _serverManager.State;
         var info = _serverManager.RuntimeInfo;
 
@@ -462,9 +489,12 @@ public partial class MainWindow : Window
 
         QrFrame.Opacity = _activeWebUrl != null ? 1.0 : 0.3;
         CopyLanUrlButton.IsEnabled = _activeWebUrl != null;
+        OpenLanUrlButton.IsEnabled = _activeWebUrl != null;
         PinDisplayBadge.IsVisible = true;
         if (info.RequireAuth && !string.IsNullOrEmpty(info.Pin))
         {
+            PinLockIcon.IsVisible = true;
+            PinOpenIcon.IsVisible = false;
             PinLabelText.Text = Strings.Pin_Label;
             PinDisplayText.Text = info.Pin;
             PinDisplayText.IsVisible = true;
@@ -472,6 +502,8 @@ public partial class MainWindow : Window
         }
         else
         {
+            PinLockIcon.IsVisible = false;
+            PinOpenIcon.IsVisible = true;
             PinLabelText.Text = Strings.Pin_OpenAccess;
             PinDisplayText.Text = string.Empty;
             PinDisplayText.IsVisible = false;
@@ -500,6 +532,7 @@ public partial class MainWindow : Window
         SingleLanUrlBorder.IsVisible = true;
         UpdateWebLanePlaceholder();
         CopyLanUrlButton.IsEnabled = false;
+        OpenLanUrlButton.IsEnabled = false;
         PinDisplayBadge.IsVisible = false;
         CopyPinButton.IsVisible = false;
     }
@@ -540,12 +573,9 @@ public partial class MainWindow : Window
     private async Task CopyWithFeedbackAsync(Button button, string text)
     {
         await CopyTextAsync(text);
-        var copied = Strings.Action_Copied;
-        button.Content = copied;
-        await Task.Delay(1200);
-        if (ReferenceEquals(button.Content, copied))
+        if (button.Content is Avalonia.Controls.Shapes.Path icon)
         {
-            button.Content = Strings.Action_CopyUrl;
+            await FlashCheckAsync(icon);
         }
     }
 
@@ -659,16 +689,26 @@ public partial class MainWindow : Window
     {
         if (!string.IsNullOrEmpty(_activeWebUrl))
         {
-            await CopyTextAsync(_activeWebUrl);
+            await CopyWithFeedbackAsync(CopyLanUrlButton, _activeWebUrl);
+        }
+    }
+
+    private void OnOpenLanUrlClick(object? sender, RoutedEventArgs e)
+    {
+        if (string.IsNullOrEmpty(_activeWebUrl)) return;
+
+        if (!_webUiPresenter.Open(_activeWebUrl))
+        {
+            ShowNotice(Loc.Format(nameof(Strings.Alert_OpenBrowserFailed), _activeWebUrl));
         }
     }
 
     private async void OnCopyPinClick(object? sender, RoutedEventArgs e)
     {
-        var pin = _serverManager.RuntimeInfo?.Pin;
+        var pin = (_activeRuntimeInfo ?? _serverManager.RuntimeInfo)?.Pin;
         if (!string.IsNullOrEmpty(pin))
         {
-            await CopyTextAsync(pin);
+            await CopyWithFeedbackAsync(CopyPinButton, pin);
         }
     }
 

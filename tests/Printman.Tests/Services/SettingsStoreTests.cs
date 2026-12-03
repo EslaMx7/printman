@@ -33,6 +33,7 @@ public sealed class SettingsStoreTests
 
         Assert.AreEqual(2, s.SchemaVersion);
         Assert.IsFalse(s.General.StartMinimized);
+        Assert.IsTrue(s.General.MinimizeToTray, "Close hides to the tray by default.");
         Assert.IsFalse(s.General.LaunchAtLogin);
         Assert.IsFalse(s.General.AutoStartServer);
         Assert.IsFalse(s.Printing.ForceMonochrome);
@@ -56,6 +57,28 @@ public sealed class SettingsStoreTests
         SettingsStore.OverrideIsMacOS = true;
 
         Assert.AreEqual(ServerDefaults.MacWebPort, SettingsStore.Load().WebUi.Port);
+    }
+
+    [TestMethod]
+    public void MinimizeToTray_MissingFromTheFile_LoadsAsTrue_AndPersistsWhenOff_WithoutAVersionBump()
+    {
+        using var dir = new TempDirectory();
+        SettingsStore.OverrideConfigDirectory = dir.Path;
+        SettingsStore.OverrideIsMacOS = false;
+        File.WriteAllText(
+            SettingsStore.GetSettingsPath(),
+            """{"schemaVersion":2,"general":{"startMinimized":true,"launchAtLogin":false,"autoStartServer":false}}""");
+
+        var loaded = SettingsStore.Load();
+        Assert.IsTrue(loaded.General.MinimizeToTray, "An older file without the field keeps the tray behaviour.");
+        Assert.IsTrue(loaded.General.StartMinimized);
+        Assert.AreEqual(2, loaded.SchemaVersion);
+
+        loaded.General.MinimizeToTray = false;
+        SettingsStore.Save(loaded);
+        var reloaded = SettingsStore.Load();
+        Assert.IsFalse(reloaded.General.MinimizeToTray);
+        Assert.AreEqual(2, reloaded.SchemaVersion);
     }
 
     [TestMethod]

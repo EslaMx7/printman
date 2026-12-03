@@ -56,6 +56,7 @@ Not in scope for this spec. A machine policy layer for admin lock. Per-printer p
   "schemaVersion": 2,
   "general": {
     "startMinimized": false,
+    "minimizeToTray": true,
     "launchAtLogin": false,
     "autoStartServer": false
   },
@@ -151,6 +152,7 @@ The group ids are `settings.group.native`, `settings.group.web`, and `settings.g
 | Group | Control | Label | Default | AutomationId | Section key |
 |-----|---------|-------|---------|--------------|-------------|
 | General | CheckBox | Print in black and white only | off | `settings.printing.force-monochrome` | `printing.forceMonochrome` |
+| General | CheckBox | Minimize to the system tray | on (missing field loads as on) | `settings.general.minimize-to-tray` | `general.minimizeToTray` |
 | General | CheckBox | Start minimized to the tray | off | `settings.general.start-minimized` | `general.startMinimized` |
 | General | CheckBox | Launch at login (v2.5.0) | off | `settings.general.launch-at-login` | `general.launchAtLogin` |
 | General | CheckBox | Start sharing when Printman opens | off | `settings.general.auto-start` | `general.autoStartServer` |
@@ -293,16 +295,35 @@ Acceptance: Settings show on launch with no click. No second window opens. Every
 - Branch: `feat/two-lane-main-window`
 - Dependencies: T2b
 
-- [x] Native printing lane on the left (about 60 percent): one switch, device hint, one printer checklist with status tags ("Not shared", "Will be shared", "Visible on network"), the IPP address for each shared printer, a count, and Refresh
+- [x] Native printing lane on the left (50 percent after T2d): one switch, device hint, one printer checklist with status tags ("Not shared", "Will be shared", "Shared"), the IPP address for each shared printer, a count, and Refresh
 - [x] Browser printing lane on the right: one switch for the QR card, address, port, and PIN together
 - [x] General card under the browser lane: black and white only, start minimized, start sharing when Printman opens. The Printing group is gone
 - [x] Header chips (Native live, ready, or off. Browser live, ready, or off). Start Sharing is disabled with a hint when both lanes are off
 - [x] Remove "Share all printers" and migrate the flag once (`SettingsService.MigrateShareAll`)
 - [x] Lane accent colors (native blue, browser green) in `Themes/AppTheme.axaml` for Light and Dark with a contrast test
-- [x] Default window 1300 by 780, minimum 1120 by 680. The page scrolls only in a smaller window
+- [x] Default window 1300 by 780, minimum 1120 by 760. The page scrolls only in a smaller window
 
 Acceptance: Both lanes show on launch. The web switch greys out the QR, address, port, and PIN together. A saved "Share all" file ticks every installed printer once.
 Tests: lane UI tests, web switch test, migration tests (Core and desktop), theme tests, AutomationId tests. `ScreenshotTests` renders PNGs when `PRINTMAN_SHOTS_DIR` is set.
+
+### T2d. Two-lane polish (round 4)
+
+- Goal: Apply the owner feedback after testing T2c on real devices.
+- Branch: `feat/two-lane-polish`
+- Dependencies: T2c
+
+- [x] Native lane title is "Native Wireless Printing". The two lanes split the width 50 and 50
+- [x] Printer rows: a copy icon right after the IPP address, a status column aligned in every row. A shared and running printer shows a green dot and "Shared". Other states show "Will be shared" and "Not shared"
+- [x] Browser lane: QR on the left, then Port, Require PIN, and the PIN box in one row. The address row spans the lane: address box, "Copy URL" icon, "Open in browser" icon (`main.lan-url.open`)
+- [x] PIN status is quiet inline text: lock icon, "PIN 482913", small copy icon. With no PIN it shows an open lock and "No PIN needed"
+- [x] One icon set (`Themes/Icons.axaml`): 16 pixel glyphs, 32 pixel hit targets, tooltips, AutomationIds
+- [x] General card sits at the bottom, full width, just above the footer, as one slim row
+- [x] Activity band has a fixed height and its own scroll. The lanes take the extra height and the printer list scrolls inside its lane. Minimum window is 1120 by 760
+- [x] New setting "Minimize to the system tray" (`general.minimizeToTray`, default on, a missing field loads as on, no schema bump). On: closing the window hides it to the tray. Off: closing the window quits the app, and minimize is a normal taskbar minimize. The footer no longer explains tray behavior
+- [x] Fix: "Start minimized to the tray" had no effect on Windows. Root cause: `App` assigned `desktop.MainWindow`, and Avalonia shows that window when the app finishes starting, so the hidden start opened it anyway. `StartupVisibility.AttachMainWindow` now leaves it unassigned on a hidden start (the app uses `ShutdownMode.OnExplicitShutdown`)
+
+Acceptance: The layout holds at 1300 by 780, 1120 by 760, and 1300 by 1100 (screenshots). A hidden start never shows the window.
+Tests: layout tests (50/50, General at the bottom, fixed Activity height), icon and AutomationId tests, printer alignment test, minimize-to-tray tests (UI and Core), start-minimized regression tests (`StartMinimizedTests`).
 
 ### T3. Start minimized
 
