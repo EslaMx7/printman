@@ -80,11 +80,6 @@ public sealed class MainWindowUiTests
         return ((IPEndPoint)listener.LocalEndpoint).Port;
     }
 
-    private static SettingsWindow GetSettingsWindow(MainWindow window) =>
-        (SettingsWindow)typeof(MainWindow)
-            .GetField("_settingsWindow", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
-            .GetValue(window)!;
-
     private static void WaitUntil(Func<bool> condition, TimeSpan timeout)
     {
         var deadline = DateTime.UtcNow + timeout;
@@ -219,14 +214,12 @@ public sealed class MainWindowUiTests
                 WaitUntil(() => authStatusTask.IsCompleted, TimeSpan.FromSeconds(5));
                 StringAssert.Contains(authStatusTask.GetAwaiter().GetResult(), "\"authenticated\":true");
 
-                // Open Settings, change the port, and apply the restart from the Settings window.
+                // Open Settings, change the port, and apply the restart from the Settings section.
                 openSettingsBtn.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
                 Dispatcher.UIThread.RunJobs();
 
-                var settingsWindow = GetSettingsWindow(window);
-                var tabs = settingsWindow.FindControl<TabControl>("SettingsTabs")!;
-                tabs.SelectedIndex = 3; // Web UI tab
-                Dispatcher.UIThread.RunJobs();
+                Assert.IsTrue(window.IsSettingsOpen, "The Settings section replaces the dashboard.");
+                var settingsWindow = window.SettingsSection!;
                 var portBox = settingsWindow.FindControl<TextBox>("WebPortTextBox")!;
                 var restartBar = settingsWindow.FindControl<Border>("RestartBar")!;
                 var applyRestartBtn = settingsWindow.FindControl<Button>("ApplyRestartButton")!;

@@ -131,7 +131,7 @@ public sealed class AutomationIdTests
     }
 
     [TestMethod]
-    public async Task SettingsWindow_EveryInteractiveControl_HasUniqueAutomationIdAndName()
+    public async Task SettingsPanel_EveryInteractiveControl_HasUniqueAutomationIdAndName()
     {
         await Session.Dispatch(() =>
         {
@@ -147,24 +147,16 @@ public sealed class AutomationIdTests
                 .GetSetMethod(nonPublic: true)!
                 .Invoke(serverManager, [printers]);
 
-            var window = new SettingsWindow(serverManager, new SettingsService(new Settings()));
+            var window = new SettingsPanelHost(serverManager, new SettingsService(new Settings()));
             window.Show();
             try
             {
-                var tabs = window.FindControl<TabControl>("SettingsTabs")!;
-                Assert.AreEqual(4, tabs.Items.Count, "The Settings window has General, Printing, Sharing, and Web UI tabs.");
-
-                var allIds = new List<string>();
-                for (int i = 0; i < tabs.Items.Count; i++)
-                {
-                    tabs.SelectedIndex = i;
-                    Dispatcher.UIThread.RunJobs();
-                    AssertAutomation(window, $"SettingsWindow tab {i}", minimumInteractive: 1);
-                    allIds.AddRange(DeclaredControls(window)
-                        .Select(c => AutomationProperties.GetAutomationId(c))
-                        .Where(id => !string.IsNullOrEmpty(id))
-                        .Select(id => id!));
-                }
+                AssertAutomation(window, "SettingsPanel", minimumInteractive: 10);
+                var allIds = DeclaredControls(window)
+                    .Select(c => AutomationProperties.GetAutomationId(c))
+                    .Where(id => !string.IsNullOrEmpty(id))
+                    .Select(id => id!)
+                    .ToList();
 
                 var ids = allIds.ToHashSet(StringComparer.Ordinal);
                 CollectionAssert.IsSubsetOf(
