@@ -23,7 +23,7 @@ The owner approved a broader settings system for these features and for future g
 
 - Move settings into Core as one `SettingsService` that the desktop UI, tray, CLI, and print policy share.
 - Ship a sectioned, versioned `settings.json` with atomic writes and a safe migration from `desktop.json`.
-- Add a Settings section in the main window with grouped cards and instant save.
+- Show grouped settings cards inline on the main window with instant save.
 - Add start minimized and force black and white in v2.4.0.
 - Add launch at login and a hidden Experimental group in v2.5.0.
 
@@ -41,7 +41,7 @@ Not in scope for this spec. A machine policy layer for admin lock. Per-printer p
 | 4 | Settings service | Move settings code to Core (`src/Printman`) as `SettingsService` with `Current`, `Update(Action<...>)`, and a `Changed` event. The desktop UI, tray, and print policy react to `Changed`. Replace the four direct `DesktopSettingsStore.Save` call sites. Keep zero new NuGet packages. Use System.Text.Json source generation. |
 | 5 | Print policy | Global default plus per-printer overrides keyed by printer name. The v1 UI shows the global switch only. |
 | 6 | Force black and white | Register an `IPrintService` decorator in `Program.ConfigureServices`. It reads the policy on every job (no restart). It converts `Default` and `Color` to `Monochrome`. IPP advertises only `auto, monochrome` and `color-supported=false`. DNS-SD TXT sets `Color=F`. The web UI exposes `forceMonochrome` through an auth-gated `GET /api/settings`. The color menu shows black and white, disabled, with a note. The CLI loads the same settings and warns when the policy overrides `--color`. |
-| 7 | Settings UI | One Settings section in the main window with groups General, Printing, Sharing, Web UI, and a hidden Experimental group (v2.5.0). The footer Settings button swaps the dashboard for the section. The tray Settings item opens the same section. There is no separate Settings window. Changes save instantly. Only server-affecting settings show a "Restart sharing to apply" bar. Every control has an AutomationId and a Strings.resx key. |
+| 7 | Settings UI | Settings show inline on the main window in a column beside the dashboard, with groups General, Printing, Sharing, Web UI, and a hidden Experimental group (v2.5.0). There is no Settings window, page, or toggle, and no tray Settings item. Changes save instantly. Only server-affecting settings show a "Restart sharing to apply" bar. Every control has an AutomationId and a Strings.resx key. |
 | 8 | Start minimized | General group checkbox, default unchecked. `--minimized` CLI flag for the desktop app. macOS hides the window and keeps the Dock icon. Linux shows the window when no tray host exists (D-Bus `org.kde.StatusNotifierWatcher` missing). The one-time tray notice was dropped by the owner on 2026-11-30. A second launch shows the running window instead. |
 | 9 | Launch at login (v2.5.0) | General group checkbox. Windows uses a HKCU Run key. macOS uses a LaunchAgent plist in `~/Library/LaunchAgents` (the app is unsigned, so no SMAppService). Linux uses an XDG autostart `.desktop` file. The checkbox reflects the real OS entry on load. |
 | 10 | Releases | v2.4.0 ships T1 to T4. v2.5.0 ships launch at login and the Experimental group. Each release adds a CHANGELOG section. The owner pushes to `release` by hand. |
@@ -160,7 +160,6 @@ Policies, the `printing.*` section, resolve as future machine policy, then saved
 | Web UI | CheckBox | Require PIN | on | `settings.web-ui.require-pin` | `webUi.requirePin` |
 | Web UI | TextBox | PIN | empty | `settings.web-ui.pin` | `webUi.pin` |
 | Experimental | CheckBox (each) | Flag name (v2.5.0) | flag default | `settings.experimental.flag.<id>` | `features.<id>` |
-| Any | Button | Settings (shows Back to dashboard while open) | n/a | `main.open-settings` | n/a |
 | Any | Banner | Restart sharing to apply | n/a | `settings.restart-bar` | n/a |
 
 The new IDs follow the `window.purpose` convention in `src/Printman.Desktop/Views/AutomationIds.cs`.
@@ -272,21 +271,21 @@ Tests: AutomationId and catalog parity tests pass. UI tests open each tab.
 
 Result: PR #26, merge commit d16cf24.
 
-### T2b. Settings move into the main window
+### T2b. Settings inline on the main window
 
-- Goal: Retire the Settings window. Show the same settings as grouped cards in the main window.
-- Branch: `feat/settings-in-main-window`
+- Goal: Retire the Settings window and any settings page. Show the groups on the main dashboard all the time.
+- Branches: `feat/settings-in-main-window` (first step), `feat/settings-inline-dashboard` (final layout)
 - Dependencies: T2
-- Reason: The owner does not want a second window.
+- Reason: The owner does not want a second window, and there are too few options for a page.
 
-- [x] Replace `SettingsWindow` with a `SettingsPanel` control that the main window hosts
-- [x] Footer Settings button swaps the dashboard for the section and back
-- [x] Tray Settings item shows the main window on the Settings section
+- [x] Replace `SettingsWindow` with a `SettingsPanel` control that the main window embeds
+- [x] Lay out the panel as a 620 px column right of the dashboard: General, Printing, Web UI on the left, Sharing on the right, restart bar below. Default window 1300 by 780, minimum 1120 by 640. The column scrolls only in small windows
+- [x] Remove the footer Settings toggle and the tray Settings item (the tray Open item already shows the window)
 - [x] Keep the settings service, schema, restart bar, and AutomationIds. Rename the four tab ids to group ids
-- [x] Commit a pending port and PIN when the section closes or the main window hides
+- [x] Commit a pending port and PIN when the main window hides
 
-Acceptance: No second window opens. Every setting keeps its behavior. The section scrolls when the window is small.
-Tests: panel UI tests, a main window toggle test, and the AutomationId test.
+Acceptance: All groups show on launch with no click. No second window opens. Every setting keeps its behavior.
+Tests: panel UI tests, a test that the groups show by default, and the AutomationId test.
 
 ### T3. Start minimized
 

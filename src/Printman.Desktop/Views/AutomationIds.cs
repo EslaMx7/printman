@@ -18,7 +18,6 @@ public static class AutomationIds
     public const string MainPrimaryAction = "main.primary-action";
     public const string MainStatusBadge = "main.status-badge";
     public const string MainSubtitle = "main.subtitle";
-    public const string MainOpenSettings = "main.open-settings";
 
     // Main window: alert banner
     public const string MainAlertTitle = "main.alert.title";
@@ -92,7 +91,6 @@ public static class AutomationIds
     // Tray menu items (NativeMenuItem has no AutomationProperties, see TrayMenuIds)
     public const string TrayStatus = "tray.status";
     public const string TrayOpen = "tray.open";
-    public const string TraySettings = "tray.settings";
     public const string TrayStartSharing = "tray.start-sharing";
     public const string TrayStopSharing = "tray.stop-sharing";
     public const string TrayPrinters = "tray.printers";

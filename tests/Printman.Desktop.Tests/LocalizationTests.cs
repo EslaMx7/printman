@@ -294,16 +294,13 @@ public sealed class LocalizationTests
             window.Show();
             try
             {
-                var openSettings = window.FindControl<Button>("OpenSettingsButton")!;
                 var primary = window.FindControl<Button>("PrimaryActionButton")!;
-                Assert.AreEqual("Settings", openSettings.Content?.ToString());
                 Assert.AreEqual(FlowDirection.LeftToRight, window.FlowDirection);
                 double ltrX = primary.TranslatePoint(new Point(0, 0), window)!.Value.X;
 
                 using (new CultureScope("ar", english => "ar:" + english))
                 {
                     Dispatcher.UIThread.RunJobs();
-                    Assert.AreEqual("ar:Settings", openSettings.Content?.ToString(), "XAML text updates through bindings.");
                     Assert.AreEqual("ar:Stopped", window.FindControl<TextBlock>("StatusBadgeText")!.Text, "Code-set text refreshes on culture change.");
                     Assert.AreEqual("ar:" + Loc.English("Main_WindowTitle"), window.Title);
                     Assert.AreEqual(FlowDirection.RightToLeft, window.FlowDirection);
@@ -315,7 +312,6 @@ public sealed class LocalizationTests
                 }
 
                 Dispatcher.UIThread.RunJobs();
-                Assert.AreEqual("Settings", openSettings.Content?.ToString());
                 Assert.AreEqual(FlowDirection.LeftToRight, window.FlowDirection);
             }
             finally

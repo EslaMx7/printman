@@ -18,10 +18,6 @@
     <value>About Printman</value>
     <comment>About window title</comment>
   </data>
-  <data name="Settings_SectionTitle" xml:space="preserve">
-    <value>Settings</value>
-    <comment>Settings section title in the main window</comment>
-  </data>
   <data name="Settings_GroupGeneral" xml:space="preserve">
     <value>General</value>
     <comment>Settings group header</comment>
@@ -194,14 +190,6 @@
     <value>Apply</value>
     <comment>Restart bar button</comment>
   </data>
-  <data name="Action_OpenSettings" xml:space="preserve">
-    <value>Settings</value>
-    <comment>Main window button</comment>
-  </data>
-  <data name="Action_CloseSettings" xml:space="preserve">
-    <value>Back to dashboard</value>
-    <comment>Main window button that leaves the Settings section</comment>
-  </data>
   <data name="Action_OpenWebUi" xml:space="preserve">
     <value>Open Web UI</value>
     <comment>Header button and tray item</comment>
@@ -307,7 +295,7 @@
     <comment>Idle panel</comment>
   </data>
   <data name="Idle_Step1" xml:space="preserve">
-    <value>1. Open Settings to choose printers to share and turn on the Web UI.</value>
+    <value>1. Use the settings on the right to choose printers to share and turn on the Web UI.</value>
     <comment>Idle panel</comment>
   </data>
   <data name="Idle_Step2" xml:space="preserve">
@@ -506,10 +494,6 @@
     <value>Open Printman</value>
     <comment>Tray item</comment>
   </data>
-  <data name="Tray_Settings" xml:space="preserve">
-    <value>Settings...</value>
-    <comment>Tray item</comment>
-  </data>
   <data name="Tray_Printers" xml:space="preserve">
     <value>Printers</value>
     <comment>Tray item</comment>
@@ -544,14 +528,6 @@
   </data>
   <data name="A11y_ApplyRestart" xml:space="preserve">
     <value>Apply changes and restart sharing</value>
-    <comment>Accessible name</comment>
-  </data>
-  <data name="A11y_OpenSettings" xml:space="preserve">
-    <value>Open Printman settings</value>
-    <comment>Accessible name</comment>
-  </data>
-  <data name="A11y_CloseSettings" xml:space="preserve">
-    <value>Close settings and show the dashboard</value>
     <comment>Accessible name</comment>
   </data>
   <data name="A11y_OpenWebUi" xml:space="preserve">

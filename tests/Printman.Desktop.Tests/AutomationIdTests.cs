@@ -116,7 +116,7 @@ public sealed class AutomationIdTests
 
                 // Static IDs and dynamic shared-printer IDs exist.
                 CollectionAssert.IsSubsetOf(
-                    new[] { AutomationIds.MainPrimaryAction, AutomationIds.MainOpenSettings, AutomationIds.MainFooterAbout, AutomationIds.MainCopyPin },
+                    new[] { AutomationIds.MainPrimaryAction, AutomationIds.MainFooterAbout, AutomationIds.MainCopyPin },
                     ids.ToList());
                 Assert.IsTrue(ids.Contains(AutomationIds.SharedPrinterCopy("Brother HL-L2320D")));
                 Assert.IsTrue(ids.Contains(AutomationIds.SharedPrinterUrl("HP LaserJet Pro")));
@@ -243,7 +243,7 @@ public sealed class AutomationIdTests
             var ids = seen.Select(s => s.Id).ToHashSet();
             foreach (var expected in new[]
                      {
-                         AutomationIds.TrayOpen, AutomationIds.TraySettings, AutomationIds.TrayStartSharing, AutomationIds.TrayStopSharing,
+                         AutomationIds.TrayOpen, AutomationIds.TrayStartSharing, AutomationIds.TrayStopSharing,
                          AutomationIds.TrayPrinters, AutomationIds.TrayShareAll, AutomationIds.TrayRefreshPrinters,
                          AutomationIds.TrayOpenWebUi, AutomationIds.TrayCopyUrl, AutomationIds.TrayCopyPin,
                          AutomationIds.TrayCheckUpdates, AutomationIds.TrayAbout, AutomationIds.TrayQuit,

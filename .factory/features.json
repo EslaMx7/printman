@@ -104,7 +104,7 @@
     },
     {
       "id": "F-008",
-      "title": "Settings section in the main window with groups and the restart to apply bar",
+      "title": "Settings groups inline on the main window with and the restart to apply bar",
       "priority": 2,
       "status": "verified",
       "dependsOn": [
