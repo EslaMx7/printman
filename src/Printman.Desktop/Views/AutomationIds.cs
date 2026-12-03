@@ -31,8 +31,6 @@ public static class AutomationIds
     public const string MainCopyLanUrl = "main.lan-url.copy";
     public const string MainPinDisplay = "main.pin.display";
     public const string MainCopyPin = "main.pin.copy";
-    public const string MainSharedCount = "main.shared-printers.count";
-    public const string MainSharedHeader = "main.shared-printers.header";
     public const string MainIppHostSelector = "main.shared-printers.host-selector";
 
     // Main window: live activity feed
@@ -46,10 +44,11 @@ public static class AutomationIds
     public const string MainFooterAbout = "main.footer.about";
 
     // Settings section: groups
+    public const string SettingsGroupNative = "settings.group.native";
+    public const string SettingsGroupWeb = "settings.group.web";
+    public const string MainChipNative = "main.chip.native";
+    public const string MainChipWeb = "main.chip.web";
     public const string SettingsGroupGeneral = "settings.group.general";
-    public const string SettingsGroupPrinting = "settings.group.printing";
-    public const string SettingsGroupSharing = "settings.group.sharing";
-    public const string SettingsGroupWebUi = "settings.group.web-ui";
 
     // Settings section: General group
     public const string SettingsStartMinimized = "settings.general.start-minimized";
@@ -60,7 +59,6 @@ public static class AutomationIds
 
     // Settings section: Sharing group
     public const string SettingsSharingEnabled = "settings.sharing.enabled";
-    public const string SettingsShareAll = "settings.sharing.share-all";
     public const string SettingsRefresh = "settings.sharing.refresh";
 
     // Settings section: Web UI group
@@ -95,7 +93,6 @@ public static class AutomationIds
     public const string TrayStopSharing = "tray.stop-sharing";
     public const string TrayPrinters = "tray.printers";
     public const string TrayNoPrinters = "tray.printers.none";
-    public const string TrayShareAll = "tray.printers.share-all";
     public const string TrayRefreshPrinters = "tray.printers.refresh";
     public const string TrayOpenWebUi = "tray.open-web-ui";
     public const string TrayCopyUrl = "tray.copy-url";

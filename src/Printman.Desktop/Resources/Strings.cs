@@ -18,25 +18,16 @@ public static class Strings
     /// <summary>General</summary>
     public static string Settings_GroupGeneral => Loc.Get(nameof(Settings_GroupGeneral));
 
-    /// <summary>Printing</summary>
-    public static string Settings_GroupPrinting => Loc.Get(nameof(Settings_GroupPrinting));
-
-    /// <summary>Sharing</summary>
-    public static string Settings_GroupSharing => Loc.Get(nameof(Settings_GroupSharing));
-
-    /// <summary>Web UI</summary>
-    public static string Settings_GroupWebUi => Loc.Get(nameof(Settings_GroupWebUi));
-
     /// <summary>Restart sharing to apply</summary>
     public static string Settings_RestartBarText => Loc.Get(nameof(Settings_RestartBarText));
 
-    /// <summary>Force black and white</summary>
+    /// <summary>Print in black and white only</summary>
     public static string Option_ForceMonochrome => Loc.Get(nameof(Option_ForceMonochrome));
 
     /// <summary>Print every job in black and white. This applies to the desktop, the web UI, IPP clients, and the CLI.</summary>
     public static string Help_ForceMonochrome => Loc.Get(nameof(Help_ForceMonochrome));
 
-    /// <summary>Force black and white: print every job in black and white</summary>
+    /// <summary>Print in black and white only: print every job in black and white</summary>
     public static string A11y_ForceMonochrome => Loc.Get(nameof(A11y_ForceMonochrome));
 
     /// <summary>Stopped</summary>
@@ -63,7 +54,7 @@ public static class Strings
     /// <summary>Retry Start</summary>
     public static string Action_RetryStart => Loc.Get(nameof(Action_RetryStart));
 
-    /// <summary>Share local printers over AirPrint / Mopria and Web UI.</summary>
+    /// <summary>Choose how devices print, then start sharing.</summary>
     public static string Subtitle_Stopped => Loc.Get(nameof(Subtitle_Stopped));
 
     /// <summary>Server is active on your local network.</summary>
@@ -189,29 +180,17 @@ public static class Strings
     /// <summary>Releases</summary>
     public static string Action_Releases => Loc.Get(nameof(Action_Releases));
 
-    /// <summary>Enable sharing</summary>
-    public static string Option_ShareAirPrint => Loc.Get(nameof(Option_ShareAirPrint));
-
-    /// <summary>Share all printers</summary>
-    public static string Option_ShareAll => Loc.Get(nameof(Option_ShareAll));
-
-    /// <summary>Enable web UI</summary>
-    public static string Option_WebUiDashboard => Loc.Get(nameof(Option_WebUiDashboard));
-
     /// <summary>Require PIN</summary>
     public static string Option_RequirePin => Loc.Get(nameof(Option_RequirePin));
 
-    /// <summary>Auto-start sharing</summary>
+    /// <summary>Start sharing when Printman opens</summary>
     public static string Option_AutoStart => Loc.Get(nameof(Option_AutoStart));
 
     /// <summary>Start minimized to the tray</summary>
     public static string Option_StartMinimized => Loc.Get(nameof(Option_StartMinimized));
 
-    /// <summary>Port:</summary>
+    /// <summary>Port</summary>
     public static string Label_Port => Loc.Get(nameof(Label_Port));
-
-    /// <summary>PIN:</summary>
-    public static string Label_Pin => Loc.Get(nameof(Label_Pin));
 
     /// <summary>Host:</summary>
     public static string Label_Host => Loc.Get(nameof(Label_Host));
@@ -219,38 +198,11 @@ public static class Strings
     /// <summary>Auto 6-digit</summary>
     public static string Placeholder_AutoPin => Loc.Get(nameof(Placeholder_AutoPin));
 
-    /// <summary>Ready to Share</summary>
-    public static string Idle_Title => Loc.Get(nameof(Idle_Title));
-
-    /// <summary>1. Select the printers to share in the printer list (or enable Web UI).</summary>
-    public static string Idle_Step1 => Loc.Get(nameof(Idle_Step1));
-
-    /// <summary>2. Click Start Sharing to publish AirPrint / Mopria printers and the phone QR code.</summary>
-    public static string Idle_Step2 => Loc.Get(nameof(Idle_Step2));
-
-    /// <summary>Mobile &amp; Browser Web UI</summary>
-    public static string Web_Title => Loc.Get(nameof(Web_Title));
-
     /// <summary>PIN:</summary>
     public static string Pin_Label => Loc.Get(nameof(Pin_Label));
 
     /// <summary>Open Access</summary>
     public static string Pin_OpenAccess => Loc.Get(nameof(Pin_OpenAccess));
-
-    /// <summary>Shared Printers</summary>
-    public static string Shared_Title => Loc.Get(nameof(Shared_Title));
-
-    /// <summary>1 printer</summary>
-    public static string Shared_Count_One => Loc.Get(nameof(Shared_Count_One));
-
-    /// <summary>{0} printers</summary>
-    public static string Shared_Count_Other => Loc.Get(nameof(Shared_Count_Other));
-
-    /// <summary>AirPrint and Mopria discovery active on IPP :{0}</summary>
-    public static string Shared_HeaderMdns => Loc.Get(nameof(Shared_HeaderMdns));
-
-    /// <summary>Manual setup (mDNS off) on IPP :{0}</summary>
-    public static string Shared_HeaderManual => Loc.Get(nameof(Shared_HeaderManual));
 
     /// <summary>{0} (mDNS)</summary>
     public static string Shared_HostMdns => Loc.Get(nameof(Shared_HostMdns));
@@ -378,9 +330,6 @@ public static class Strings
     /// <summary>No printers detected</summary>
     public static string Tray_NoPrinters => Loc.Get(nameof(Tray_NoPrinters));
 
-    /// <summary>Share All Printers</summary>
-    public static string Tray_ShareAll => Loc.Get(nameof(Tray_ShareAll));
-
     /// <summary>Refresh Printers</summary>
     public static string Tray_RefreshPrinters => Loc.Get(nameof(Tray_RefreshPrinters));
 
@@ -405,16 +354,13 @@ public static class Strings
     /// <summary>Copy fix command</summary>
     public static string A11y_CopyFix => Loc.Get(nameof(A11y_CopyFix));
 
-    /// <summary>Share printers over AirPrint and Mopria</summary>
+    /// <summary>Native printing: share printers over AirPrint and Mopria</summary>
     public static string A11y_EnableSharing => Loc.Get(nameof(A11y_EnableSharing));
-
-    /// <summary>Share all printers</summary>
-    public static string A11y_ShareAll => Loc.Get(nameof(A11y_ShareAll));
 
     /// <summary>Refresh printer list</summary>
     public static string A11y_RefreshPrinters => Loc.Get(nameof(A11y_RefreshPrinters));
 
-    /// <summary>Enable Web UI dashboard</summary>
+    /// <summary>Browser printing: turn on the web page for printing</summary>
     public static string A11y_EnableWebUi => Loc.Get(nameof(A11y_EnableWebUi));
 
     /// <summary>Web UI port</summary>
@@ -485,4 +431,73 @@ public static class Strings
 
     /// <summary>Clear activity log</summary>
     public static string A11y_ActivityClear => Loc.Get(nameof(A11y_ActivityClear));
+
+    /// <summary>Native printing</summary>
+    public static string Lane_NativeTitle => Loc.Get(nameof(Lane_NativeTitle));
+
+    /// <summary>Devices find these printers in their own Print menu. No app, no link. Uses AirPrint and Mopria.</summary>
+    public static string Lane_NativeHelp => Loc.Get(nameof(Lane_NativeHelp));
+
+    /// <summary>iPhone, iPad, Mac, Android, ChromeOS</summary>
+    public static string Lane_NativeDevices => Loc.Get(nameof(Lane_NativeDevices));
+
+    /// <summary>Browser printing</summary>
+    public static string Lane_WebTitle => Loc.Get(nameof(Lane_WebTitle));
+
+    /// <summary>Any device opens a web page, picks a file and prints. Scan the code or type the address.</summary>
+    public static string Lane_WebHelp => Loc.Get(nameof(Lane_WebHelp));
+
+    /// <summary>On</summary>
+    public static string Lane_On => Loc.Get(nameof(Lane_On));
+
+    /// <summary>Off</summary>
+    public static string Lane_Off => Loc.Get(nameof(Lane_Off));
+
+    /// <summary>Native live</summary>
+    public static string Chip_NativeLive => Loc.Get(nameof(Chip_NativeLive));
+
+    /// <summary>Native ready</summary>
+    public static string Chip_NativeReady => Loc.Get(nameof(Chip_NativeReady));
+
+    /// <summary>Native off</summary>
+    public static string Chip_NativeOff => Loc.Get(nameof(Chip_NativeOff));
+
+    /// <summary>Browser live</summary>
+    public static string Chip_WebLive => Loc.Get(nameof(Chip_WebLive));
+
+    /// <summary>Browser ready</summary>
+    public static string Chip_WebReady => Loc.Get(nameof(Chip_WebReady));
+
+    /// <summary>Browser off</summary>
+    public static string Chip_WebOff => Loc.Get(nameof(Chip_WebOff));
+
+    /// <summary>Not shared</summary>
+    public static string Printer_TagNotShared => Loc.Get(nameof(Printer_TagNotShared));
+
+    /// <summary>Will be shared</summary>
+    public static string Printer_TagWillShare => Loc.Get(nameof(Printer_TagWillShare));
+
+    /// <summary>Visible on network</summary>
+    public static string Printer_TagVisible => Loc.Get(nameof(Printer_TagVisible));
+
+    /// <summary>{0} of {1} shared</summary>
+    public static string Printer_Summary => Loc.Get(nameof(Printer_Summary));
+
+    /// <summary>Default printer</summary>
+    public static string Printer_DefaultNote => Loc.Get(nameof(Printer_DefaultNote));
+
+    /// <summary>Start sharing to get the address and the QR code.</summary>
+    public static string Web_NotRunning => Loc.Get(nameof(Web_NotRunning));
+
+    /// <summary>Browser printing is off.</summary>
+    public static string Web_LaneOff => Loc.Get(nameof(Web_LaneOff));
+
+    /// <summary>Turn on native printing or browser printing to start sharing.</summary>
+    public static string Subtitle_NoLane => Loc.Get(nameof(Subtitle_NoLane));
+
+    /// <summary>1 printer</summary>
+    public static string Shared_Count_One => Loc.Get(nameof(Shared_Count_One));
+
+    /// <summary>{0} printers</summary>
+    public static string Shared_Count_Other => Loc.Get(nameof(Shared_Count_Other));
 }

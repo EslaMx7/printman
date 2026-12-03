@@ -174,20 +174,6 @@ public partial class App : Avalonia.Application
         }
         else
         {
-            var shareAllItem = TrayMenuIds.Create(AutomationIds.TrayShareAll, Strings.Tray_ShareAll);
-            shareAllItem.ToggleType = MenuItemToggleType.CheckBox;
-            shareAllItem.IsChecked = _settingsService.Current.Sharing.ShareAllPrinters;
-            shareAllItem.Click += async (_, _) =>
-            {
-                _settingsService.Update(s => s.Sharing.ShareAllPrinters = !s.Sharing.ShareAllPrinters);
-                if (_serverManager.State == DesktopServerState.Running)
-                {
-                    await _serverManager.RestartAsync(_settingsService.Current);
-                }
-            };
-            printersSubMenu.Items.Add(shareAllItem);
-            printersSubMenu.Items.Add(new NativeMenuItemSeparator());
-
             var selectedSet = GetEffectiveSelectedPrinters(printers);
             var usedTrayIds = new HashSet<string>(StringComparer.Ordinal);
             foreach (var printer in printers)
@@ -196,8 +182,7 @@ public partial class App : Avalonia.Application
                 var label = printer.IsDefault ? Loc.Format(nameof(Strings.Printer_Default), printerName) : printerName;
                 var item = TrayMenuIds.Create(UniqueTrayId(AutomationIds.TrayPrinter(printerName), usedTrayIds), label);
                 item.ToggleType = MenuItemToggleType.CheckBox;
-                item.IsChecked = _settingsService.Current.Sharing.ShareAllPrinters || selectedSet.Contains(printerName);
-                item.IsEnabled = !_settingsService.Current.Sharing.ShareAllPrinters;
+                item.IsChecked = selectedSet.Contains(printerName);
                 item.Click += async (_, _) => await TogglePrinterFromTrayAsync(printerName, printers);
                 printersSubMenu.Items.Add(item);
             }
