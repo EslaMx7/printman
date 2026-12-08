@@ -72,7 +72,7 @@ public sealed class LoginItemWindowsTests
     {
         Assert.AreEqual(@"Software\Microsoft\Windows\CurrentVersion\Run", WindowsLoginItemService.RunKeyPath);
         Assert.AreEqual(
-            @"Software\Microsoft\Windows\CurrentVersion\Run\StartupApproved\Run",
+            @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run",
             WindowsLoginItemService.StartupApprovedKeyPath);
     }
 

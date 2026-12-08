@@ -3,14 +3,14 @@ namespace Printman.Desktop.Services;
 /// <summary>
 /// The Windows login item: one value under <c>HKCU\Software\Microsoft\Windows\CurrentVersion\Run</c>,
 /// holding the quoted path of the running executable. Task Manager stores its on/off choice as a
-/// binary value with the same name under <c>...\Run\StartupApproved</c>, so that flag decides whether
+/// binary value with the same name under <c>...\Explorer\StartupApproved\Run</c>, so that flag decides whether
 /// the entry counts as enabled. The service compiles and runs on any OS against an injected
 /// <see cref="IRegistryStore"/>.
 /// </summary>
 internal sealed class WindowsLoginItemService : ILoginItemService
 {
     internal static readonly string RunKeyPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
-    internal static readonly string StartupApprovedKeyPath = @"Software\Microsoft\Windows\CurrentVersion\Run\StartupApproved\Run";
+    internal static readonly string StartupApprovedKeyPath = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run";
     internal const string ValueName = "Printman";
 
     /// <summary>First byte of the StartupApproved blob. 0x02 means enabled, 0x03 and 0x06 mean disabled.</summary>

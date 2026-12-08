@@ -168,4 +168,22 @@ public sealed class LoginItemLinuxTests
         Assert.AreEqual("/home/me/Printman", LinuxAutostartEntry.Unquote("  /home/me/Printman  "));
         Assert.AreEqual("/home/me/Printman", LinuxAutostartEntry.Unquote("\"/home/me/Printman"));
     }
+
+    [TestMethod]
+    [DataRow("/home/u/My Apps/printman-desktop")]
+    [DataRow("/home/u/My\"dir/printman-desktop")]
+    [DataRow("/home/u/$cash/`tick`/printman-desktop")]
+    [DataRow("/home/u/back\\slash/printman-desktop")]
+    public void Quote_EscapesExecSpecialCharacters_AndRoundTrips(string path)
+    {
+        var quoted = LinuxAutostartEntry.Quote(path);
+        Assert.AreEqual(path, LinuxAutostartEntry.Unquote(quoted));
+    }
+
+    [TestMethod]
+    public void Quote_FollowsDesktopEntryEscaping()
+    {
+        // File text: each Exec escape backslash is string-escaped once more.
+        Assert.AreEqual(@"""/a\\""b\\$c\\`d\\\\e""", LinuxAutostartEntry.Quote("/a\"b$c`d\\e"));
+    }
 }

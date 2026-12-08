@@ -99,20 +99,70 @@ internal static class LinuxAutostartEntry
         return values.TryGetValue(GnomeEnabledKey, out var enabled) && IsFalse(enabled);
     }
 
-    /// <summary>Quotes a path for an Exec line, so a home folder with a space stays one argument.</summary>
-    internal static string Quote(string path) => $"\"{path}\"";
+    /// <summary>
+    /// Quotes a path for an Exec line, so a home folder with a space stays one argument.
+    /// Desktop Entry spec: inside quotes, escape <c>"</c>, <c>`</c>, <c>$</c>, and <c>\</c> with a backslash.
+    /// The value is then string-escaped, so each backslash is written twice in the file.
+    /// </summary>
+    internal static string Quote(string path)
+    {
+        var sb = new System.Text.StringBuilder(path.Length + 2);
+        sb.Append('"');
+        foreach (var c in path)
+        {
+            if (c is '"' or '`' or '$' or '\\')
+            {
+                sb.Append(@"\\");
+            }
+
+            sb.Append(c == '\\' ? @"\\" : c.ToString());
+        }
+
+        sb.Append('"');
+        return sb.ToString();
+    }
 
     /// <summary>Strips the surrounding quotes. An unquoted value is taken whole (Printman writes no arguments).</summary>
     internal static string Unquote(string raw)
     {
         var text = raw.Trim();
-        if (text.StartsWith('"'))
+        if (!text.StartsWith('"'))
         {
-            int end = text.IndexOf('"', 1);
-            return end > 0 ? text[1..end] : text[1..];
+            return text;
         }
 
-        return text;
+        // Undo the string escape (\\ -> \), then the Exec escape (\x -> x) up to the closing quote.
+        var sb = new System.Text.StringBuilder(text.Length);
+        for (int i = 1; i < text.Length; i++)
+        {
+            char c = text[i];
+            if (c == '"')
+            {
+                break;
+            }
+
+            if (c == '\\' && i + 1 < text.Length && text[i + 1] == '\\')
+            {
+                i += 2;
+                if (i < text.Length && text[i] == '\\' && i + 1 < text.Length && text[i + 1] == '\\')
+                {
+                    sb.Append('\\');
+                    i++;
+                    continue;
+                }
+
+                if (i < text.Length)
+                {
+                    sb.Append(text[i]);
+                }
+
+                continue;
+            }
+
+            sb.Append(c);
+        }
+
+        return sb.ToString();
     }
 
     private static bool IsTrue(string value) =>
