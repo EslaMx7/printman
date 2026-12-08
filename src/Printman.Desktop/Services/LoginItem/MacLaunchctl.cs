@@ -30,6 +30,26 @@ internal static class MacLaunchctl
     }
 
     /// <summary>
+    /// Clears a launchd "disabled" override with <c>launchctl enable gui/&lt;uid&gt;/&lt;label&gt;</c>.
+    /// Only a user tick calls this. Best effort: a failure leaves the plist in place and is ignored.
+    /// </summary>
+    public static void EnableLabel(string label)
+    {
+        if (!OperatingSystem.IsMacOS())
+        {
+            return;
+        }
+
+        var uid = Run("/usr/bin/id", ["-u"]);
+        if (string.IsNullOrWhiteSpace(uid))
+        {
+            return;
+        }
+
+        _ = Run("/bin/launchctl", ["enable", $"gui/{uid.Trim()}/{label}"]);
+    }
+
+    /// <summary>
     /// True when the output names <paramref name="label"/> as disabled. launchd prints
     /// <c>"com.example.app" =&gt; disabled</c> inside the service list.
     /// </summary>

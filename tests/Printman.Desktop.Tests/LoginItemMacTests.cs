@@ -34,8 +34,10 @@ public sealed class LoginItemMacTests
         }
     }
 
+    private readonly List<string> _enabledLabels = [];
+
     private MacLoginItemService NewService(string? executable = null, string? disabledOutput = null) =>
-        new(_home, executable ?? Executable, () => disabledOutput);
+        new(_home, executable ?? Executable, () => disabledOutput, _enabledLabels.Add);
 
     private static string LaunchctlDisabled(string label) => $"disabled services = {{\n\t\"{label}\" => disabled\n}}";
 
@@ -133,7 +135,7 @@ public sealed class LoginItemMacTests
     [TestMethod]
     public void GetState_WhenTheLaunchctlReaderThrows_TreatsTheEntryAsEnabled()
     {
-        var service = new MacLoginItemService(_home, Executable, () => throw new InvalidOperationException("boom"));
+        var service = new MacLoginItemService(_home, Executable, () => throw new InvalidOperationException("boom"), _ => { });
         service.Enable(Bundle);
 
         Assert.AreEqual(LoginItemState.Enabled, service.GetState().State);
@@ -234,5 +236,34 @@ public sealed class LoginItemMacTests
     {
         Assert.IsNull(MacLaunchAgent.ParseTarget("<plist><dict><key>Label</key><string>x</string></dict></plist>"));
         Assert.IsNull(MacLaunchAgent.ParseTarget(""));
+    }
+
+    [TestMethod]
+    public void Enable_ClearsTheLaunchdDisabledOverride()
+    {
+        NewService().Enable(Bundle);
+
+        CollectionAssert.AreEqual(new[] { "com.eslamx7.printman.desktop" }, _enabledLabels);
+    }
+
+    [TestMethod]
+    public void Enable_WhenLaunchctlEnableThrows_StillWritesThePlist()
+    {
+        var service = new MacLoginItemService(_home, Executable, () => null, _ => throw new InvalidOperationException("boom"));
+        service.Enable(Bundle);
+
+        Assert.IsTrue(File.Exists(service.PlistPath));
+        Assert.AreEqual(LoginItemState.Enabled, service.GetState().State);
+    }
+
+    [TestMethod]
+    public void Disable_DoesNotCallLaunchctlEnable()
+    {
+        var service = NewService();
+        service.Enable(Bundle);
+        _enabledLabels.Clear();
+        service.Disable();
+
+        Assert.AreEqual(0, _enabledLabels.Count);
     }
 }

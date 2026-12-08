@@ -10,14 +10,20 @@ internal sealed class MacLoginItemService : ILoginItemService
     private readonly string _homeRoot;
     private readonly string _executablePath;
     private readonly Func<string?> _disabledOutput;
+    private readonly Action<string> _enableLabel;
 
-    public MacLoginItemService(string homeRoot, string executablePath, Func<string?>? disabledOutput = null)
+    public MacLoginItemService(
+        string homeRoot,
+        string executablePath,
+        Func<string?>? disabledOutput = null,
+        Action<string>? enableLabel = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(homeRoot);
         ArgumentException.ThrowIfNullOrWhiteSpace(executablePath);
         _homeRoot = homeRoot;
         _executablePath = executablePath;
         _disabledOutput = disabledOutput ?? MacLaunchctl.DisabledOutput;
+        _enableLabel = enableLabel ?? MacLaunchctl.EnableLabel;
     }
 
     /// <summary>The plist path for one home folder.</summary>
@@ -70,6 +76,17 @@ internal sealed class MacLoginItemService : ILoginItemService
         catch (Exception ex)
         {
             throw new LoginItemException(ex);
+        }
+
+        // A stale "disabled" override in launchd would keep the new plist from loading at login.
+        // Self-heal only rewrites enabled entries, so this never turns on an entry the user turned off.
+        try
+        {
+            _enableLabel(MacLaunchAgent.Label);
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Trace.WriteLine($"LoginItem: {ex.Message}");
         }
     }
 
