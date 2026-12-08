@@ -1,12 +1,13 @@
 ---
 id: 0001-settings-system
-title: Settings system (v2.4.0 and v2.5.0)
+title: Settings system (v2.4.0, v2.5.0, and v2.6.0)
 status: in-progress
 issue: "#23"
 owner: EslaMx7
 releases:
   - "2.4.0"
   - "2.5.0"
+  - "2.6.0"
 created: 2026-11-30
 ---
 
@@ -25,7 +26,7 @@ The owner approved a broader settings system for these features and for future g
 - Ship a sectioned, versioned `settings.json` with atomic writes and a safe migration from `desktop.json`.
 - Show grouped settings cards inline on the main window with instant save.
 - Add start minimized and force black and white in v2.4.0.
-- Add launch at login and a hidden Experimental group in v2.5.0.
+- Add launch at login in v2.5.0 (issue #37). Add a hidden Experimental group in v2.6.0.
 
 ## Non-Goals
 
@@ -35,16 +36,16 @@ Not in scope for this spec. A machine policy layer for admin lock. Per-printer p
 
 | # | Area | Decision |
 |---|------|----------|
-| 1 | Feature flags | One registry in code. Each flag has id, default, description, and `removeBy` version. A unit test fails when the app version passes a flag's `removeBy`. Flags live in the `features` section. A hidden Experimental tab opens with `--experimental` or 5 clicks on the version in About (v2.5.0). |
+| 1 | Feature flags | One registry in code. Each flag has id, default, description, and `removeBy` version. A unit test fails when the app version passes a flag's `removeBy`. Flags live in the `features` section. A hidden Experimental tab opens with `--experimental` or 5 clicks on the version in About (v2.6.0). |
 | 2 | Schema v2 | New file `settings.json` in the same folder as `desktop.json`. Windows uses `%APPDATA%\Printman`. Other systems use `$XDG_CONFIG_HOME/printman` or `~/.config/printman`. Sections are `general`, `printing`, `sharing`, `webUi`, `features`, plus `schemaVersion: 2`. On first run, migrate `desktop.json` once. Never modify or delete it. Keep the macOS port 5000 to 5050 migration. |
 | 3 | Store hardening | Atomic write. Write a temp file, then replace the target. Rename a corrupt file to `settings.json.corrupt-<timestamp>` and load defaults. No silent loss. Layered loader: defaults then user file, with a reserved slot for a machine policy layer (admin lock later, not v1). |
 | 4 | Settings service | Move settings code to Core (`src/Printman`) as `SettingsService` with `Current`, `Update(Action<...>)`, and a `Changed` event. The desktop UI, tray, and print policy react to `Changed`. Replace the four direct `DesktopSettingsStore.Save` call sites. Keep zero new NuGet packages. Use System.Text.Json source generation. |
 | 5 | Print policy | Global default plus per-printer overrides keyed by printer name. The v1 UI shows the global switch only. |
 | 6 | Force black and white | Register an `IPrintService` decorator in `Program.ConfigureServices`. It reads the policy on every job (no restart). It converts `Default` and `Color` to `Monochrome`. IPP advertises only `auto, monochrome` and `color-supported=false`. DNS-SD TXT sets `Color=F`. The web UI exposes `forceMonochrome` through an auth-gated `GET /api/settings`. The color menu shows black and white, disabled, with a note. The CLI loads the same settings and warns when the policy overrides `--color`. |
-| 7 | Settings UI | Settings show inline on the main window in a column beside the dashboard, as two print lanes (Native printing and Browser printing) plus a slim General card, and a hidden Experimental group (v2.5.0). There is no Settings window, page, or toggle, and no tray Settings item. Changes save instantly. Only server-affecting settings show a "Restart sharing to apply" bar. Every control has an AutomationId and a Strings.resx key. |
+| 7 | Settings UI | Settings show inline on the main window in a column beside the dashboard, as two print lanes (Native printing and Browser printing) plus a slim General card, and a hidden Experimental group (v2.6.0). There is no Settings window, page, or toggle, and no tray Settings item. Changes save instantly. Only server-affecting settings show a "Restart sharing to apply" bar. Every control has an AutomationId and a Strings.resx key. |
 | 8 | Start minimized | General group checkbox, default unchecked. `--minimized` CLI flag for the desktop app. macOS hides the window and keeps the Dock icon. Linux shows the window when no tray host exists (D-Bus `org.kde.StatusNotifierWatcher` missing). The one-time tray notice was dropped by the owner on 2026-11-30. A second launch shows the running window instead. |
-| 9 | Launch at login (v2.5.0) | General group checkbox. Windows uses a HKCU Run key. macOS uses a LaunchAgent plist in `~/Library/LaunchAgents` (the app is unsigned, so no SMAppService). Linux uses an XDG autostart `.desktop` file. The checkbox reflects the real OS entry on load. |
-| 10 | Releases | v2.4.0 ships T1 to T4. v2.5.0 ships launch at login and the Experimental group. Each release adds a CHANGELOG section. The owner pushes to `release` by hand. |
+| 9 | Launch at login (v2.5.0) | General group checkbox. Windows uses a HKCU Run key. macOS uses a LaunchAgent plist in `~/Library/LaunchAgents` (the app is unsigned, so no SMAppService). Linux uses an XDG autostart `.desktop` file. The checkbox reflects the real OS entry on load. Details in T6 (decided 2026-12-08, issue #37). |
+| 10 | Releases | v2.4.0 ships T1 to T4. v2.5.0 ships launch at login only. v2.6.0 ships the Experimental group. Each release adds a CHANGELOG section. The owner pushes to `release` by hand. |
 | 11 | Roadmap | Future work, not in scope. Admin lock policy file. Per-printer policy UI. Default printer. Default copies, duplex, and paper. Theme. Notification settings. Settings import and export. |
 
 ## Architecture
@@ -163,7 +164,7 @@ The group ids are `settings.group.native`, `settings.group.web`, and `settings.g
 | Browser printing | TextBox | Port | 5000 (5050 macOS) | `settings.web-ui.port` | `webUi.port` |
 | Browser printing | CheckBox | Require PIN | on | `settings.web-ui.require-pin` | `webUi.requirePin` |
 | Browser printing | TextBox | PIN | empty | `settings.web-ui.pin` | `webUi.pin` |
-| Experimental | CheckBox (each) | Flag name (v2.5.0) | flag default | `settings.experimental.flag.<id>` | `features.<id>` |
+| Experimental | CheckBox (each) | Flag name (v2.6.0) | flag default | `settings.experimental.flag.<id>` | `features.<id>` |
 | Any | Banner | Restart sharing to apply | n/a | `settings.restart-bar` | n/a |
 
 The new IDs follow the `window.purpose` convention in `src/Printman.Desktop/Views/AutomationIds.cs`.
@@ -215,7 +216,8 @@ The Linux tray host check needs a watcher that owns `org.kde.StatusNotifierWatch
 Estimates total about 38 hours (T1 6, T2 8, T3 4, T4 8, T5 2, T6 4, T7 4, T8 2). This is up from the first 17 to 23 hour guess. The window move and the policy surface are larger.
 
 - v2.4.0. T1 to T4.
-- v2.5.0. T6 to T8.
+- v2.5.0. T6 and T8.
+- v2.6.0. T7 and its own release prep.
 - Later. Admin lock. Per-printer policy UI. Default printer. Copies, duplex, paper. Theme. Notifications. Import and export.
 
 ## Task checklist
@@ -406,6 +408,7 @@ Result: PR #29 (docs only). The owner still pushes `release` and replies to issu
 ### T6. Launch at login
 
 - Goal: Add the launch at login checkbox with real OS entries.
+- Issue: #37 (`ready-for-agent`, the agent brief is the contract)
 - Branch: `feat/settings-launch-at-login`
 - Dependencies: T1
 - Estimate: 4 hours
@@ -414,6 +417,20 @@ Result: PR #29 (docs only). The owner still pushes `release` and replies to issu
 - [ ] Add the LaunchAgent plist on macOS (unsigned, no SMAppService)
 - [ ] Add the XDG autostart `.desktop` file on Linux
 - [ ] Reflect the real OS entry state in the checkbox on load
+- [ ] Self-heal a stale path on each launch
+- [ ] Block the checkbox on macOS DMG and translocated paths
+- [ ] Revert the checkbox and show an inline error on a failed write
+
+Decisions (owner, 2026-12-08):
+
+1. Off by default. No first-run prompt.
+2. The entry has no `--minimized` flag. A login launch follows the Start minimized setting.
+3. Launch at login is independent from Auto-start sharing.
+4. The OS state wins. A missing entry, or one disabled in OS tools (Task Manager `StartupApproved`, `Hidden=true` or `X-GNOME-Autostart-enabled=false`, macOS Login Items), shows off and syncs the setting to false.
+5. Self-heal. Release binaries have versioned names. On each launch, an enabled entry with a different path is rewritten to the current executable or bundle. Self-heal never re-creates a missing or disabled entry.
+6. macOS only: a DMG (`/Volumes/...`) or App Translocation path disables the checkbox with a "move to Applications" hint. The plist launches the bundle with `/usr/bin/open -a`.
+7. A failed write reverts the checkbox, shows an inline error, logs it, and leaves the setting unchanged.
+8. Tests use injected home roots and a registry wrapper, so they run on any OS. The owner does a real login test on each OS. No new CI jobs.
 
 Acceptance: The checkbox matches the OS entry on load and toggles it correctly per platform.
 Tests: per-platform entry read and write tests.
@@ -426,9 +443,10 @@ Result: TBD.
 - Branch: `feat/settings-experimental`
 - Dependencies: T1
 - Estimate: 4 hours
+- Release: v2.6.0 (moved from v2.5.0 by the owner on 2026-12-08)
 
 - [ ] Add the `--experimental` CLI flag
-- [ ] Add the 5-click version unlock in About (v2.5.0)
+- [ ] Add the 5-click version unlock in About (v2.6.0)
 - [ ] Render the flags in an Experimental group with AutomationIds
 - [ ] Persist flag overrides in the `features` section
 
@@ -441,7 +459,7 @@ Result: TBD.
 
 - Goal: Write the v2.5.0 CHANGELOG section and run the full checks. The owner pushes `release`.
 - Branch: `feat/settings-v2.5.0`
-- Dependencies: T6, T7
+- Dependencies: T6
 - Estimate: 2 hours plus owner
 
 - [ ] Write the `## [2.5.0]` CHANGELOG section
