@@ -250,6 +250,26 @@
     <value>Start minimized to the tray</value>
     <comment>Checkbox</comment>
   </data>
+  <data name="Option_LaunchAtLogin" xml:space="preserve">
+    <value>Launch at login</value>
+    <comment>Checkbox, General group</comment>
+  </data>
+  <data name="Help_LaunchAtLogin" xml:space="preserve">
+    <value>Open Printman when you sign in to this computer. It follows the Start minimized setting.</value>
+    <comment>Tooltip for the Launch at login checkbox</comment>
+  </data>
+  <data name="Hint_LaunchAtLoginMoveToApplications" xml:space="preserve">
+    <value>Move Printman.app to Applications to turn on Launch at login.</value>
+    <comment>Shown under the disabled Launch at login checkbox on macOS when the app runs from a disk image or a translocation folder</comment>
+  </data>
+  <data name="Error_LaunchAtLoginFailed" xml:space="preserve">
+    <value>Could not change the login item. See the activity log.</value>
+    <comment>Inline error under the Launch at login checkbox when the OS write fails</comment>
+  </data>
+  <data name="Activity_LaunchAtLoginFailed" xml:space="preserve">
+    <value>Login item change failed: {0}</value>
+    <comment>Activity log line when the OS login item write or delete fails. {0} is the OS error text.</comment>
+  </data>
   <data name="Label_Port" xml:space="preserve">
     <value>Port</value>
     <comment>Label</comment>
@@ -489,6 +509,10 @@
   <data name="A11y_StartMinimized" xml:space="preserve">
     <value>Start Printman hidden in the tray</value>
     <comment>Accessible name</comment>
+  </data>
+  <data name="A11y_LaunchAtLogin" xml:space="preserve">
+    <value>Launch at login: open Printman when you sign in</value>
+    <comment>Accessible name. Starts with the visible label (WCAG 2.5.3)</comment>
   </data>
   <data name="A11y_AutoStart" xml:space="preserve">
     <value>Start sharing automatically when Printman opens</value>

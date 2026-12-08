@@ -20,6 +20,7 @@ public partial class App : Avalonia.Application
     private readonly WebUiPresenter _webUiPresenter = new();
     private readonly UpdateChecker _updateChecker = new();
     private SettingsService _settingsService = new(new Settings());
+    private ILoginItemService _loginItemService = null!;
     private DesktopServerManager _serverManager = null!;
     private IClassicDesktopStyleApplicationLifetime? _desktop;
     private MainWindow? _mainWindow;
@@ -39,10 +40,16 @@ public partial class App : Avalonia.Application
             _desktop = desktop;
             desktop.ShutdownMode = ShutdownMode.OnExplicitShutdown;
             _settingsService = new SettingsService(SettingsStore.Load());
+
+            // The OS login entry wins over the saved setting on every launch. An enabled entry that
+            // points at an older path is rewritten here, before the window reads the settings.
+            _loginItemService = LoginItemServiceFactory.CreateForCurrentOs();
+            LoginItemSync.Apply(_loginItemService, _settingsService);
+
             _serverManager = new DesktopServerManager(_settingsService);
             _settingsService.Changed += _ => Dispatcher.UIThread.Post(UpdateTrayMenu);
 
-            _mainWindow = new MainWindow(_serverManager, _webUiPresenter, _settingsService, _updateChecker);
+            _mainWindow = new MainWindow(_serverManager, _webUiPresenter, _settingsService, _updateChecker, _loginItemService);
             _mainWindow.QuitRequested = () => _ = RequestQuitAsync();
 
             // Avalonia shows desktop.MainWindow on its own, so a hidden start must not assign it.

@@ -189,6 +189,21 @@ public static class Strings
     /// <summary>Start minimized to the tray</summary>
     public static string Option_StartMinimized => Loc.Get(nameof(Option_StartMinimized));
 
+    /// <summary>Launch at login</summary>
+    public static string Option_LaunchAtLogin => Loc.Get(nameof(Option_LaunchAtLogin));
+
+    /// <summary>Open Printman when you sign in to this computer. It follows the Start minimized setting.</summary>
+    public static string Help_LaunchAtLogin => Loc.Get(nameof(Help_LaunchAtLogin));
+
+    /// <summary>Move Printman.app to Applications to turn on Launch at login.</summary>
+    public static string Hint_LaunchAtLoginMoveToApplications => Loc.Get(nameof(Hint_LaunchAtLoginMoveToApplications));
+
+    /// <summary>Could not change the login item. See the activity log.</summary>
+    public static string Error_LaunchAtLoginFailed => Loc.Get(nameof(Error_LaunchAtLoginFailed));
+
+    /// <summary>Login item change failed: {0}</summary>
+    public static string Activity_LaunchAtLoginFailed => Loc.Get(nameof(Activity_LaunchAtLoginFailed));
+
     /// <summary>Port</summary>
     public static string Label_Port => Loc.Get(nameof(Label_Port));
 
@@ -368,6 +383,9 @@ public static class Strings
 
     /// <summary>Start Printman hidden in the tray</summary>
     public static string A11y_StartMinimized => Loc.Get(nameof(A11y_StartMinimized));
+
+    /// <summary>Launch at login: open Printman when you sign in</summary>
+    public static string A11y_LaunchAtLogin => Loc.Get(nameof(A11y_LaunchAtLogin));
 
     /// <summary>Start sharing automatically when Printman opens</summary>
     public static string A11y_AutoStart => Loc.Get(nameof(A11y_AutoStart));

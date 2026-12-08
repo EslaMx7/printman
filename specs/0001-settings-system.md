@@ -413,13 +413,13 @@ Result: PR #29 (docs only). The owner still pushes `release` and replies to issu
 - Dependencies: T1
 - Estimate: 4 hours
 
-- [ ] Add the HKCU Run key path on Windows
-- [ ] Add the LaunchAgent plist on macOS (unsigned, no SMAppService)
-- [ ] Add the XDG autostart `.desktop` file on Linux
-- [ ] Reflect the real OS entry state in the checkbox on load
-- [ ] Self-heal a stale path on each launch
-- [ ] Block the checkbox on macOS DMG and translocated paths
-- [ ] Revert the checkbox and show an inline error on a failed write
+- [x] Add the HKCU Run key path on Windows
+- [x] Add the LaunchAgent plist on macOS (unsigned, no SMAppService)
+- [x] Add the XDG autostart `.desktop` file on Linux
+- [x] Reflect the real OS entry state in the checkbox on load
+- [x] Self-heal a stale path on each launch
+- [x] Block the checkbox on macOS DMG and translocated paths
+- [x] Revert the checkbox and show an inline error on a failed write
 
 Decisions (owner, 2026-12-08):
 
@@ -435,7 +435,16 @@ Decisions (owner, 2026-12-08):
 Acceptance: The checkbox matches the OS entry on load and toggles it correctly per platform.
 Tests: per-platform entry read and write tests.
 
-Result: TBD.
+Notes from the build:
+
+- The abstraction is `ILoginItemService` (`src/Printman.Desktop/Services/LoginItem/`). `GetState` returns `Missing`, `Enabled`, or `Disabled` plus the entry path. No implementation throws on a read. A failed write throws `LoginItemException`, which carries the OS message.
+- Windows is `WindowsLoginItemService` over an injected `IRegistryStore`. The real store is `CurrentUserRegistryStore`. Task Manager's on/off choice is the `StartupApproved\Run` binary value. Enabling deletes that value so a stale "disabled" flag cannot keep the entry off.
+- macOS is `MacLoginItemService` with an injected home root and launchctl reader. The label and plist name are `com.eslamx7.printman.desktop`, the bundle id from `Assets/Info.plist`. Disabled detection runs `launchctl print-disabled gui/<uid>` and is best effort. When launchctl does not answer, the entry counts as enabled. `Enable` also runs `launchctl enable gui/<uid>/<label>` to clear a stale disabled override (owner, 2026-12-08). Self-heal only rewrites enabled entries, so this never turns on an entry the user turned off.
+- Linux is `LinuxLoginItemService` with an injected config root. `$XDG_CONFIG_HOME/autostart/printman-desktop.desktop` holds a quoted `Exec` line.
+- `LoginItemSync.Apply` runs in `App` before the window reads the settings. It sets the saved value from the OS state and heals a stale enabled path.
+- Both generated file formats are built by pure helpers (`MacLaunchAgent`, `LinuxAutostartEntry`) so the markup is asserted without touching the real OS.
+
+Result: PR #39 (open).
 
 ### T7. Feature flag UI (Experimental group)
 

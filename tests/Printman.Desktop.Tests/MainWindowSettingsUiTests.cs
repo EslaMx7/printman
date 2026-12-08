@@ -653,10 +653,10 @@ public sealed class MainWindowSettingsUiTests
         CollectionAssert.Contains(texts, "General");
         Assert.IsNull(window.FindControl<CheckBox>("ShareAllCheckBox"), "Share all printers is gone.");
 
-        // General holds exactly the four options.
+        // General holds exactly the five options.
         var general = GroupById(window, AutomationIds.SettingsGroupGeneral);
         var general3 = general.GetLogicalDescendants().OfType<CheckBox>().Select(c => c.Name).ToList();
-        CollectionAssert.AreEquivalent(new[] { "ForceMonochromeCheckBox", "MinimizeToTrayCheckBox", "StartMinimizedCheckBox", "AutoStartCheckBox" }, general3);
+        CollectionAssert.AreEquivalent(new[] { "ForceMonochromeCheckBox", "MinimizeToTrayCheckBox", "StartMinimizedCheckBox", "LaunchAtLoginCheckBox", "AutoStartCheckBox" }, general3);
         Assert.AreEqual("Minimize to the system tray", window.FindControl<CheckBox>("MinimizeToTrayCheckBox")!.Content);
         Assert.IsTrue(window.FindControl<CheckBox>("MinimizeToTrayCheckBox")!.IsChecked == true, "Minimize to the tray defaults to on.");
         Assert.AreEqual("Print in black and white only", window.FindControl<CheckBox>("ForceMonochromeCheckBox")!.Content);

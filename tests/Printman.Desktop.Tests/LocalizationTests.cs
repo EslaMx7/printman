@@ -158,6 +158,8 @@ public sealed class LocalizationTests
         ("App.axaml.cs", @"Trace\.WriteLine\(", "Trace output for developers, never shown in the UI."),
         ("AppMetadata.cs", ".*", "Author, copyright, and license names are proper nouns and legal text, not translated."),
         ("DesktopServerManager.cs", @"baseMessage\.Contains\(""address already in use""", "Matches the OS socket error text, not shown to the user."),
+        ("MacLaunchAgent.cs", ".*", "Apple property list markup and the LaunchServices tool path. File format, never shown in the UI."),
+        ("LinuxAutostartEntry.cs", ".*", "XDG desktop entry markup. File format, never shown in the UI."),
     ];
 
     private static IEnumerable<string> UiCSharpFiles() =>
