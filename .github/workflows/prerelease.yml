@@ -373,7 +373,7 @@ jobs:
             echo
             echo "### Assets"
             echo
-            echo "Binary version: \`$VERSION\`. Asset names keep this version, so a fresh download replaces the old file."
+            echo "Binary version: \`$VERSION\`. Asset names include this version so you can tell alpha builds apart."
             echo
             echo "#### Desktop App (Recommended)"
             echo "- \`printman-desktop-v$VERSION-win-x64.exe\` (Standalone x64 Windows tray app)"
@@ -396,17 +396,6 @@ jobs:
           } > ./release_notes.md
 
           cat ./release_notes.md
-
-      - name: Move alpha-latest tag
-        shell: bash
-        env:
-          TAG: ${{ needs.prepare.outputs.tag }}
-        run: |
-          set -euo pipefail
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git tag -f "$TAG" "$GITHUB_SHA"
-          git push -f origin "refs/tags/$TAG"
 
       - name: Publish prerelease
         shell: bash
@@ -444,13 +433,20 @@ jobs:
           )
 
           if gh release view "$TAG" > /dev/null 2>&1; then
-            echo "Release $TAG exists. Removing stale assets before uploading."
-            gh release view "$TAG" --json assets --jq '.assets[].name' | while read -r name; do
-              if [ -n "$name" ]; then
+            echo "Release $TAG exists. Uploading new assets before pruning stale ones."
+            gh release upload "$TAG" "${assets[@]}" --clobber
+
+            keep_names=$'\n'
+            for f in ./release_assets/*; do
+              keep_names+="$(basename "$f")"$'\n'
+            done
+
+            while IFS= read -r name; do
+              if [ -n "$name" ] && [[ "$keep_names" != *$'\n'"$name"$'\n'* ]]; then
                 gh release delete-asset "$TAG" "$name" -y
               fi
-            done
-            gh release upload "$TAG" "${assets[@]}"
+            done < <(gh release view "$TAG" --json assets --jq '.assets[].name')
+
             gh release edit "$TAG" \
               --title "Printman Alpha ($VERSION)" \
               --notes-file ./release_notes.md \
@@ -468,3 +464,14 @@ jobs:
               --draft=false \
               --target "$GITHUB_SHA"
           fi
+
+      - name: Move alpha-latest tag
+        shell: bash
+        env:
+          TAG: ${{ needs.prepare.outputs.tag }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -f "$TAG" "$GITHUB_SHA"
+          git push -f origin "refs/tags/$TAG"
