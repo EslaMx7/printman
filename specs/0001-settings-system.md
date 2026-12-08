@@ -444,7 +444,7 @@ Notes from the build:
 - `LoginItemSync.Apply` runs in `App` before the window reads the settings. It sets the saved value from the OS state and heals a stale enabled path.
 - Both generated file formats are built by pure helpers (`MacLaunchAgent`, `LinuxAutostartEntry`) so the markup is asserted without touching the real OS.
 
-Result: PR #39 (open).
+Result: PR #39 (merged, 7e97ee9).
 
 ### T7. Feature flag UI (Experimental group)
 
@@ -471,14 +471,14 @@ Result: TBD.
 - Dependencies: T6
 - Estimate: 2 hours plus owner
 
-- [ ] Write the `## [2.5.0]` CHANGELOG section
-- [ ] Run `./scripts/verify.sh` and confirm green
+- [x] Write the `## [2.5.0]` CHANGELOG section
+- [x] Run `./scripts/verify.sh` and confirm green
 - [ ] Owner pushes `release` and tags
 
 Acceptance: Release workflow finds a `[2.5.0]` section. Owner merges by hand.
 Tests: verify.sh and the changelog gate.
 
-Result: TBD.
+Result: Verified on `main` (`./scripts/verify.sh` passed) and tested on `alpha-latest` (`2.5.0-alpha.1`). Ready for the owner to merge `main` into `release`.
 
 ### T9. Compound lesson
 
