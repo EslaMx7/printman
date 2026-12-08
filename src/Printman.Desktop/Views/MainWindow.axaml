@@ -529,14 +529,15 @@
                 BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
                 BorderThickness="1"
                 Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}">
-            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="18">
+            <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="18">
                 <TextBlock Grid.Column="0"
+                           Grid.Row="0"
                            Text="{loc:Loc Settings_GroupGeneral}"
                            FontSize="13"
                            FontWeight="SemiBold"
                            VerticalAlignment="Center"
                            Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
-                <WrapPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                <WrapPanel Grid.Column="1" Grid.Row="0" Orientation="Horizontal" VerticalAlignment="Center">
                     <CheckBox x:Name="ForceMonochromeCheckBox"
                               AutomationProperties.AutomationId="{x:Static views:AutomationIds.SettingsForceMonochrome}"
                               AutomationProperties.Name="{loc:Loc A11y_ForceMonochrome}"
@@ -556,12 +557,33 @@
                               Content="{loc:Loc Option_StartMinimized}"
                               Margin="0,0,22,0"
                               IsCheckedChanged="OnSettingChanged" />
+                    <CheckBox x:Name="LaunchAtLoginCheckBox"
+                              AutomationProperties.AutomationId="{x:Static views:AutomationIds.SettingsLaunchAtLogin}"
+                              AutomationProperties.Name="{loc:Loc A11y_LaunchAtLogin}"
+                              Content="{loc:Loc Option_LaunchAtLogin}"
+                              ToolTip.Tip="{loc:Loc Help_LaunchAtLogin}"
+                              Margin="0,0,22,0"
+                              IsCheckedChanged="OnLaunchAtLoginToggled" />
                     <CheckBox x:Name="AutoStartCheckBox"
                               AutomationProperties.AutomationId="{x:Static views:AutomationIds.SettingsAutoStart}"
                               AutomationProperties.Name="{loc:Loc A11y_AutoStart}"
                               Content="{loc:Loc Option_AutoStart}"
                               IsCheckedChanged="OnSettingChanged" />
                 </WrapPanel>
+                <StackPanel Grid.Column="1" Grid.Row="1" Spacing="2" Margin="0,4,0,0">
+                    <TextBlock x:Name="LaunchAtLoginHintText"
+                               Text="{loc:Loc Hint_LaunchAtLoginMoveToApplications}"
+                               IsVisible="False"
+                               FontSize="11.5"
+                               TextWrapping="Wrap"
+                               Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
+                    <TextBlock x:Name="LaunchAtLoginErrorText"
+                               Text="{loc:Loc Error_LaunchAtLoginFailed}"
+                               IsVisible="False"
+                               FontSize="11.5"
+                               TextWrapping="Wrap"
+                               Foreground="{DynamicResource AlertErrorForegroundBrush}" />
+                </StackPanel>
             </Grid>
         </Border>
 

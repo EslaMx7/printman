@@ -50,6 +50,7 @@ public partial class MainWindow
     {
         _settingsService.Changed += OnSettingsChanged;
         LoadSettingsIntoControls();
+        UpdateLaunchAtLoginAvailability();
         RebuildPrintersList();
         UpdateRestartBar();
     }
@@ -87,6 +88,7 @@ public partial class MainWindow
             RequirePinCheckBox.IsChecked = settings.WebUi.RequirePin;
             CustomPinTextBox.Text = settings.WebUi.Pin ?? "";
             StartMinimizedCheckBox.IsChecked = settings.General.StartMinimized;
+            LaunchAtLoginCheckBox.IsChecked = settings.General.LaunchAtLogin;
             MinimizeToTrayCheckBox.IsChecked = settings.General.MinimizeToTray;
             AutoStartCheckBox.IsChecked = settings.General.AutoStartServer;
             ForceMonochromeCheckBox.IsChecked = settings.Printing.ForceMonochrome;
@@ -126,6 +128,77 @@ public partial class MainWindow
             s.WebUi.Enabled = EnableWebUiCheckBox.IsChecked == true;
             s.WebUi.RequirePin = RequirePinCheckBox.IsChecked == true;
         }, this);
+    }
+
+    /// <summary>
+    /// The macOS guard: a bundle on a mounted disk image or in an App Translocation folder moves when
+    /// the volume unmounts, so it cannot own a login entry. Windows and Linux always allow the checkbox.
+    /// </summary>
+    private void UpdateLaunchAtLoginAvailability()
+    {
+        bool supported;
+        try
+        {
+            supported = _loginItem.IsSupportedLocation(_loginItem.CurrentTarget);
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Trace.WriteLine($"LoginItem: {ex.Message}");
+            supported = true;
+        }
+
+        LaunchAtLoginCheckBox.IsEnabled = supported;
+        LaunchAtLoginHintText.IsVisible = !supported;
+    }
+
+    /// <summary>
+    /// Writes the OS entry first and the setting second. A failed write reverts the checkbox, shows
+    /// the inline error, and logs the OS message, so the saved setting never claims an entry that
+    /// does not exist.
+    /// </summary>
+    private void OnLaunchAtLoginToggled(object? sender, RoutedEventArgs e)
+    {
+        if (_isLoadingSettings)
+        {
+            return;
+        }
+
+        bool wanted = LaunchAtLoginCheckBox.IsChecked == true;
+        try
+        {
+            if (wanted)
+            {
+                _loginItem.Enable(_loginItem.CurrentTarget);
+            }
+            else
+            {
+                _loginItem.Disable();
+            }
+        }
+        catch (Exception ex)
+        {
+            RevertLaunchAtLogin(wanted);
+            LaunchAtLoginErrorText.IsVisible = true;
+            AppendActivityLine(Loc.Format(nameof(Strings.Activity_LaunchAtLoginFailed), ex.Message));
+            return;
+        }
+
+        LaunchAtLoginErrorText.IsVisible = false;
+        _settingsService.Update(s => s.General.LaunchAtLogin = wanted, this);
+    }
+
+    /// <summary>Puts the checkbox back where it was without entering the OS write path again.</summary>
+    private void RevertLaunchAtLogin(bool wanted)
+    {
+        _isLoadingSettings = true;
+        try
+        {
+            LaunchAtLoginCheckBox.IsChecked = !wanted;
+        }
+        finally
+        {
+            _isLoadingSettings = false;
+        }
     }
 
     /// <summary>Header chips and the Start button follow the two lane switches and the server state.</summary>

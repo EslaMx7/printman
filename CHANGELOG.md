@@ -8,6 +8,15 @@ A rendered version of this file is available at [printman.eslamx.com/changelog](
 
 ## [Unreleased]
 
+## [2.5.0] - 2026-12-08
+
+### Added
+- Printman Desktop: "Launch at login" in the General row, off by default. Windows writes an `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` value with the quoted executable path. macOS writes a LaunchAgent in `~/Library/LaunchAgents` that opens the app bundle through LaunchServices. Linux writes an XDG autostart file in `$XDG_CONFIG_HOME/autostart`, default `~/.config/autostart`. The entry has no arguments, so a login launch follows the Start minimized setting (#37).
+- Printman Desktop: the checkbox shows the real OS state when Printman opens. A missing entry, or one turned off in the OS tools (Task Manager, `Hidden=true` or `X-GNOME-Autostart-enabled=false`, disabled in launchd), shows off and turns the saved setting off (#37).
+- Printman Desktop: after an update, an enabled login entry that points at the old path is rewritten to the current executable or bundle. A missing or turned-off entry is never re-created (#37).
+- Printman Desktop: a failed login item write or delete reverts the checkbox, shows an inline error under it, writes the reason to the activity log, and leaves the saved setting unchanged (#37).
+- Printman Desktop on macOS: when Printman runs from a mounted disk image or an App Translocation folder, the checkbox is disabled with a hint to move Printman.app to Applications first. No such guard exists on Windows or Linux (#37).
+
 ## [2.4.0] - 2026-12-03
 
 ### Added

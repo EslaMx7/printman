@@ -53,6 +53,7 @@ public static class AutomationIds
 
     // Settings section: General group
     public const string SettingsStartMinimized = "settings.general.start-minimized";
+    public const string SettingsLaunchAtLogin = "settings.general.launch-at-login";
     public const string SettingsAutoStart = "settings.general.auto-start";
     public const string SettingsMinimizeToTray = "settings.general.minimize-to-tray";
 

@@ -20,6 +20,7 @@ public partial class MainWindow : Window
     private readonly DesktopServerManager _serverManager;
     private readonly WebUiPresenter _webUiPresenter;
     private readonly SettingsService _settingsService;
+    private readonly ILoginItemService _loginItem;
     private readonly UpdateChecker _updateChecker;
 
     private bool _isQuitting;
@@ -40,6 +41,7 @@ public partial class MainWindow : Window
         _serverManager = null!;
         _webUiPresenter = null!;
         _settingsService = new SettingsService(new Settings());
+        _loginItem = LoginItemServiceFactory.CreateForCurrentOs();
         _updateChecker = new UpdateChecker();
     }
 
@@ -47,7 +49,8 @@ public partial class MainWindow : Window
         DesktopServerManager serverManager,
         WebUiPresenter webUiPresenter,
         SettingsService settingsService,
-        UpdateChecker? updateChecker = null)
+        UpdateChecker? updateChecker = null,
+        ILoginItemService? loginItem = null)
     {
         InitializeComponent();
         Loc.FollowFlowDirection(this);
@@ -55,6 +58,7 @@ public partial class MainWindow : Window
         _webUiPresenter = webUiPresenter;
         _settingsService = settingsService;
         _updateChecker = updateChecker ?? new UpdateChecker();
+        _loginItem = loginItem ?? LoginItemServiceFactory.CreateForCurrentOs();
 
         _serverManager.StateChanged += () => Dispatcher.UIThread.Post(RefreshView);
         _serverManager.EventReceived += evt => Dispatcher.UIThread.Post(() => AppendActivityEvent(evt));
@@ -609,12 +613,16 @@ public partial class MainWindow : Window
         }
     }
 
-    private void AppendActivityEvent(PrintEvent evt)
+    private void AppendActivityEvent(PrintEvent evt) =>
+        AppendActivityLine($"[{evt.Timestamp.ToLocalTime():HH:mm:ss}] {evt.Message}");
+
+    /// <summary>Adds one line to the Live Activity band and keeps the log to the last 40 lines.</summary>
+    private void AppendActivityLine(string message)
     {
         ActivityEmptyText.IsVisible = false;
         var line = new SelectableTextBlock
         {
-            Text = $"[{evt.Timestamp.ToLocalTime():HH:mm:ss}] {evt.Message}",
+            Text = message,
             FontSize = 11,
             TextWrapping = TextWrapping.Wrap
         };

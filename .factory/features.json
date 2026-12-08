@@ -155,7 +155,7 @@
       "id": "F-011",
       "title": "Launch at login",
       "priority": 3,
-      "status": "todo",
+      "status": "verified",
       "dependsOn": [
         "F-007"
       ],
@@ -165,7 +165,7 @@
         "Linux writes an XDG autostart file",
         "Checkbox reflects the real OS entry on load"
       ],
-      "passes": false
+      "passes": true
     },
     {
       "id": "F-012",
