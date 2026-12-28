@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Diagnostics;
 using Printman.Core.Models;
 
@@ -5,6 +6,21 @@ namespace Printman.Desktop.Services;
 
 internal static class FirewallActions
 {
+    // Release assets have versioned file names. Do not grant access to a shared dotnet host.
+    internal static bool IsDesktopHost(string? path)
+    {
+        if (!OperatingSystem.IsWindows() || string.IsNullOrEmpty(path)) return false;
+        try
+        {
+            return string.Equals(FileVersionInfo.GetVersionInfo(path).OriginalFilename,
+                "printman-desktop.dll", StringComparison.OrdinalIgnoreCase);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or Win32Exception)
+        {
+            return false;
+        }
+    }
+
     internal sealed record Rule(string Name, string Protocol, int Port)
     {
         internal string[] Arguments => ["advfirewall", "firewall", "add", "rule",
@@ -45,6 +61,29 @@ internal static class FirewallActions
             if (!stillCurrent() || !await run(rule)) return false;
         }
         return rules.Count > 0;
+    }
+
+    internal static async Task<(bool Succeeded, bool Cancelled, FirewallReport Report)> ApplyAsync(
+        IReadOnlyList<Rule> rules, Func<bool> stillCurrent, Func<Rule, Task<bool>> run,
+        Func<Task<FirewallReport>> inspect)
+    {
+        bool succeeded = false, cancelled = false;
+        try
+        {
+            succeeded = await RunAsync(rules, stillCurrent, run);
+        }
+        catch (Win32Exception ex) when (ex.NativeErrorCode == 1223)
+        {
+            cancelled = true;
+        }
+        catch (Exception ex)
+        {
+            Trace.WriteLine(ex);
+        }
+
+        // Each rule has a separate prompt. An earlier rule may already be active.
+        var report = stillCurrent() ? await inspect() : FirewallReport.Unknown;
+        return (succeeded && report.Inspected, cancelled, report);
     }
 
     internal static Task<FirewallReport> InspectAsync(ServerRuntimeInfo info)

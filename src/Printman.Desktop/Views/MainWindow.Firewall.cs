@@ -1,4 +1,3 @@
-using System.ComponentModel;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Printman.Core.Models;
@@ -29,10 +28,10 @@ public partial class MainWindow
             return;
         }
 
-        var supported = _previewRunning || (OperatingSystem.IsWindows() &&
-            string.Equals(System.IO.Path.GetFileName(Environment.ProcessPath), "printman-desktop.exe", StringComparison.OrdinalIgnoreCase));
+        var supported = _previewRunning || FirewallActions.IsDesktopHost(Environment.ProcessPath);
         _firewallRules = supported ? FirewallActions.Plan(info with { Firewall = report }) : [];
-        FirewallText.Text = !supported ? Strings.Firewall_Host :
+        FirewallText.Text = _applyingFirewall ? Strings.Firewall_Working :
+            !supported ? Strings.Firewall_Host :
             report.Blocked ? Strings.Firewall_Block :
             report.PublicNetwork ? Strings.Firewall_Public : Strings.Firewall_Message;
         var script = FirewallActions.CopyScript(_firewallRules);
@@ -83,30 +82,16 @@ public partial class MainWindow
             _latestReport = report;
             if (pending.Length == 0) return;
 
-            if (!await FirewallActions.RunAsync(pending, Current, FirewallActions.AddRuleAsync))
-            {
-                error = Strings.Firewall_Failed;
-                return;
-            }
+            var result = await FirewallActions.ApplyAsync(pending, Current, FirewallActions.AddRuleAsync,
+                () => FirewallActions.InspectAsync(session));
             if (!Current()) return;
-            var updated = await FirewallActions.InspectAsync(session);
-            if (!Current()) return;
-            if (!updated.Inspected)
+            _latestReport = result.Report.Inspected ? result.Report : report with { Inspected = false };
+            if (!result.Succeeded || FirewallActions.Plan(session with { Firewall = result.Report }).Intersect(pending).Any())
             {
-                error = Strings.Firewall_Failed;
-                return;
-            }
-            _latestReport = updated;
-            if (FirewallActions.Plan(session with { Firewall = updated }).Intersect(pending).Any())
-            {
-                error = Strings.Firewall_Failed;
+                error = result.Cancelled ? Strings.Firewall_Cancelled : Strings.Firewall_Failed;
                 return;
             }
             AppendActivityLine(Strings.Firewall_Success);
-        }
-        catch (Win32Exception ex) when (ex.NativeErrorCode == 1223)
-        {
-            error = Strings.Firewall_Cancelled;
         }
         catch (Exception ex)
         {
@@ -117,11 +102,8 @@ public partial class MainWindow
         {
             _applyingFirewall = false;
             RunFirewallButton.IsEnabled = CopyFirewallButton.IsEnabled = true;
-            if (Current())
-            {
-                UpdateFirewallBanner(session);
-                if (error != null) FirewallText.Text = error;
-            }
+            UpdateFirewallBanner(_firewallSession);
+            if (Current() && error != null) FirewallText.Text = error;
         }
     }
 }
