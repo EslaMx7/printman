@@ -150,8 +150,8 @@ public sealed class MainWindowUiTests
             try
             {
                 Assert.AreEqual(AppMetadata.WindowTitle, window.Title);
-                Assert.AreEqual(1380, window.Width);
-                Assert.AreEqual(940, window.Height);
+                Assert.AreEqual(930, window.Width);
+                Assert.AreEqual(780, window.Height);
                 AssertNoDisallowedPunctuation(window.Title, "MainWindow.Title");
 
                 bool hasQuitButton = window.GetLogicalDescendants()
@@ -194,6 +194,7 @@ public sealed class MainWindowUiTests
                 AssertNoDisallowedPunctuation(footerStatusText.Text, "FooterStatusText (Running)");
                 Assert.AreEqual("Stop Sharing", primaryBtn.Content?.ToString());
                 Assert.IsTrue(primaryBtn.IsEnabled);
+                window.FindControl<Button>("ConnectButton")!.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
                 Assert.IsTrue(webPanel.IsVisible);
                 Assert.IsTrue(window.FindControl<StackPanel>("PinDisplayBadge")!.IsVisible);
                 Assert.AreEqual("246810", pinText.Text, "The PIN block holds only the digits.");
@@ -246,7 +247,9 @@ public sealed class MainWindowUiTests
                 WaitUntil(() => authStatus2Task.IsCompleted, TimeSpan.FromSeconds(5));
                 StringAssert.Contains(authStatus2Task.GetAwaiter().GetResult(), "\"authenticated\":true");
 
-                // Simulate clicking "Stop Sharing"
+                // Return from the connection page before using the Home action.
+                window.FindControl<Button>("HomeButton")!.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+                Assert.IsTrue(primaryBtn.IsEffectivelyVisible);
                 primaryBtn.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
                 WaitUntil(() => serverManager.State == DesktopServerState.Stopped && statusText.Text == "Stopped", TimeSpan.FromSeconds(10));
 
