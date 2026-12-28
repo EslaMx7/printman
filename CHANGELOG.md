@@ -14,7 +14,7 @@ A rendered version of this file is available at [printman.eslamx.com/changelog](
 - The compact Windows Firewall notice lets you copy commands or run them with administrator approval to add missing private network rules (#47).
 
 ### Changed
-- Home shows sharing status and a full-width printer list. The taller desktop window fits five printers at its default size. Activity, Settings, and About now use the same design (#45, #47, #49).
+- Home shows sharing status and a full-width printer list. The default window fits five printers. Activity and Settings have separate views. About now matches Home (#45, #47, #49).
 - Open Web Browser Printing to find the browser address, scan a QR code, or set a PIN (#45, #49).
 - Browser printing matches Home in light and dark modes. Wide screens show uploads and print settings side by side. You can open the file picker with the keyboard (#45).
 
