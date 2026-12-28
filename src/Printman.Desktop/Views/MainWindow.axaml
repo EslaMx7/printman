@@ -73,7 +73,7 @@
                 BorderBrush="{DynamicResource HomeBorderBrush}" BorderThickness="0,0,0,1">
             <Grid ColumnDefinitions="*,Auto">
                 <StackPanel Orientation="Horizontal" Spacing="10">
-                    <Image Source="avares://printman-desktop/Assets/app-icon.png" Width="30" Height="30" />
+                    <Image Source="avares://printman-desktop/Assets/app-icon.png" FlowDirection="LeftToRight" Width="30" Height="30" />
                     <TextBlock Text="{x:Static services:AppMetadata.AppName}" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center" />
                 </StackPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
@@ -89,9 +89,9 @@
         <ScrollViewer Grid.Row="1" x:Name="RootScroller" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
             <Border Padding="22,18" MinHeight="{Binding #RootScroller.Viewport.Height}">
                 <Grid RowDefinitions="Auto,Auto,*,Auto">
-                    <Border x:Name="HomeHero" Background="{DynamicResource HomeWashBrush}" CornerRadius="18" Padding="24,18">
-                        <Grid ColumnDefinitions="*,Auto">
-                            <StackPanel Spacing="9" VerticalAlignment="Center">
+                    <Border x:Name="HomeHero" Background="{DynamicResource HomeWashBrush}" CornerRadius="18" Padding="20,14">
+                        <Grid ColumnDefinitions="*,0.35*">
+                            <StackPanel Spacing="7" VerticalAlignment="Center">
                                 <WrapPanel Orientation="Horizontal">
                                     <Border x:Name="StatusBadge"
                                             CornerRadius="12"
@@ -116,7 +116,7 @@
                                             AutomationProperties.AutomationId="{x:Static views:AutomationIds.MainChipWeb}"
                                             CornerRadius="12"
                                             Padding="10,3"
-                                            Margin="0,0,6,0"
+                                            Margin="6,0,0,0"
                                             VerticalAlignment="Center">
                                         <TextBlock x:Name="WebChipText" FontSize="13" FontWeight="SemiBold" />
                                     </Border>
@@ -142,7 +142,7 @@
                                 </WrapPanel>
                             </StackPanel>
                             <Image Grid.Column="1" Source="avares://printman-desktop/Assets/home-printer.png"
-                                   Width="222" Height="170" FlowDirection="LeftToRight" />
+                                   MaxWidth="222" MaxHeight="170" StretchDirection="DownOnly" FlowDirection="LeftToRight" />
                         </Grid>
                     </Border>
                     <StackPanel Grid.Row="1">
@@ -208,7 +208,7 @@
                     </Border>
                     </StackPanel>
                     <Grid Grid.Row="2" Margin="0,14,0,0">
-                        <Border MinHeight="275" x:Name="PrinterPage" AutomationProperties.AutomationId="{x:Static views:AutomationIds.SettingsGroupNative}"
+                        <Border MinHeight="225" x:Name="PrinterPage" AutomationProperties.AutomationId="{x:Static views:AutomationIds.SettingsGroupNative}"
                                 Grid.Column="0"
                                 CornerRadius="15"
                                 ClipToBounds="True"
@@ -245,9 +245,11 @@
                                             BorderBrush="{DynamicResource HomeBorderBrush}"
                                             BorderThickness="1"
                                             Background="{DynamicResource HomeSurfaceBrush}">
-                                        <ScrollViewer VerticalScrollBarVisibility="Auto">
-                                            <StackPanel x:Name="PrintersListPanel" />
-                                        </ScrollViewer>
+                                        <controls:ScrollRegion MinHeight="72">
+                                            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                                <StackPanel x:Name="PrintersListPanel" />
+                                            </ScrollViewer>
+                                        </controls:ScrollRegion>
                                     </Border>
 
                                     <Grid Grid.Row="1" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
@@ -519,9 +521,11 @@
                                                FontSize="13"
                                                VerticalAlignment="Center"
                                                Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
-                                    <ScrollViewer x:Name="ActivityScrollViewer" VerticalScrollBarVisibility="Auto">
-                                        <StackPanel x:Name="ActivityLogPanel" Spacing="3" />
-                                    </ScrollViewer>
+                                    <controls:ScrollRegion MinHeight="72">
+                                        <ScrollViewer x:Name="ActivityScrollViewer" VerticalScrollBarVisibility="Auto">
+                                            <StackPanel x:Name="ActivityLogPanel" Spacing="3" />
+                                        </ScrollViewer>
+                                    </controls:ScrollRegion>
                                 </Grid>
                             </Grid>
                         </Border>

@@ -96,6 +96,10 @@ public partial class MainWindow : Window
         {
             EnableWebUiCheckBox.Focus();
         }
+        else if (ActivityPage.IsVisible)
+        {
+            ScrollActivityToEnd();
+        }
     }
 
     public void MarkQuitting() => _isQuitting = true;
@@ -358,7 +362,7 @@ public partial class MainWindow : Window
             _ => AnyLaneOn ? Strings.Home_Ready : Strings.Status_Stopped
         };
         PrimaryActionButton.Classes.Set("accent", state != DesktopServerState.Running);
-        ConnectButton.Classes.Set("primary", state == DesktopServerState.Running);
+        ConnectButton.Classes.Set("primary", state == DesktopServerState.Running && info?.WebUiEnabled == true);
 
         switch (state)
         {
@@ -669,8 +673,17 @@ public partial class MainWindow : Window
         {
             ActivityLogPanel.Children.RemoveAt(0);
         }
-        ActivityScrollViewer.ScrollToEnd();
+        if (ActivityPage.IsVisible)
+        {
+            ScrollActivityToEnd();
+        }
         UpdateActivityActions();
+    }
+
+    private void ScrollActivityToEnd()
+    {
+        // Wait for layout to include the newly visible page or appended line.
+        Dispatcher.UIThread.Post(ActivityScrollViewer.ScrollToEnd, DispatcherPriority.Loaded);
     }
 
     private void UpdateActivityActions()

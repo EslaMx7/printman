@@ -363,6 +363,7 @@ public sealed class MainWindowUiTests
                 primaryBtn.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
                 Dispatcher.UIThread.RunJobs();
 
+                Assert.IsTrue(window.FindControl<Border>("WebConnectionPanel")!.IsEffectivelyVisible);
                 Assert.AreEqual("Stopped", statusText.Text, "Server must not start with an invalid PIN.");
                 Assert.IsTrue(alertBanner.IsVisible);
                 Assert.AreEqual("Notice", alertTitle.Text);
@@ -716,6 +717,14 @@ public sealed class MainWindowUiTests
                 }
                 Dispatcher.UIThread.RunJobs();
                 Assert.AreEqual(40, logPanel.Children.Count, "The activity feed is capped at 40 lines.");
+                window.Height = window.MinHeight;
+                window.FindControl<Button>("ActivityButton")!.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+                Dispatcher.UIThread.RunJobs();
+                window.UpdateLayout();
+                var feed = window.FindControl<ScrollViewer>("ActivityScrollViewer")!;
+                Assert.IsTrue(feed.Extent.Height > feed.Viewport.Height);
+                Assert.AreEqual(feed.Extent.Height - feed.Viewport.Height, feed.Offset.Y, 1);
+                Assert.IsTrue(clearButton.IsEffectivelyVisible);
 
                 clearButton.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
                 Dispatcher.UIThread.RunJobs();

@@ -339,8 +339,25 @@ public sealed class MainWindowSettingsUiTests
                 Dispatcher.UIThread.RunJobs();
                 Assert.IsTrue(restartBar.IsVisible, "A server-affecting change shows the restart bar while running.");
 
-                // Apply hides the bar and restarts the server.
+                // Invalid connection fields must be visible when Apply is used on another page.
                 var applyBtn = window.FindControl<Button>("ApplyRestartButton")!;
+                Navigate(window, "ConnectButton");
+                var portBox = window.FindControl<TextBox>("WebPortTextBox")!;
+                portBox.Text = "65536";
+                Navigate(window, "HomeButton");
+                Navigate(window, "ApplyRestartButton");
+                Assert.IsTrue(window.FindControl<TextBlock>("PortValidationText")!.IsEffectivelyVisible);
+                Assert.IsTrue(restartBar.IsVisible);
+                portBox.Text = port.ToString();
+                var pinBox = window.FindControl<TextBox>("CustomPinTextBox")!;
+                pinBox.Text = "12";
+                Navigate(window, "SettingsButton");
+                Navigate(window, "ApplyRestartButton");
+                Assert.IsTrue(window.FindControl<TextBlock>("ValidationNoticeText")!.IsEffectivelyVisible);
+                Assert.IsTrue(restartBar.IsVisible);
+                pinBox.Text = "234567";
+
+                // Apply hides the bar and restarts the server.
                 applyBtn.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 WaitUntil(() => !restartBar.IsVisible, TimeSpan.FromSeconds(10));
 
@@ -1004,8 +1021,17 @@ public sealed class MainWindowSettingsUiTests
             Dispatcher.UIThread.RunJobs();
             window.UpdateLayout();
             Assert.IsTrue(scroller.Extent.Height <= scroller.Viewport.Height + 0.5,
-                $"No scroll at {w}x{h}: content {scroller.Extent.Height}, viewport {scroller.Viewport.Height}.");
+                $"No scroll at {w}x{h}: content {scroller.Extent.Height}, viewport {scroller.Viewport.Height}, " +
+                $"hero {window.FindControl<Border>("HomeHero")!.Bounds.Height}, printers {GroupById(window, AutomationIds.SettingsGroupNative).Bounds.Height}.");
         }
+
+        foreach (var page in new[] { "ActivityButton", "SettingsButton", "HomeButton", "ConnectButton" })
+        {
+            Navigate(window, page);
+            Assert.IsTrue(scroller.Extent.Height <= scroller.Viewport.Height + 0.5,
+                $"{page}: content {scroller.Extent.Height}, viewport {scroller.Viewport.Height}.");
+        }
+        Navigate(window, "HomeButton");
 
         // Below the minimum the scroll fallback takes over.
         window.MinHeight = 0;
@@ -1014,6 +1040,19 @@ public sealed class MainWindowSettingsUiTests
         window.UpdateLayout();
         Assert.IsTrue(scroller.Extent.Height > scroller.Viewport.Height, "Below the minimum the page scrolls.");
     });
+
+    [TestMethod]
+    public Task Home_LongPrinterListScrollsInsideItsPanel() => WithWindow(new Settings(), (window, _, _) =>
+    {
+        window.Width = window.MinWidth;
+        window.Height = window.MinHeight;
+        Dispatcher.UIThread.RunJobs();
+        window.UpdateLayout();
+        var root = window.FindControl<ScrollViewer>("RootScroller")!;
+        var list = window.FindControl<StackPanel>("PrintersListPanel")!.GetLogicalAncestors().OfType<ScrollViewer>().First();
+        Assert.IsTrue(list.Extent.Height > list.Viewport.Height && list.Viewport.Height >= 64);
+        Assert.IsTrue(root.Extent.Height <= root.Viewport.Height + 0.5);
+    }, Enumerable.Range(1, 20).Select(i => ($"Printer {i}", i == 1)).ToArray());
 
     [TestMethod]
     public Task ConnectionPage_FitsAtDefaultSize() => WithWindow(new Settings(), (window, _, _) =>

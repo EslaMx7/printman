@@ -730,6 +730,8 @@ public partial class MainWindow
         bool pinOk = CommitPin();
         if (!portOk || !pinOk)
         {
+            ShowPage(ConnectButton);
+            (portOk ? CustomPinTextBox : WebPortTextBox).Focus();
             ApplyRestartButton.IsEnabled = true;
             return;
         }
