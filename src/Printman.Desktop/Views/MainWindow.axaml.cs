@@ -68,8 +68,39 @@ public partial class MainWindow : Window
         Closed += (_, _) => Loc.CultureChanged -= OnCultureChanged;
 
         ApplyFooterUpdateState(_updateChecker.LastResult);
+        ShowPage(HomeButton);
+        InitializeFirewallRefresh();
         InitializeSettingsSection();
         RefreshView();
+    }
+
+    private void OnNavigate(object? sender, RoutedEventArgs e)
+    {
+        if (sender is Button button)
+        {
+            ShowPage(button);
+        }
+    }
+
+    // Keep each page mounted. Switching pages must not reload uncommitted settings or the activity log.
+    private void ShowPage(Button destination)
+    {
+        HomeHero.IsVisible = PrinterPage.IsVisible = destination == HomeButton;
+        WebConnectionPanel.IsVisible = destination == ConnectButton;
+        ActivityPage.IsVisible = destination == ActivityButton;
+        SettingsPage.IsVisible = destination == SettingsButton;
+        HomeButton.Classes.Set("current", PrinterPage.IsVisible);
+        ActivityButton.Classes.Set("current", ActivityPage.IsVisible);
+        SettingsButton.Classes.Set("current", SettingsPage.IsVisible);
+        RootScroller.Offset = default;
+        if (WebConnectionPanel.IsVisible)
+        {
+            EnableWebUiCheckBox.Focus();
+        }
+        else if (ActivityPage.IsVisible)
+        {
+            ScrollActivityToEnd();
+        }
     }
 
     public void MarkQuitting() => _isQuitting = true;
@@ -118,6 +149,7 @@ public partial class MainWindow : Window
     public void PreviewConnectionInfo(ServerRuntimeInfo info)
     {
         _previewRunning = true;
+        UpdateAlertBanner(DesktopServerState.Running, info);
         _activeRuntimeInfo = info;
         UpdateConnectionPanels(DesktopServerState.Running, info);
         UpdateFooterStatus(DesktopServerState.Running, info);
@@ -322,6 +354,18 @@ public partial class MainWindow : Window
 
     private void UpdateStatusHeader(DesktopServerState state, ServerRuntimeInfo? info)
     {
+        HomeHeadline.Text = state switch
+        {
+            DesktopServerState.Running when info?.SharingEnabled == true => Loc.Plural("Home_Printer", info.SharedPrinters.Count),
+            DesktopServerState.Running => Strings.Home_Web,
+            DesktopServerState.Starting => Strings.Status_Starting,
+            DesktopServerState.Error => Strings.Status_Error,
+            DesktopServerState.CupsUnavailable => Strings.Status_CupsUnavailable,
+            _ => AnyLaneOn ? Strings.Home_Ready : Strings.Status_Stopped
+        };
+        PrimaryActionButton.Classes.Set("accent", state != DesktopServerState.Running);
+        ConnectButton.Classes.Set("primary", state == DesktopServerState.Running && info?.WebUiEnabled == true);
+
         switch (state)
         {
             case DesktopServerState.Running:
@@ -399,7 +443,7 @@ public partial class MainWindow : Window
         var parts = new List<string>();
         if (info.SharingEnabled)
         {
-            parts.Add(Loc.Format(nameof(Strings.Subtitle_Sharing), info.SharedPrinters.Count, info.IppPort));
+            parts.Add(Loc.Format(nameof(Strings.Subtitle_Sharing), info.IppPort));
         }
         if (info.WebUiEnabled)
         {
@@ -411,6 +455,7 @@ public partial class MainWindow : Window
     private void UpdateAlertBanner(DesktopServerState state, ServerRuntimeInfo? info)
     {
         _alertCopyCommand = null;
+        UpdateFirewallBanner(state == DesktopServerState.Running ? info : null);
 
         if (state == DesktopServerState.CupsUnavailable && _serverManager.CupsDiagnosticLines.Count > 0)
         {
@@ -444,12 +489,13 @@ public partial class MainWindow : Window
             return;
         }
 
-        if (state == DesktopServerState.Running && info != null && info.Warnings.Count > 0)
+        // Startup appends firewall hints to the CLI diagnostics. Only show unrelated notes here.
+        if (state == DesktopServerState.Running && info != null && info.Warnings.Count > info.Firewall.Hints.Count)
         {
             AlertBanner.IsVisible = true;
             ApplyAlertStyle(ThemeKeys.AlertWarningBackground, ThemeKeys.AlertWarningBorder, ThemeKeys.AlertWarningForeground);
             AlertTitleText.Text = Strings.Alert_NetworkTitle;
-            AlertBodyText.Text = string.Join(Environment.NewLine, info.Warnings);
+            AlertBodyText.Text = string.Join(Environment.NewLine, info.Warnings.Take(info.Warnings.Count - info.Firewall.Hints.Count));
             AlertCopyButton.IsVisible = false;
             AlertRetryButton.IsVisible = false;
             return;
@@ -631,8 +677,17 @@ public partial class MainWindow : Window
         {
             ActivityLogPanel.Children.RemoveAt(0);
         }
-        ActivityScrollViewer.ScrollToEnd();
+        if (ActivityPage.IsVisible)
+        {
+            ScrollActivityToEnd();
+        }
         UpdateActivityActions();
+    }
+
+    private void ScrollActivityToEnd()
+    {
+        // Wait for layout to include the newly visible page or appended line.
+        Dispatcher.UIThread.Post(ActivityScrollViewer.ScrollToEnd, DispatcherPriority.Loaded);
     }
 
     private void UpdateActivityActions()
@@ -669,6 +724,7 @@ public partial class MainWindow : Window
 
         if (_serverManager.State != DesktopServerState.Running && !TryValidatePin(out var pinNotice))
         {
+            ShowPage(ConnectButton);
             ShowNotice(pinNotice);
             PrimaryActionButton.IsEnabled = true;
             return;
@@ -756,6 +812,7 @@ public partial class MainWindow : Window
         {
             if (!TryValidatePin(out var pinNotice))
             {
+                ShowPage(ConnectButton);
                 ShowNotice(pinNotice);
                 return;
             }

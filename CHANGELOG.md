@@ -8,6 +8,19 @@ A rendered version of this file is available at [printman.eslamx.com/changelog](
 
 ## [Unreleased]
 
+## [2.6.0] - 2026-12-28
+
+### Added
+- The compact Windows Firewall notice lets you copy commands or run them with administrator approval to add missing private network rules (#47).
+
+### Changed
+- Home shows sharing status and a full-width printer list. The default window fits five printers. Activity and Settings have separate views. About now matches Home (#45, #47, #49).
+- Open Web Browser Printing to find the browser address, scan a QR code, or set a PIN (#45, #49).
+- Browser printing matches Home in light and dark modes. Wide screens show uploads and print settings side by side. You can open the file picker with the keyboard (#45).
+
+### Fixed
+- Printman rechecks the firewall after you approve the Windows prompt. If there are no rules to add, you can also select Refresh (#49).
+
 ## [2.5.0] - 2026-12-08
 
 ### Added

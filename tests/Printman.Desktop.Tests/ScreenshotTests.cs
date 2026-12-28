@@ -21,7 +21,7 @@ public sealed class ScreenshotTests
     private static HeadlessUnitTestSession Session =>
         HeadlessUnitTestSession.GetOrStartForAssembly(typeof(ScreenshotTests).Assembly);
 
-    private static readonly string[] Names = ["HP LaserJet Pro M404", "Canon PIXMA G3020", "Brother QL-800 Labels", "Microsoft Print to PDF"];
+    private static readonly string[] Names = ["HP LaserJet Pro M404", "Canon PIXMA G3020", "Brother QL-800 Labels", "Microsoft Print to PDF", "Epson EcoTank L3250"];
 
     private static ServerRuntimeInfo RunningInfo() => new()
     {
@@ -35,7 +35,7 @@ public sealed class ScreenshotTests
         SharingEnabled = true,
         IppPort = 8631,
         MdnsActive = true,
-        SharedPrinters = Names.Take(2).Select(n => new SharedPrinterEndpoint
+        SharedPrinters = Names.Select(n => new SharedPrinterEndpoint
         {
             SystemName = n,
             DisplayName = "Printman - " + n,
@@ -68,7 +68,7 @@ public sealed class ScreenshotTests
                         .Invoke(serverManager, [Names.Select((n, i) => new PrinterInfo { Name = n, IsDefault = i == 0 }).ToList()]);
                     var settings = new Settings
                     {
-                        Sharing = new SharingSettings { Enabled = true, SelectedPrinters = Names.Take(2).ToList() },
+                        Sharing = new SharingSettings { Enabled = true, SelectedPrinters = Names.ToList() },
                         WebUi = new WebUiSettings { Enabled = true, Port = 5050, RequirePin = true, Pin = "482913" },
                         General = new GeneralSettings { StartMinimized = true }
                     };
@@ -89,9 +89,19 @@ public sealed class ScreenshotTests
                         var name = $"main-{variantName}-{(running ? "running" : "stopped")}";
                         window.CaptureRenderedFrame()!.Save(Path.Combine(dir, name + ".png"));
 
+                        foreach (var page in new[] { "Connect", "Activity", "Settings", "Home" })
+                        {
+                            window.FindControl<Avalonia.Controls.Button>(page + "Button")!.RaiseEvent(
+                                new Avalonia.Interactivity.RoutedEventArgs(Avalonia.Controls.Button.ClickEvent));
+                            Dispatcher.UIThread.RunJobs();
+                            window.UpdateLayout();
+                            window.CaptureRenderedFrame()!.Save(Path.Combine(dir, $"{name}-{page}.png"));
+                        }
+
                         if (!running)
                         {
-                            // Browser lane off: greyed out lane body.
+                            window.FindControl<Avalonia.Controls.Button>("ConnectButton")!.RaiseEvent(
+                                new Avalonia.Interactivity.RoutedEventArgs(Avalonia.Controls.Button.ClickEvent));
                             window.FindControl<Avalonia.Controls.ToggleSwitch>("EnableWebUiCheckBox")!.IsChecked = false;
                             Dispatcher.UIThread.RunJobs();
                             window.UpdateLayout();
@@ -99,12 +109,19 @@ public sealed class ScreenshotTests
                         }
                         else
                         {
-                            // Tall window: lanes take the extra height, the activity band stays fixed.
+                            // Tall window gives the printer list more room.
                             window.Width = 1380;
                             window.Height = 1300;
                             Dispatcher.UIThread.RunJobs();
                             window.UpdateLayout();
                             window.CaptureRenderedFrame()!.Save(Path.Combine(dir, $"main-{variantName}-running-tall-1380x1300.png"));
+
+                            var about = new AboutWindow { RequestedThemeVariant = variant };
+                            about.Show(window);
+                            Dispatcher.UIThread.RunJobs();
+                            about.UpdateLayout();
+                            about.CaptureRenderedFrame()!.Save(Path.Combine(dir, $"about-{variantName}.png"));
+                            about.Close();
 
                             // Smallest allowed window.
                             window.Width = window.MinWidth;
@@ -112,6 +129,14 @@ public sealed class ScreenshotTests
                             Dispatcher.UIThread.RunJobs();
                             window.UpdateLayout();
                             window.CaptureRenderedFrame()!.Save(Path.Combine(dir, $"main-{variantName}-running-min-size.png"));
+                            window.PreviewConnectionInfo(RunningInfo() with
+                            {
+                                Firewall = new FirewallReport(["[FIREWALL] test"], true, true),
+                                Warnings = ["[FIREWALL] test"]
+                            });
+                            Dispatcher.UIThread.RunJobs();
+                            window.UpdateLayout();
+                            window.CaptureRenderedFrame()!.Save(Path.Combine(dir, $"firewall-{variantName}.png"));
                         }
                     }
                     finally

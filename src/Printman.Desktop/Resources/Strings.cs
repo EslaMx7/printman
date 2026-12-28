@@ -9,6 +9,29 @@ namespace Printman.Desktop.Resources;
 /// </summary>
 public static class Strings
 {
+    public static string Firewall_Message => Loc.Get(nameof(Firewall_Message));
+    public static string Firewall_Public => Loc.Get(nameof(Firewall_Public));
+    public static string Firewall_Block => Loc.Get(nameof(Firewall_Block));
+    public static string Firewall_Copy => Loc.Get(nameof(Firewall_Copy));
+    public static string Firewall_Run => Loc.Get(nameof(Firewall_Run));
+    public static string Firewall_Help => Loc.Get(nameof(Firewall_Help));
+    public static string Firewall_Copied => Loc.Get(nameof(Firewall_Copied));
+    public static string Firewall_CopyFailed => Loc.Get(nameof(Firewall_CopyFailed));
+    public static string Firewall_Working => Loc.Get(nameof(Firewall_Working));
+    public static string Firewall_Failed => Loc.Get(nameof(Firewall_Failed));
+    public static string Firewall_Cancelled => Loc.Get(nameof(Firewall_Cancelled));
+    public static string Firewall_Success => Loc.Get(nameof(Firewall_Success));
+    public static string Firewall_Host => Loc.Get(nameof(Firewall_Host));
+
+    public static string Nav_Home => Loc.Get(nameof(Nav_Home));
+    public static string Nav_Connect => Loc.Get(nameof(Nav_Connect));
+    public static string Nav_Activity => Loc.Get(nameof(Nav_Activity));
+    public static string Nav_Settings => Loc.Get(nameof(Nav_Settings));
+    public static string Home_Ready => Loc.Get(nameof(Home_Ready));
+    public static string Home_Web => Loc.Get(nameof(Home_Web));
+    public static string Home_Printer_One => Loc.Get(nameof(Home_Printer_One));
+    public static string Home_Printer_Other => Loc.Get(nameof(Home_Printer_Other));
+
     /// <summary>Printman - Wireless Printer Sharing &amp; Web Print Server</summary>
     public static string Main_WindowTitle => Loc.Get(nameof(Main_WindowTitle));
 
@@ -66,10 +89,10 @@ public static class Strings
     /// <summary>Failed to start. Check details below.</summary>
     public static string Subtitle_Error => Loc.Get(nameof(Subtitle_Error));
 
-    /// <summary>Sharing {0} printer(s) on IPP :{1}</summary>
+    /// <summary>AirPrint and Mopria on port {0}</summary>
     public static string Subtitle_Sharing => Loc.Get(nameof(Subtitle_Sharing));
 
-    /// <summary>Web UI on :{0}</summary>
+    /// <summary>Web printing on port {0}</summary>
     public static string Subtitle_WebUi => Loc.Get(nameof(Subtitle_WebUi));
 
     /// <summary>Starting HTTP, IPP, and mDNS services...</summary>
@@ -240,7 +263,7 @@ public static class Strings
     /// <summary>Clear activity</summary>
     public static string Activity_Clear => Loc.Get(nameof(Activity_Clear));
 
-    /// <summary>Turn any USB printer into a native AirPrint, Mopria, and Web printer. 100% local, zero cloud.</summary>
+    /// <summary>Share a USB printer over Wi-Fi with AirPrint, Mopria or a browser.</summary>
     public static string About_Tagline => Loc.Get(nameof(About_Tagline));
 
     /// <summary>Created by</summary>
@@ -261,8 +284,8 @@ public static class Strings
     /// <summary>© 2026 Eslam Hamouda. Released under the MIT License.</summary>
     public static string About_CopyrightLicense => Loc.Get(nameof(About_CopyrightLicense));
 
-    /// <summary>Current version: v{0}</summary>
-    public static string About_CurrentVersion => Loc.Get(nameof(About_CurrentVersion));
+    /// <summary>Software updates</summary>
+    public static string About_Updates => Loc.Get(nameof(About_Updates));
 
     /// <summary>Checking GitHub Releases for updates...</summary>
     public static string About_Checking => Loc.Get(nameof(About_Checking));
@@ -450,16 +473,16 @@ public static class Strings
     /// <summary>Native Wireless Printing</summary>
     public static string Lane_NativeTitle => Loc.Get(nameof(Lane_NativeTitle));
 
-    /// <summary>Devices find these printers in their own Print menu. No app, no link. Uses AirPrint and Mopria.</summary>
+    /// <summary>Choose which printers appear in the Print menu on nearby devices.</summary>
     public static string Lane_NativeHelp => Loc.Get(nameof(Lane_NativeHelp));
 
     /// <summary>iPhone, iPad, Mac, Android, ChromeOS</summary>
     public static string Lane_NativeDevices => Loc.Get(nameof(Lane_NativeDevices));
 
-    /// <summary>Browser Printing</summary>
+    /// <summary>Web Browser Printing</summary>
     public static string Lane_WebTitle => Loc.Get(nameof(Lane_WebTitle));
 
-    /// <summary>Any device opens a web page, picks a file and prints. Scan the code or type the address.</summary>
+    /// <summary>On the same Wi-Fi, scan the code or enter the address to print a file.</summary>
     public static string Lane_WebHelp => Loc.Get(nameof(Lane_WebHelp));
 
     /// <summary>On</summary>

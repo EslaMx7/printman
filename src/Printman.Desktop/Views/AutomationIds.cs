@@ -13,11 +13,20 @@ namespace Printman.Desktop.Views;
 /// </summary>
 public static class AutomationIds
 {
+    public const string NavHome = "main.nav.home";
+    public const string NavConnect = "main.nav.connect";
+    public const string NavActivity = "main.nav.activity";
+    public const string NavSettings = "main.nav.settings";
+
     // Main window: header
     public const string MainOpenWebUi = "main.open-web-ui";
     public const string MainPrimaryAction = "main.primary-action";
     public const string MainStatusBadge = "main.status-badge";
     public const string MainSubtitle = "main.subtitle";
+
+    public const string FirewallCopy = "main.firewall.copy";
+    public const string FirewallRefresh = "main.firewall.refresh";
+    public const string FirewallRun = "main.firewall.run";
 
     // Main window: alert banner
     public const string MainAlertTitle = "main.alert.title";
