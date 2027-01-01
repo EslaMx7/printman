@@ -269,3 +269,25 @@ When verifying changes:
    dotnet publish src/Printman/Printman.csproj -c Release -r linux-arm64 --self-contained true -p:PublishSingleFile=true -o ./publish/linux-arm64
    ```
    Publish `osx-*` on macOS so the executable gets signed.
+
+---
+
+## 6. Printman Mobile (Android App)
+
+`src/Printman.Mobile` is the native Android client: .NET 10 for Android with Avalonia 12.2.2, written in C# only. No Java/Kotlin sources, no XML layouts, no Compose, and no WebView UI. It talks directly to a Printman server (no proxy or cloud service). It has its own unit tests in `tests/Printman.Mobile.Tests` (pure logic) and workflow `.github/workflows/android.yml`. The mobile projects are not in `Printman.slnx` because they need the Android workload.
+
+- **Build and test:** use the .NET 10 SDK with the `android` workload and Android SDK platform 36.
+
+  ```bash
+  dotnet workload install android
+  dotnet test tests/Printman.Mobile.Tests/Printman.Mobile.Tests.csproj
+  dotnet publish src/Printman.Mobile/Printman.Mobile.csproj -c Release
+  ```
+
+  Pass `-p:AndroidSdkDirectory="<path to Android SDK>"` if the SDK is not found automatically. Keep `RuntimeIdentifiers` covering `android-arm` (`armeabi-v7a`), `android-arm64`, and `android-x64`. Release must stay linked (`SdkOnly`) with profile-guided AOT. The Release APK is written to `src/Printman.Mobile/bin/Release/net10.0-android/com.eslamx7.printman.mobile-Signed.apk`.
+- **Keep working:** the Android `PrintService` (every saved server's printers in the system print dialog, jobs upload the PDF to the server), `allowBackup=false`, PIN encryption through Android Keystore (AES-GCM), existing SharedPreferences names and JSON keys, the `printman://pair` deep link, and `ServerEditOverlay` pairing prefill.
+- **Themes and UI:** shared light and dark tokens live in `src/Printman.Mobile/Themes/AppTheme.axaml`, copied verbatim from `src/Printman.Desktop/Themes/AppTheme.axaml`; `UI/Theme.cs` reads them by key (`Themes/ThemeKeys.cs`) and defines only mobile-only tokens. Keep both aligned with Printman 2.6.0 colors. The UI is built in C# (no XAML views apart from `App.axaml`) and must rebuild with the current palette and language when either changes. Keep edge-to-edge insets with `MainView` safe-area handling (`ISafeAware`).
+- **Strings:** add every new string to all six files: `Strings.resx`, `Strings.it.resx`, `Strings.es.resx`, `Strings.fr.resx`, `Strings.de.resx`, `Strings.pt.resx`. Keep placeholders identical.
+- **Features to keep:** page modes (all, even, odd, range, single page; convert even/odd to explicit page numbers per file), file sources (gallery, files, PDF), the adaptive icon with its monochrome layer, the in-app QR scanner, and nearby-server discovery from `_ipp._tcp` TXT records (`ty`/`product` containing "Printman" and `adminurl`; never list services without `adminurl`).
+- **Power and network:** do not poll while a screen is hidden or paused (start in `OnShown`, stop in `OnHidden`); keep queue polling at 8 seconds or slower and skip it while SSE is connected; keep printer discovery debounced and rate-limited; cancel long-running work with `CancellationTokenSource`; never add background services, wake locks, or periodic alarms.
+- **Release:** `.github/workflows/android.yml` runs the mobile tests, builds the Release APK, uploads it as an artifact, and attaches it to a GitHub Release for `v*` tags. A release APK must be signed with a private keystore; never commit keystores or passwords.

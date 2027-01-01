@@ -55,6 +55,37 @@ Turn any USB printer into a **native Wi-Fi printer** for iPhone, iPad, Android, 
 
 ---
 
+## 📱 Printman Mobile (Android App)
+
+A dedicated Android client lives in [`src/Printman.Mobile`](src/Printman.Mobile), written in C# with .NET 10 and Avalonia 12.2.2 (no Java or Kotlin). It connects directly to a Printman server on the local network.
+
+- Pair with a Printman server by URL, QR code, 6-digit PIN, or automatic LAN discovery (mDNS `_ipp._tcp` with Printman TXT records), and open `printman://pair` links.
+- Built-in QR scanner with a live camera preview, continuous detection, and a torch toggle. Only Printman pairing codes are accepted.
+- Android `PrintService`: every printer of every saved server appears in the system print dialog and uploads the PDF to the server.
+- Share files from other apps (`content://` URIs only), or pick from gallery, files, or PDF.
+- Print options: paper size, copies, orientation, duplex, color, and page selection (all, even, odd, range, single page).
+- In-app preview for PDF, images, and text; queue with cancel and purge; activity log with live server events.
+- Light/dark theme shared with Printman Desktop (`Themes/AppTheme.axaml`), six languages, and `allowBackup=false`.
+- Local-only: PINs are encrypted with an Android Keystore AES-GCM key. No telemetry or cloud service.
+
+<p align="center">
+  <img src="docs/screenshots/print.png" width="220" alt="Printman Mobile print screen">
+  <img src="docs/screenshots/queue.png" width="220" alt="Printman Mobile queue screen">
+  <img src="docs/screenshots/settings.png" width="220" alt="Printman Mobile settings screen">
+</p>
+
+**Build and test** (requires the .NET Android workload and Android SDK platform 36):
+
+```bash
+dotnet workload install android
+dotnet test tests/Printman.Mobile.Tests/Printman.Mobile.Tests.csproj
+dotnet publish src/Printman.Mobile/Printman.Mobile.csproj -c Release
+```
+
+The Release APK supports `armeabi-v7a`, `arm64-v8a`, and `x86_64` (Android 6.0 or newer), uses SDK-only linking with profile-guided AOT, and is written to `src/Printman.Mobile/bin/Release/net10.0-android/com.eslamx7.printman.mobile-Signed.apk`. The [Android APK workflow](.github/workflows/android.yml) runs the unit tests and uploads the APK as an artifact on every push and pull request.
+
+---
+
 ## 📥 Download
 
 Grab the latest standalone release from [**GitHub Releases**](https://github.com/EslaMx7/printman/releases/latest) (no .NET installation required, except the optional *Portable* zip):
